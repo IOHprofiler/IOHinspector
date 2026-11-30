@@ -1,5 +1,7 @@
-"""Parameters, positions and constraint penalties (docs/definitions/parameters.md)."""
+"""Parameters, positions and constraint penalties (docs/definitions/parameters.md),
+and the sensitivity to configuration parameters (statistics.md)."""
 
+import math
 from functools import cache
 
 import numpy as np
@@ -14,6 +16,7 @@ from iohinspector.metrics import (
     get_logged_rows,
     get_parameter_sample,
     get_parameter_summary,
+    get_sensitivity,
 )
 from iohinspector.metrics.utils import QUANTILES
 from tests.golden.load import fixture_path, golden, logged
@@ -320,3 +323,44 @@ def test_penalties_match_iohanalyzer(name, options):
     joined = gold.join(aligned, on=["ID", "run", "evaluations"])
     assert joined.height == gold.height == df.height
     assert (joined["gold"] == joined["raw_y"]).all()
+
+
+# get_sensitivity (docs/definitions/statistics.md, ST-8): a 3 x 2 grid
+Y = np.array([[0.1, 0.4], [0.5, 0.6], [0.3, 0.9]])  # rows: lam, columns: cr
+GRID = pl.DataFrame(
+    {
+        "lam": [6, 6, 24, 24, 48, 48],
+        "cr": ["low", "high"] * 3,
+        "aocc": Y.ravel(),
+    }
+)
+
+
+def test_sensitivity_is_the_two_way_anova():
+    out = get_sensitivity(GRID, "aocc", ["lam", "cr"])
+    assert out.columns == ["parameter", "share"]
+    assert out["parameter"].to_list() == ["lam", "cr"]
+    mean, rows, columns = Y.mean(), Y.mean(axis=1), Y.mean(axis=0)
+    ss_lam = 2 * ((rows - mean) ** 2).sum()
+    ss_cr = 3 * ((columns - mean) ** 2).sum()
+    ss_ab = ((Y - rows[:, None] - columns[None, :] + mean) ** 2).sum()
+    total = ((Y - mean) ** 2).sum()
+    assert total == pytest.approx(ss_lam + ss_cr + ss_ab, rel=1e-12)
+    np.testing.assert_allclose(
+        out["share"], [ss_lam / total, ss_cr / total], rtol=1e-12
+    )
+    # repeated combinations keep the grid balanced; the shares are unchanged
+    twice = get_sensitivity(pl.concat([GRID, GRID]), "aocc", ["lam", "cr"])
+    np.testing.assert_allclose(twice["share"], out["share"], rtol=1e-12)
+
+
+def test_sensitivity_needs_a_balanced_full_grid_and_finite_values():
+    with pytest.raises(ValueError, match="Q-ST-2"):
+        get_sensitivity(GRID.head(5), "aocc", ["lam", "cr"])
+    with pytest.raises(ValueError, match="Q-ST-2"):
+        get_sensitivity(pl.concat([GRID, GRID.head(1)]), "aocc", ["lam", "cr"])
+    infinite = GRID.with_columns(aocc=pl.Series([1.0, 2, 3, 4, 5, math.inf]))
+    with pytest.raises(ValueError, match="Q-ST-3"):
+        get_sensitivity(infinite, "aocc", ["lam", "cr"])
+    constant = get_sensitivity(GRID.with_columns(aocc=pl.lit(0.1)), "aocc", ["lam"])
+    assert constant["share"].to_list() == [None]

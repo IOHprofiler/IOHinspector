@@ -1,8 +1,10 @@
 """Statistical comparisons of the groups of ``by``: one-sided two-sample KS tests
 with Holm correction, and win fractions (``docs/definitions/comparisons.md``,
-CM-1 to CM-5)."""
+CM-1 to CM-5), also over blocks (``docs/definitions/statistics.md``, ST-4 to
+ST-6)."""
 
 import math
+import warnings
 from collections.abc import Sequence
 
 import numpy as np
@@ -12,9 +14,13 @@ from ..targets import PAIR, targets_per_pair
 from .distributions import _split
 from .fixed_budget import aggregate_convergence
 from .fixed_target import aggregate_running_time
+from .utils import common_blocks
 
 __all__ = [
     "MEASURES",
+    "get_block_tests",
+    "get_block_win_fractions",
+    "get_blocks",
     "get_ks_tests",
     "get_win_fractions",
     "hochberg",
@@ -340,22 +346,159 @@ def get_win_fractions(  # pylint: disable=too-many-arguments
     return _win_fractions(summary, by, higher=maximization and not fixed_target)
 
 
-def _win_fractions(summary: pl.DataFrame, by: list[str], *, higher: bool):
-    """W_ac from the ``measure`` of each group per pair and ``x``: the mean score
-    over the targets of a pair, then over the pairs. An undefined measure is the
-    worst value."""
+def _scores(summary: pl.DataFrame, by: list[str], on: list[str], *, higher: bool):
+    """The score of each group a of ``by`` against each group c (``_vs``) on each
+    row of ``on`` both have: 1 when a's ``measure`` is better, 0.5 when equal, else
+    0 (CM-5, ST-6). An undefined measure is the worst value."""
     worst = -np.inf if higher else np.inf
     measure = pl.col("measure").cast(pl.Float64).fill_nan(None).fill_null(worst)
-    summary = summary.with_columns(measure)
-    vs = {c: f"{c}_vs" for c in by}
-    other = summary.rename({**vs, "measure": "measure_vs"})
+    summary = summary.select(*on, *by, measure)
+    other = summary.rename({**{c: f"{c}_vs" for c in by}, "measure": "measure_vs"})
     a, c = pl.col("measure"), pl.col("measure_vs")
     win = (a > c) if higher else (a < c)
     score = win.cast(pl.Float64) + 0.5 * (a == c).cast(pl.Float64)
-    scores = summary.join(other, on=[*PAIR, "x"]).with_columns(score=score)
-    groups = [*by, *vs.values()]
+    return summary.join(other, on=on, nulls_equal=True).with_columns(score=score)
+
+
+def _win_fractions(summary: pl.DataFrame, by: list[str], *, higher: bool):
+    """W_ac from the ``measure`` of each group per pair and ``x``: the mean score
+    over the targets of a pair, then over the pairs."""
+    groups = [*by, *(f"{c}_vs" for c in by)]
+    scores = _scores(summary, by, [*PAIR, "x"], higher=higher)
     pair_scores = scores.group_by(*groups, *PAIR).agg(pl.col("score").mean())
     out = pair_scores.group_by(groups).agg(
         win_fraction=pl.col("score").mean(), n_pairs=pl.len().cast(pl.Int64)
+    )
+    return out.sort(groups)
+
+
+def _matched(sample: pl.DataFrame, by: list[str], blocks: list[str]):
+    """The rows of the blocks every group of ``by`` has (ST-4), with a warning that
+    names the others."""
+    kept, dropped = common_blocks(sample, by, blocks)
+    if dropped.height:
+        rows = ["(" + ", ".join(map(str, r)) + ")" for r in dropped.rows()]
+        more = f"; and {len(rows) - 10} more" if len(rows) > 10 else ""
+        warnings.warn(
+            f"blocks {tuple(blocks)} that not every group of {tuple(by)} has are "
+            "left out: " + "; ".join(rows[:10]) + more,
+            stacklevel=3,
+        )
+    if kept.is_empty():
+        raise ValueError(f"the groups of {by} share no block {tuple(blocks)}")
+    return kept
+
+
+def get_blocks(
+    sample: pl.DataFrame,
+    value: str,
+    by: Sequence[str] = ("algorithm_name",),
+    blocks: Sequence[str] = tuple(PAIR),
+    *,
+    view: Sequence[str] = (),
+) -> pl.DataFrame:
+    """The value of each group of ``by`` in each block (ST-4): the mean of its runs'
+    ``value``, on the blocks that every group has, per ``view``. The other blocks
+    are left out with a warning that names them.
+
+    A block is one combination of the ``blocks`` columns. In the Workbench they are
+    the Scope variables that are not the groups, not one value and not the
+    instance while it is pooled; by default a (function, dimension) pair.
+
+    Args:
+        sample: one value per run, such as ``get_aocc_sample``'s, with the
+            ``by``, ``blocks`` and ``view`` columns.
+        value: the column of values.
+        by: the columns that make a group.
+        blocks: the columns that make a block.
+        view: columns of separate comparisons, such as ``budget``.
+
+    Returns:
+        pl.DataFrame: ``view``, ``blocks``, ``by``, ``value`` (the mean) and
+            ``n_runs``.
+    """
+    by, keys = list(by), [*view, *blocks]
+    kept = _matched(sample, by, keys)
+    means = kept.group_by(*keys, *by).agg(pl.col(value).mean(), n_runs=pl.len())
+    return means.sort(*keys, *by)
+
+
+def get_block_tests(  # pylint: disable=too-many-arguments
+    sample: pl.DataFrame,
+    value: str,
+    by: Sequence[str] = ("algorithm_name",),
+    blocks: Sequence[str] = tuple(PAIR),
+    *,
+    view: Sequence[str] = (),
+    higher_is_better: bool = False,
+    exact: bool | None = None,
+    alpha: float = 0.01,
+) -> pl.DataFrame:
+    """The share of the blocks on which each group of ``by`` is significantly
+    better than each other group (ST-5).
+
+    Per block (``get_blocks``), every ordered pair of groups gets the one-sided KS
+    test on the runs' values, Holm-adjusted per block: ``get_ks_tests`` with the
+    block columns as its view, on the blocks every group has. ``share_better`` is
+    the fraction of those blocks with an adjusted p-value of at most ``alpha``.
+
+    Args:
+        sample, value, by, blocks, view: as in ``get_blocks``.
+        higher_is_better, exact, alpha: as in ``get_ks_tests``.
+
+    Returns:
+        pl.DataFrame: one row per ``view`` and ordered pair of groups: ``view``,
+            the ``by`` columns of a, those of c with the suffix ``_vs``,
+            ``share_better`` and ``n_blocks``.
+    """
+    by, keys = list(by), [*view, *blocks]
+    tests = get_ks_tests(
+        _matched(sample, by, keys),
+        value,
+        by,
+        view=keys,
+        higher_is_better=higher_is_better,
+        exact=exact,
+        alpha=alpha,
+    )
+    groups = [*view, *by, *(f"{c}_vs" for c in by)]
+    shares = tests.group_by(groups).agg(
+        share_better=pl.col("better").mean(), n_blocks=pl.len().cast(pl.Int64)
+    )
+    return shares.sort(groups)
+
+
+def get_block_win_fractions(
+    sample: pl.DataFrame,
+    value: str,
+    by: Sequence[str] = ("algorithm_name",),
+    blocks: Sequence[str] = tuple(PAIR),
+    *,
+    view: Sequence[str] = (),
+    higher_is_better: bool = False,
+) -> pl.DataFrame:
+    """The fraction of the blocks on which each group of ``by`` beats each other
+    group (ST-6).
+
+    Per block, a scores 1 when its block value (``get_blocks``, the mean of its
+    runs) is better than c's, 0.5 when they are equal, else 0; an undefined value
+    is the worst. W_ac is the mean score over the blocks every group has, so
+    W_ac + W_ca = 1, and W_aa = 0.5.
+
+    Args:
+        sample, value, by, blocks, view: as in ``get_blocks``.
+        higher_is_better: larger values are better.
+
+    Returns:
+        pl.DataFrame: one row per ``view`` and ordered pair of groups (a = c
+            included): ``view``, the ``by`` columns of a, those of c with the
+            suffix ``_vs``, ``win_fraction`` and ``n_blocks``.
+    """
+    by, view = list(by), list(view)
+    means = get_blocks(sample, value, by, blocks, view=view).rename({value: "measure"})
+    scores = _scores(means, by, [*view, *blocks], higher=higher_is_better)
+    groups = [*view, *by, *(f"{c}_vs" for c in by)]
+    out = scores.group_by(groups).agg(
+        win_fraction=pl.col("score").mean(), n_blocks=pl.len().cast(pl.Int64)
     )
     return out.sort(groups)

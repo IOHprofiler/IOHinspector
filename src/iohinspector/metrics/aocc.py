@@ -1,11 +1,91 @@
+"""Each run's AOCC up to a budget (``docs/definitions/statistics.md``, ST-1 to
+ST-3), and the deprecated ``get_aocc``."""
+
 import warnings
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 import polars as pl
 
 from .._upgrade import upgrade_hints
 from ..targets import PAIR
-from .ecdf import get_ecdf_auc
+from .ecdf import _axis, _quality, _with_targets, _x, get_ecdf_auc
+from .utils import runs_of
+
+
+def get_aocc_sample(  # pylint: disable=too-many-arguments
+    data: pl.DataFrame,
+    budgets: Iterable[float],
+    targets: pl.DataFrame | None = None,
+    by: Sequence[str] = ("algorithm_name",),
+    *,
+    b_lo: float = 1.0,
+    scale_eval_log: bool = False,
+    scale_f_log: bool = True,
+    maximization: bool = False,
+    divide_by_dimension: bool = False,
+    fval_var: str = "raw_y",
+    eval_var: str = "evaluations",
+) -> pl.DataFrame:
+    """Each run's AOCC up to each budget b of ``budgets`` (ST-1 to ST-3): the
+    normalised area under its quality q (EC-5) over [``b_lo``, b], exact.
+
+    q is the continuum ECDF's quality of the run's best-so-far value between its
+    pair's smallest and largest target, 0 before its first logged evaluation. A
+    run that stopped before b keeps its final quality (ST-2) and is flagged
+    ``stopped``. The mean over a run set is ``get_ecdf_auc(continuous=True,
+    stopped="carry_forward")`` up to b. A grid of budgets costs one pass, so a
+    view can follow b without recomputing (ST-3).
+
+    Args:
+        data, targets: as in ``get_ecdf``; the targets set the bounds of q.
+        budgets: the budgets b on the x axis (evaluations, divided by the
+            dimension with ``divide_by_dimension``), each above ``b_lo``.
+        by: the columns kept per run, such as the groups and the block columns.
+        b_lo, scale_eval_log: as in ``get_ecdf_auc``.
+        scale_f_log, maximization, divide_by_dimension, fval_var, eval_var: as
+            the options of ``get_ecdf``.
+
+    Returns:
+        pl.DataFrame: per run and budget: ``run_id``, ``by``, ``function_id``,
+            ``dimension``, ``budget``, ``aocc`` and ``stopped`` (B_i < b).
+    """
+    x = sorted({float(b) for b in budgets})
+    if not x:
+        raise ValueError("get_aocc_sample needs at least one budget")
+    _axis(pl.col("x"), b_lo, x[0], scale_eval_log)  # every budget above b_lo
+    t, t_lo, _ = _axis(pl.col("x"), b_lo, x[-1], scale_eval_log)
+    grid = pl.DataFrame({"x": x}, schema={"x": pl.Float64})
+    keys = list(dict.fromkeys(["run_id", *by, *PAIR]))
+    data, targets = _with_targets(data, targets, scale_f_log, fval_var)
+    rows = _quality(data, targets, maximization, scale_f_log, fval_var)
+    rows = rows.select("run_id", x=_x(eval_var, divide_by_dimension), q="q")
+    start = rows.select("run_id").unique().with_columns(x=pl.lit(0.0), q=pl.lit(0.0))
+    width = pl.col("t").diff().fill_null(0.0)
+    steps = (  # each run's q from t on, and its area up to t
+        pl.concat([start, rows])
+        .sort("run_id", "x", maintain_order=True)
+        .with_columns(t=t)
+        .with_columns(
+            area=(pl.col("q").shift(1, fill_value=0.0) * width).cum_sum().over("run_id")
+        )
+        .unique(["run_id", "t"], keep="last", maintain_order=True)
+        .select("run_id", "q", "area", t_step="t")
+        .sort("t_step")
+    )
+    runs = runs_of(data, keys, eval_var).with_columns(
+        used=_x("evals_used", divide_by_dimension)
+    )
+    at = runs.join(grid, how="cross").with_columns(t=t).sort("t")
+    at = at.join_asof(
+        steps, left_on="t", right_on="t_step", by="run_id", check_sortedness=False
+    )
+    area = pl.col("area") + pl.col("q") * (pl.col("t") - pl.col("t_step"))
+    return at.select(
+        *keys,
+        budget="x",
+        aocc=area / (pl.col("t") - t_lo),
+        stopped=pl.col("used") < pl.col("x"),
+    ).sort(*keys, "budget")
 
 
 @upgrade_hints
