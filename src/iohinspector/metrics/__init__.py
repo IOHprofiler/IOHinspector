@@ -1,4 +1,4 @@
-from .aocc import get_aocc
+from .aocc import get_aocc, get_aocc_sample
 from .attractor_network import get_attractor_network
 from .cdp import (
     CumulativeDifference,
@@ -83,6 +83,7 @@ __all__ = [
     "elo",
     "envelope_value",
     "get_aocc",
+    "get_aocc_sample",
     "get_attractor_network",
     "get_cumulative_difference",
     "get_data_ecdf",

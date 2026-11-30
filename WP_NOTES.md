@@ -6,15 +6,18 @@ Status: in progress
 - step 1: definitions in `docs/definitions/statistics.md` (ST-1 to ST-8,
   Q-ST-1 to Q-ST-3), README rows, references (Friedman1937, Demsar2006,
   Sobol2001, Saltelli2008, Hutter2014, checked on Crossref / OpenAlex).
+- step 2: `get_aocc_sample(data, budgets, targets, by, ...)` in
+  `metrics/aocc.py`: per run and budget, one pass over a grid (asof join on
+  each run's cumulated area); tests by hand and against `get_ecdf_auc`.
 
 ## Next step
-Step 2: `get_aocc_sample(data, budgets, targets, by, ...)` in
-`metrics/aocc.py` (per run and budget, one pass over a grid), tests against
-`get_ecdf_auc(continuous=True, stopped="carry_forward")`.
+Step 3: blocks in `metrics/stats.py` (`get_blocks`, `get_block_tests`,
+`get_block_win_fractions`), `get_rank_table(within=...)`, and
+`dsc._common_problems` moved to `utils.common_blocks`.
 
 ## Plan
 1. Definitions (done).
-2. `get_aocc_sample` with a grid of budgets.
+2. `get_aocc_sample` with a grid of budgets (done).
 3. Blocks: `get_blocks`, `get_block_tests`, `get_block_win_fractions` in
    `metrics/stats.py`; `get_rank_table(within=...)`; `_common_problems` moved
    from `dsc.py` to `utils.py` and shared.
