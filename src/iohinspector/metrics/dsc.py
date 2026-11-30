@@ -178,6 +178,7 @@ def get_dsc_ranking(  # pylint: disable=too-many-arguments
     epsilon: float = 0.0,
     monte_carlo_iterations: int = 0,
     seed: int | None = None,
+    higher_is_better: bool = False,
 ) -> DscRanking:
     """DSC ranks of the groups of ``by`` on each problem (``dsc.md`` step 2).
 
@@ -195,6 +196,8 @@ def get_dsc_ranking(  # pylint: disable=too-many-arguments
         by: the columns that make an algorithm.
         problem: the columns that make a problem.
         value: the column of values, smaller is better.
+        higher_is_better: larger values are better, such as the AOCC (ST-7);
+            they are negated.
         test: ``"AD"`` or ``"KS"`` (any case).
         alpha: the level of the pairwise tests.
         epsilon: the practical-significance threshold, in the values' units.
@@ -205,6 +208,8 @@ def get_dsc_ranking(  # pylint: disable=too-many-arguments
         DscRanking: the ranks and the omnibus methods they admit.
     """
     by, problem = list(by), list(problem)
+    if higher_is_better:
+        sample = sample.with_columns(-pl.col(value).cast(pl.Float64))
     test = _checked_test(test, epsilon, monte_carlo_iterations)
     k = len(_algorithms(sample, by))
     kept, dropped = common_blocks(sample, by, problem)
@@ -464,25 +469,33 @@ class DscPosthoc:
     adjusted_p_values: pl.DataFrame
 
 
-def get_dsc_posthoc(omnibus: DscOmnibus) -> DscPosthoc:
+def get_dsc_posthoc(omnibus: DscOmnibus, *, control: str = "all") -> DscPosthoc:
     """Every algorithm as control against the others (``dsc.md`` step 4):
     z = (m_control - m_other) / SE from the mean DSC ranks, p = Phi(z), and the
     Holm and Hochberg adjustments of the k - 1 p-values of one control. The
     statistic follows the omnibus method: ``friedman-aligned-rank`` after aligned
-    ranks, ``friedman`` otherwise (DS-7)."""
+    ranks, ``friedman`` otherwise (DS-7). With ``control="best"`` only the best
+    is the control: the algorithm with the lowest mean rank, the first in name
+    order on a tie (``statistics.md``, ST-7)."""
+    if control not in ("all", "best"):
+        raise ValueError(f"control {control!r}: all or best")
     k, n = omnibus.algorithm_means.height, omnibus.n
     aligned = omnibus.method == "friedman-aligned-rank"
     se = math.sqrt(k * (n + 1) / 6 if aligned else k * (k + 1) / (6 * n))
     names = omnibus.algorithm_means.select(omnibus.by)
-    rows = _posthoc_rows(omnibus.algorithm_means["mean"].to_numpy(), names.rows(), se)
+    m = omnibus.algorithm_means["mean"].to_numpy()
+    controls = range(k) if control == "all" else [int(np.argmin(m))]
+    rows = _posthoc_rows(m, names.rows(), se, controls)
     method = "friedman-aligned-rank" if aligned else "friedman"
     return DscPosthoc(omnibus, method, _posthoc_frame(rows, names))
 
 
-def _posthoc_rows(m: np.ndarray, names: list[tuple], se: float) -> list[tuple]:
-    """(control, other, z, p, Holm, Hochberg) for every control and other."""
+def _posthoc_rows(m: np.ndarray, names: list[tuple], se: float, controls) -> list:
+    """(control, other, z, p, Holm, Hochberg) for each of ``controls`` (indices of
+    ``names``) and every other."""
     rows = []
-    for c, control in enumerate(names):
+    for c in controls:
+        control = names[c]
         others = [a for a in range(len(names)) if a != c]
         z = (m[c] - m[others]) / se
         p = stats.norm.cdf(z)

@@ -37,6 +37,7 @@ from .parameters import (
     get_logged_rows,
     get_parameter_sample,
     get_parameter_summary,
+    get_sensitivity,
 )
 from .portfolio import (
     envelope_value,
@@ -121,6 +122,7 @@ __all__ = [
     "get_robustrank_changes",
     "get_robustrank_over_time",
     "get_runtime_sample",
+    "get_sensitivity",
     "get_sequence",
     "get_shapley_values",
     "get_tournament_ranking",

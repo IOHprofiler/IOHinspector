@@ -1,10 +1,13 @@
-"""Parameters, positions and constraint penalties (``docs/definitions/parameters.md``).
+"""Parameters, positions and constraint penalties (``docs/definitions/parameters.md``),
+and the sensitivity to configuration parameters (``docs/definitions/statistics.md``).
 
-The functions take every logged row of the runs, not a best-so-far load:
-``DataManager.load(monotonic=False)``. Parameters are any extra trace column, such
-as a step size; positions are ``x0`` ... (``positions.parquet``, joined by ``load``).
+The functions but ``get_sensitivity`` take every logged row of the runs, not a
+best-so-far load: ``DataManager.load(monotonic=False)``. Parameters are any extra
+trace column, such as a step size; positions are ``x0`` ... (``positions.parquet``,
+joined by ``load``).
 """
 
+import math
 import re
 from collections.abc import Callable, Iterable, Sequence
 
@@ -184,3 +187,53 @@ def apply_penalty(  # pylint: disable=too-many-arguments
     ok = feasible(v) if callable(feasible) else rules[feasible]
     penalised = pl.when(ok).then(f).otherwise(methods[method])
     return data.with_columns(penalised.alias(fval_var))
+
+
+def get_sensitivity(
+    configurations: pl.DataFrame, value: str, parameters: Sequence[str]
+) -> pl.DataFrame:
+    """The share of the variance of ``value`` that each parameter's main effect
+    explains (ST-8), over configurations on a balanced full grid.
+
+    For a parameter with values v, each at n_v of the N configurations with mean
+    y_v, the share is sum_v (n_v / N) (y_v - y)^2 over the variance of ``value``
+    (both over N): the correlation ratio, which on a balanced full grid is the
+    first-order Sobol index under the uniform distribution over the grid. There
+    1 minus the sum of the shares is the share of the interactions.
+
+    Args:
+        configurations: one row per configuration: the ``parameters`` and its
+            ``value``, such as its mean AOCC over the problems in scope.
+        value: the column of finite values (Q-ST-3).
+        parameters: the parameters that vary. Every combination of their values
+            must occur equally often; incomplete grids are an open question
+            (Q-ST-2) and raise ``ValueError``.
+
+    Returns:
+        pl.DataFrame: ``parameter`` and ``share``, in the order of ``parameters``;
+            the share is null when every value is equal.
+    """
+    parameters = list(parameters)
+    y = pl.col(value).cast(pl.Float64)
+    if not configurations.select(y.is_finite().fill_null(False).all()).item():
+        raise ValueError(f"the values of {value!r} must be finite (Q-ST-3)")
+    cells = configurations.group_by(parameters).len()["len"]
+    sizes = configurations.select(pl.col(parameters).n_unique()).row(0)
+    if cells.len() != math.prod(sizes) or cells.n_unique() > 1:
+        raise ValueError(
+            f"the configurations are not a balanced full grid of {parameters}: "
+            "sensitivity on incomplete grids is open (Q-ST-2)"
+        )
+    centred = configurations.select(*parameters, d=y - y.mean())
+    total = centred.select(pl.col("d").pow(2).sum()).item()
+    main = (pl.col("n") * pl.col("d").pow(2)).sum() / total  # n_v (y_v - y)^2
+    shares = [
+        centred.group_by(p).agg(pl.col("d").mean(), n=pl.len()).select(main).item()
+        for p in parameters
+    ]
+    if configurations.select(y.n_unique()).item() == 1:
+        shares = [None] * len(parameters)
+    return pl.DataFrame(
+        {"parameter": parameters, "share": shares},
+        schema={"parameter": pl.String, "share": pl.Float64},
+    )

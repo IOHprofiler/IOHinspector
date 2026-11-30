@@ -484,3 +484,23 @@ def test_posthoc_follows_the_omnibus_method():
     )
     davenport = get_dsc_omnibus(ranking, method="iman-davenport")
     assert get_dsc_posthoc(davenport).method == "friedman"
+
+
+def test_posthoc_against_the_best():
+    # ST-7: CMA-MSR has the lowest mean rank, the control of the published numbers
+    omnibus = get_dsc_omnibus(ranking_of(example_matrix()))
+    best = get_dsc_posthoc(omnibus, control="best").adjusted_p_values
+    every = get_dsc_posthoc(omnibus).adjusted_p_values
+    assert best.equals(every.filter(pl.col("algorithm") == "CMA-MSR"))
+    # a tie for the lowest mean rank goes to the first in name order
+    tied = get_dsc_omnibus(ranking_of({"b": [1, 2, 1], "a": [2, 1, 1], "c": [3, 3, 3]}))
+    best = get_dsc_posthoc(tied, control="best").adjusted_p_values
+    assert best["algorithm"].unique().to_list() == ["a"]
+    with pytest.raises(ValueError, match="control 'worst'"):
+        get_dsc_posthoc(tied, control="worst")
+
+
+def test_higher_is_better_ranks_larger_values_first():
+    samples = {("a", 1): [0.1, 0.2, 0.3], ("b", 1): [0.7, 0.8, 0.9]}
+    assert ranks(rank(samples)) == {("a", 1): 1.0, ("b", 1): 2.0}
+    assert ranks(rank(samples, higher_is_better=True)) == {("a", 1): 2.0, ("b", 1): 1.0}

@@ -8,6 +8,9 @@ from iohinspector.metrics import (
     get_block_tests,
     get_block_win_fractions,
     get_blocks,
+    get_dsc_omnibus,
+    get_dsc_posthoc,
+    get_dsc_ranking,
     get_ks_tests,
     get_rank_table,
 )
@@ -146,3 +149,15 @@ def test_blocks_on_aocc_sample():
         higher_is_better=True,
     )
     assert by_d.height == 4 and by_d["n_blocks"].unique().to_list() == [9]
+
+
+def test_friedman_against_the_best_on_blocks():
+    # ST-7: DSC ranks per block on the runs' AOCC, Friedman, post-hoc vs the best
+    sample = get_aocc_sample(logged("ioh040_min"), [1000], scale_eval_log=True)
+    ranking = get_dsc_ranking(sample, value="aocc", higher_is_better=True)
+    omnibus = get_dsc_omnibus(ranking)
+    assert (omnibus.method, omnibus.n) == ("friedman", 6)
+    posthoc = get_dsc_posthoc(omnibus, control="best").adjusted_p_values
+    means = omnibus.algorithm_means.sort("mean")
+    assert posthoc["algorithm_name"].unique().to_list() == [means["algorithm_name"][0]]
+    assert posthoc.height == 2

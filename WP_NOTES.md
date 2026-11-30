@@ -13,10 +13,13 @@ Status: in progress
   `metrics/stats.py` (CM-5's scoring shared as `_scores`), `view` for a grid
   of budgets; `get_rank_table(within=...)`; `dsc._common_problems` moved to
   `utils.common_blocks` and shared. Tests in `tests/test_metrics/test_blocks.py`.
+- step 4: `get_dsc_ranking(higher_is_better=)`, `get_dsc_posthoc(control="best")`
+  (ST-7); `get_sensitivity(configurations, value, parameters)` in
+  `metrics/parameters.py` (ST-8), checked against an explicit two-way ANOVA.
 
 ## Next step
-Step 4: `get_dsc_ranking(higher_is_better=)`, `get_dsc_posthoc(control="best")`
-in `metrics/dsc.py`; `get_sensitivity` in `metrics/parameters.py`.
+Step 5: CHANGELOG (Unreleased, for 0.3.1), FUNCTION_REFERENCE.md entries, full
+test suite under memguard, then Status "ready for review" with the PR body.
 
 ## Plan
 1. Definitions (done).
@@ -25,7 +28,7 @@ in `metrics/dsc.py`; `get_sensitivity` in `metrics/parameters.py`.
    `metrics/stats.py`; `get_rank_table(within=...)`; `_common_problems` moved
    from `dsc.py` to `utils.py` and shared (done).
 4. `get_dsc_ranking(higher_is_better=)`, `get_dsc_posthoc(control="best")`;
-   `get_sensitivity` in `metrics/parameters.py`.
+   `get_sensitivity` in `metrics/parameters.py` (done).
 5. CHANGELOG (0.3.1), FUNCTION_REFERENCE, full suite under memguard.
 
 ## Decisions
