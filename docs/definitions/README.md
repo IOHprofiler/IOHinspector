@@ -40,6 +40,7 @@ checked against Crossref, arXiv, OpenAlex or the publisher.
 | EAF and EAF differences | [eaf](eaf.md) | I17 |
 | DSC | [dsc](dsc.md) (DQ-1 to DQ-21 settled from dsc-core or decided) | I18 |
 | AOCC (from the "New" row) | [ecdf](ecdf.md) | I12 |
+| Workbench statistics: per-run AOCC, blocks, Friedman, sensitivity (new) | [statistics](statistics.md) | I34 |
 
 The parity matrix is the metric part of the "Gap between IOHanalyzer and
 iohinspector" table in the rebuild plan (section 8) together with the metric
@@ -197,6 +198,21 @@ golden tests name the decision there.
 | DS-13 | k = 2: one-sided Wilcoxon (`wilcoxon-signed-rank-less`), scipy defaults, t = 0 | not recorded |
 | DS-14 | n < 2: no omnibus methods, "not enough problems" | not recorded |
 
+### Workbench statistics ([statistics](statistics.md), I34)
+
+Proposed for the D6 review; new, so nothing differs from IOHanalyzer.
+
+| ID | Decision |
+|---|---|
+| ST-1 | Each run's AOCC up to b: EC-5's normalised area under its own quality over [b_lo, b]; its mean over a run set is the AOCC with `carry_forward` |
+| ST-2 | A run that stopped before b carries its final quality forward, flagged `stopped` (Q-ST-1) |
+| ST-3 | Cumulative AOCC over a grid of budgets, exact at each |
+| ST-4 | Blocks: Scope variables not Groups, not One value, not Instance while Pooled; block value the mean of its runs; only blocks every group has |
+| ST-5 | Share of blocks significantly better: one-sided KS per block, Holm per block, α = 0.01 |
+| ST-6 | Win fractions over blocks: block means, ties half |
+| ST-7 | Friedman on DSC ranks per block, post-hoc against the best (lowest mean rank), Holm over k − 1 |
+| ST-8 | Sensitivity: share of variance explained by each parameter's main effect on a balanced full grid (Q-ST-2, Q-ST-3) |
+
 ## IOHanalyzer defects found in this audit
 
 Beyond those already listed in the rebuild plan. Each is described, with
@@ -233,6 +249,9 @@ file:line, on the page named.
 | ID | Question | Page |
 |---|---|---|
 | Q-EC-1 | Which data gave 0.67 and 0.90? | [ecdf](ecdf.md) |
+| Q-ST-1 | Restart runs that stopped before b in the per-run AOCC? (for the D6 review) | [statistics](statistics.md) |
+| Q-ST-2 | Sensitivity on an incomplete grid? (for the D6 review) | [statistics](statistics.md) |
+| Q-ST-3 | Infinite measures (ERT without success) in the sensitivity? (for the D6 review) | [statistics](statistics.md) |
 
 DSC has no open questions. Q-DS-1 (answered): the DSCTool paper (2020) and
 the v1.5 documentation were supplied; the 2017 and 2019 papers were not, and

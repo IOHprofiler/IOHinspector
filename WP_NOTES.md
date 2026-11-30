@@ -1,0 +1,38 @@
+# WP I34: Workbench statistics and measures
+Branch: wp/I34-workbench-statistics
+Status: in progress
+
+## Done
+- step 1: definitions in `docs/definitions/statistics.md` (ST-1 to ST-8,
+  Q-ST-1 to Q-ST-3), README rows, references (Friedman1937, Demsar2006,
+  Sobol2001, Saltelli2008, Hutter2014, checked on Crossref / OpenAlex).
+
+## Next step
+Step 2: `get_aocc_sample(data, budgets, targets, by, ...)` in
+`metrics/aocc.py` (per run and budget, one pass over a grid), tests against
+`get_ecdf_auc(continuous=True, stopped="carry_forward")`.
+
+## Plan
+1. Definitions (done).
+2. `get_aocc_sample` with a grid of budgets.
+3. Blocks: `get_blocks`, `get_block_tests`, `get_block_win_fractions` in
+   `metrics/stats.py`; `get_rank_table(within=...)`; `_common_problems` moved
+   from `dsc.py` to `utils.py` and shared.
+4. `get_dsc_ranking(higher_is_better=)`, `get_dsc_posthoc(control="best")`;
+   `get_sensitivity` in `metrics/parameters.py`.
+5. CHANGELOG (0.3.1), FUNCTION_REFERENCE, full suite under memguard.
+
+## Decisions
+- The Friedman test of the design is DSC's omnibus on DSC ranks per block (the
+  design's Rankings table and Statistics window say so); "against the best"
+  picks the control with the lowest mean DSC rank from DS-7's post-hoc rows.
+- Per-run AOCC carries stopped runs forward and flags them (ST-2); restarts
+  are Q-ST-1.
+- Sensitivity is implemented only on balanced full grids, where every
+  candidate definition agrees; incomplete grids raise (Q-ST-2).
+
+## Open questions / Blocked
+- Q-ST-1, Q-ST-2, Q-ST-3 in `docs/definitions/statistics.md`, for the D6
+  review (dvermetten).
+- Not in I34's list, for W11: tournament ratings (Glicko-2, Elo) on a per-run
+  sample over blocks; `get_tournament_ranking` takes raw runs and targets.

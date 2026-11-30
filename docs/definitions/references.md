@@ -95,6 +95,22 @@ Corrections to the starting list in `plan/iohinspector.md` are marked
   comparing evolutionary and swarm intelligence algorithms. *Swarm and
   Evolutionary Computation* 1(1):3–18, 2011. doi:10.1016/j.swevo.2011.02.002.
   Checked: Crossref.
+- **[Friedman1937]** M. Friedman. The use of ranks to avoid the assumption of
+  normality implicit in the analysis of variance. *Journal of the American
+  Statistical Association* 32(200):675–701, 1937.
+  doi:10.1080/01621459.1937.10503522. Checked: Crossref.
+- **[Demsar2006]** J. Demšar. Statistical comparisons of classifiers over
+  multiple data sets. *Journal of Machine Learning Research* 7:1–30, 2006
+  (no Crossref DOI). Checked: OpenAlex. Source of the Friedman test with
+  post-hoc comparisons against a control.
+- **[Sobol2001]** I. M. Sobol′. Global sensitivity indices for nonlinear
+  mathematical models and their Monte Carlo estimates. *Mathematics and
+  Computers in Simulation* 55(1–3):271–280, 2001.
+  doi:10.1016/S0378-4754(00)00270-6. Checked: Crossref.
+- **[Saltelli2008]** A. Saltelli, M. Ratto, T. Andres, F. Campolongo,
+  J. Cariboni, D. Gatelli, M. Saisana, S. Tarantola. *Global Sensitivity
+  Analysis. The Primer.* Wiley, 2008 (online 2007).
+  doi:10.1002/9780470725184. Checked: Crossref.
 - **[Sturges1926]** H. A. Sturges. The choice of a class interval. *Journal of
   the American Statistical Association* 21(153):65–66, 1926.
   doi:10.1080/01621459.1926.10502161. Checked: Crossref.
@@ -128,6 +144,12 @@ Corrections to the starting list in `plan/iohinspector.md` are marked
   ParamILS: an automatic algorithm configuration framework. *Journal of
   Artificial Intelligence Research* 36:267–306, 2009. doi:10.1613/jair.2861.
   Checked: Crossref. Cited for penalised average runtime (PAR-k).
+
+- **[Hutter2014]** F. Hutter, H. H. Hoos, K. Leyton-Brown. An efficient
+  approach for assessing hyperparameter importance. *Proceedings of the 31st
+  International Conference on Machine Learning (ICML 2014)*, PMLR 32(1):754–762,
+  2014 (no Crossref DOI). Checked: OpenAlex. Functional ANOVA of algorithm
+  parameters; cited for the main-effect variance share.
 
 ## Attainment functions and AOCC
 
