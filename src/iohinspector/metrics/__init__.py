@@ -56,6 +56,9 @@ from .restarts import RestartCostWarning
 from .single_run import get_heatmap_single_run_data
 from .stats import (
     MEASURES,
+    get_block_tests,
+    get_block_win_fractions,
+    get_blocks,
     get_ks_tests,
     get_win_fractions,
     hochberg,
@@ -85,6 +88,9 @@ __all__ = [
     "get_aocc",
     "get_aocc_sample",
     "get_attractor_network",
+    "get_block_tests",
+    "get_block_win_fractions",
+    "get_blocks",
     "get_cumulative_difference",
     "get_data_ecdf",
     "get_discritized_eaf_single_objective",

@@ -56,6 +56,20 @@ def runs_of(
     return runs.with_columns(run_set=run_set)
 
 
+def common_blocks(
+    sample: pl.DataFrame, by: Sequence[str], blocks: Sequence[str]
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """The rows of the blocks (values of ``blocks``) that every group of ``by`` has,
+    sorted by block in a stable way, and the other blocks (DS-2, ST-4)."""
+    by, blocks = list(by), list(blocks)
+    k = sample.select(by).unique().height
+    counts = sample.group_by(blocks).agg(pl.struct(by).n_unique().alias("n"))
+    common = counts.filter(pl.col("n") == k).select(blocks)
+    dropped = counts.filter(pl.col("n") < k).select(blocks).sort(blocks)
+    kept = sample.join(common, on=blocks, maintain_order="left", nulls_equal=True)
+    return kept.sort(blocks, maintain_order=True), dropped
+
+
 def name_run_sets(
     summary: pl.DataFrame, runs: pl.DataFrame, by: Sequence[str], *x: str
 ) -> pl.DataFrame:

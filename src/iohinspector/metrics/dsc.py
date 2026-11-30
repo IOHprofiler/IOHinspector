@@ -23,7 +23,7 @@ from scipy import stats
 from ..targets import PAIR, targets_per_pair
 from .distributions import get_runtime_sample, get_value_sample
 from .stats import hochberg, holm
-from .utils import runs_of
+from .utils import common_blocks, runs_of
 
 __all__ = [
     "DscOmnibus",
@@ -207,7 +207,7 @@ def get_dsc_ranking(  # pylint: disable=too-many-arguments
     by, problem = list(by), list(problem)
     test = _checked_test(test, epsilon, monte_carlo_iterations)
     k = len(_algorithms(sample, by))
-    kept, dropped = _common_problems(sample, by, problem, k)
+    kept, dropped = common_blocks(sample, by, problem)
     same = _equality(
         test,
         level=alpha / (k * (k - 1) / 2),
@@ -281,16 +281,6 @@ def _equality(test: str, *, level: float, epsilon, iterations, rng):
 def _omnibus_methods(n: int, k: int) -> list[str]:
     """The omnibus methods for n problems and k algorithms (DS-12, DS-14)."""
     return [] if n < 2 else list(METHODS_2 if k == 2 else METHODS_K)
-
-
-def _common_problems(sample, by, problem, k) -> tuple[pl.DataFrame, pl.DataFrame]:
-    """The rows of the problems every algorithm has, sorted by problem in a stable
-    way, and the other problems (DS-2)."""
-    counts = sample.group_by(problem).agg(pl.struct(by).n_unique().alias("n"))
-    common = counts.filter(pl.col("n") == k).select(problem)
-    dropped = counts.filter(pl.col("n") < k).select(problem).sort(problem)
-    kept = sample.join(common, on=problem, maintain_order="left")
-    return kept.sort(problem, maintain_order=True), dropped
 
 
 def _samples(frame, by, names, value, key) -> list[np.ndarray]:

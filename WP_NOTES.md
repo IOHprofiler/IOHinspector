@@ -9,18 +9,21 @@ Status: in progress
 - step 2: `get_aocc_sample(data, budgets, targets, by, ...)` in
   `metrics/aocc.py`: per run and budget, one pass over a grid (asof join on
   each run's cumulated area); tests by hand and against `get_ecdf_auc`.
+- step 3: `get_blocks`, `get_block_tests`, `get_block_win_fractions` in
+  `metrics/stats.py` (CM-5's scoring shared as `_scores`), `view` for a grid
+  of budgets; `get_rank_table(within=...)`; `dsc._common_problems` moved to
+  `utils.common_blocks` and shared. Tests in `tests/test_metrics/test_blocks.py`.
 
 ## Next step
-Step 3: blocks in `metrics/stats.py` (`get_blocks`, `get_block_tests`,
-`get_block_win_fractions`), `get_rank_table(within=...)`, and
-`dsc._common_problems` moved to `utils.common_blocks`.
+Step 4: `get_dsc_ranking(higher_is_better=)`, `get_dsc_posthoc(control="best")`
+in `metrics/dsc.py`; `get_sensitivity` in `metrics/parameters.py`.
 
 ## Plan
 1. Definitions (done).
 2. `get_aocc_sample` with a grid of budgets (done).
 3. Blocks: `get_blocks`, `get_block_tests`, `get_block_win_fractions` in
    `metrics/stats.py`; `get_rank_table(within=...)`; `_common_problems` moved
-   from `dsc.py` to `utils.py` and shared.
+   from `dsc.py` to `utils.py` and shared (done).
 4. `get_dsc_ranking(higher_is_better=)`, `get_dsc_posthoc(control="best")`;
    `get_sensitivity` in `metrics/parameters.py`.
 5. CHANGELOG (0.3.1), FUNCTION_REFERENCE, full suite under memguard.
