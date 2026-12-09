@@ -1,8 +1,8 @@
 # Cumulative difference plot
 
 Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
-Implemented in: `iohinspector.metrics.get_cumulative_difference` and
-`cumulative_difference`.
+Implemented in: [`iohinspector.metrics.get_cumulative_difference`](../reference/metrics.md#iohinspector.metrics.get_cumulative_difference) and
+[`cumulative_difference`](../reference/metrics.md#iohinspector.metrics.cumulative_difference).
 Sources: [IOHanalyzer], [Arza2023], RVCompare 0.1.8 (CRAN, read from the
 source tarball); see [references](references.md).
 
@@ -66,15 +66,15 @@ No cumulative difference plot.
 
 ## Decisions
 
-- **CD-1.** Port RVCompare 0.1.8's bootstrap estimator as specified above,
+- **CD-1.**{ #cd-1 } Port RVCompare 0.1.8's bootstrap estimator as specified above,
   with a seed.
-- **CD-2.** Failed runs count as +∞ (the worst value), not NA.
-- **CD-3.** Unequal sample sizes: by default the larger sample is subsampled
+- **CD-2.**{ #cd-2 } Failed runs count as +∞ (the worst value), not NA.
+- **CD-3.**{ #cd-3 } Unequal sample sizes: by default the larger sample is subsampled
   without replacement to the size of the smaller one, with the caller's seed.
   The user is always told: the view and the download state both original
   sizes, the size used and which runs were dropped (`run_id`s). `subsample=False`
   restores the error with a clear message. Decided in review (Diederick Vermetten, 2026-11-06).
-- **CD-4.** ε defaults to 1e-80 as in IOHanalyzer.
+- **CD-4.**{ #cd-4 } ε defaults to 1e-80 as in IOHanalyzer.
 
 ## Questions answered in review
 

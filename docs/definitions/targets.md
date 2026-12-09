@@ -1,7 +1,7 @@
 # Target and budget grids
 
 Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
-Implemented in: `iohinspector.targets`; the relative targets (TG-9) were decided
+Implemented in: [`iohinspector.targets`](../reference/targets.md#iohinspector.targets); the relative targets (TG-9) were decided
 by the maintainers on 2026-12-09.
 Sources: [IOHanalyzer], [cocopp], [iohinspector], [Hansen2016pa]; see
 [references](references.md).
@@ -234,33 +234,33 @@ explicitly.
 
 ## Decisions
 
-- **TG-1.** Generators: `log-linear` (default, 10 per pair), `linear`,
+- **TG-1.**{ #tg-1 } Generators: `log-linear` (default, 10 per pair), `linear`,
   `bbob` (51) and custom tables. This answers how targets are generated:
   log-spaced by default, per problem, with the COCO 51-target grid available.
-- **TG-2.** Ranges come from the observed values of the current selection,
+- **TG-2.**{ #tg-2 } Ranges come from the observed values of the current selection,
   per (function, dimension) pair, including both ends.
-- **TG-3.** Under log spacing the range is generated from the data so that it
+- **TG-3.**{ #tg-3 } Under log spacing the range is generated from the data so that it
   separates the smallest from the largest value sensibly: a minimum ≤ 0 is
   replaced by the smallest positive observed value, and a user-given `lower`
   takes precedence. 1e-12 is a default only when no other information is
   available (no positive observed value and no `lower`). Decided in review (Diederick Vermetten, 2026-11-06).
-- **TG-4.** The default single target per pair mirrors under maximisation
+- **TG-4.**{ #tg-4 } The default single target per pair mirrors under maximisation
   (98 % quantile, max over algorithms).
-- **TG-5.** Budget grids are rounded to the nearest integer, never truncated,
+- **TG-5.**{ #tg-5 } Budget grids are rounded to the nearest integer, never truncated,
   and always include max E.
-- **TG-6.** Functions take an explicit `perspective = "fixed_target" |
+- **TG-6.**{ #tg-6 } Functions take an explicit `perspective = "fixed_target" |
   "fixed_budget"` argument; IOHanalyzer's inverted `which` default and bug B1
   are not ported.
-- **TG-7.** cocopp's runlength-based targets are an enhancement to look at after
+- **TG-7.**{ #tg-7 } cocopp's runlength-based targets are an enhancement to look at after
   launch; they are not part of the target generators. Decided in review (Diederick Vermetten, 2026-11-06).
-- **TG-8.** Default bounds come from the suite registry where it gives both
+- **TG-8.**{ #tg-8 } Default bounds come from the suite registry where it gives both
   (BBOB and SBOX: 1e-8 to 1e2 on Δf), for the default target grid, the
   continuum ECDF and the AOCC; other suites keep the observed range; the
   caller's targets or bounds win. The bounds live in one table in
   `iohinspector.targets`, without a dependency on `ioh`; a test checks the
   table against the registry file of the pinned ioh release (0.4.2). Decided
   by the maintainers on 2026-11-12 (EA-3 of [eaf](eaf.md)).
-- **TG-9.** A relative level r ∈ [0, 1] is the target t_p(r) between the
+- **TG-9.**{ #tg-9 } A relative level r ∈ [0, 1] is the target t_p(r) between the
   bounds of the pair's default targets (TG-8, else TG-2 and TG-3), on log10
   (default) or a linear scale, r = 0 at the best end; f reaches it when its
   relative value ρ_p(f) ≤ r. The levels k/(m − 1) are `get_ecdf_targets`'s m
@@ -284,7 +284,7 @@ nothing positive was observed.
 
 ## Questions decided by the maintainers
 
-- **Q-TG-3. Relative targets for problems without a known optimum (TG-9).**
+- **Q-TG-3. Relative targets for problems without a known optimum (TG-9).**{ #q-tg-3 }
   Options for the reference of a pair:
   - (a) the observed range of the selection, the bounds of the default
     targets (TG-9): consistent with TG-2, the default ECDF targets and the

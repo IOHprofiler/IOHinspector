@@ -1,8 +1,8 @@
 # Parameters, positions and constraint penalties
 
 Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
-Implemented in: `iohinspector.metrics.get_parameter_sample`,
-`get_parameter_summary`, `get_logged_rows` and `apply_penalty`.
+Implemented in: [`iohinspector.metrics.get_parameter_sample`](../reference/metrics.md#iohinspector.metrics.get_parameter_sample),
+[`get_parameter_summary`](../reference/metrics.md#iohinspector.metrics.get_parameter_summary), [`get_logged_rows`](../reference/metrics.md#iohinspector.metrics.get_logged_rows) and [`apply_penalty`](../reference/metrics.md#iohinspector.metrics.apply_penalty).
 Sources: [IOHanalyzer], [iohinspector]; see [references](references.md).
 
 ## Notation
@@ -181,19 +181,19 @@ which these definitions do not cover.
 
 ## Decisions
 
-- **PA-1.** Parameter at target = value on the first row that reaches the
+- **PA-1.**{ #pa-1 } Parameter at target = value on the first row that reaches the
   target; at budget = value on the last row at or before the budget, carried
   forward after the run stops; null otherwise.
-- **PA-2.** Parameter summaries use type 7 quantiles over defined values.
-- **PA-3.** Correlation views return raw matched rows, no coefficient.
-- **PA-4.** Penalties are applied to raw values before best-so-far, with the
+- **PA-2.**{ #pa-2 } Parameter summaries use type 7 quantiles over defined values.
+- **PA-3.**{ #pa-3 } Correlation views return raw matched rows, no coefficient.
+- **PA-4.**{ #pa-4 } Penalties are applied to raw values before best-so-far, with the
   four methods above; "absolute" penalises only infeasible rows and every
   penalty makes the value worse under both directions. A row is infeasible when
   v ≠ 0 by default, so negative violations are supported (`feasible` selects
   other rules); the penalty size uses |v|. Decided in review (Diederick Vermetten, 2026-11-06).
-- **PA-5.** IOHanalyzer's JSON parameter-by-target lookup is not ported; the
+- **PA-5.**{ #pa-5 } IOHanalyzer's JSON parameter-by-target lookup is not ported; the
   golden tests name PA-1.
-- **PA-6.** The signed violation is stored and passed through as logged,
+- **PA-6.**{ #pa-6 } The signed violation is stored and passed through as logged,
   including negative values. Its meaning follows IOHexperimenter's constraint
   types, as documented above: 0 is feasible for box and functional constraints,
   and the load-type violations of the graph and pack-while-travel problems need

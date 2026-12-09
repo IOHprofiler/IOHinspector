@@ -1,8 +1,8 @@
 # Statistical comparisons: KS tests, Holm correction, win fractions
 
 Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
-Implemented in: `iohinspector.metrics.ks_test`, `holm`, `get_ks_tests` and
-`get_win_fractions` (and the dominance graph drawn from the same tests).
+Implemented in: [`iohinspector.metrics.ks_test`](../reference/metrics.md#iohinspector.metrics.ks_test), [`holm`](../reference/metrics.md#iohinspector.metrics.holm), [`get_ks_tests`](../reference/metrics.md#iohinspector.metrics.get_ks_tests) and
+[`get_win_fractions`](../reference/metrics.md#iohinspector.metrics.get_win_fractions) (and the dominance graph drawn from the same tests).
 Sources: [IOHanalyzer], [R], [iohinspector]; see [references](references.md).
 Glicko-2 has its own page, [glicko2](glicko2.md).
 
@@ -152,22 +152,22 @@ offers robust-ranking bootstrap comparisons (`get_robustrank_over_time`,
 
 ## Decisions
 
-- **CM-1.** One-sided two-sample KS. The exact p-value is used when the sample
+- **CM-1.**{ #cm-1 } One-sided two-sample KS. The exact p-value is used when the sample
   sizes are sufficiently small, defined as n · m < 10000 (R's `ks.test` rule);
   above that, R's asymptotic p-value exp(−2 nm/(n+m) D⁺²). The parameter
   `exact` (`None` = this rule, `True`, `False`) overrides it, and the output
   names the method used per test. Decided in review (Diederick Vermetten, 2026-11-06).
-- **CM-2.** Fixed target: failed runs count as +∞. IOHanalyzer's
+- **CM-2.**{ #cm-2 } Fixed target: failed runs count as +∞. IOHanalyzer's
   drop-failures behaviour is available only as an explicit option for golden
   tests.
-- **CM-3.** Fixed budget: the orientation follows the maximisation flag.
-- **CM-4.** Holm correction over all ordered pairs with a p-value, per (pair,
+- **CM-3.**{ #cm-3 } Fixed budget: the orientation follows the maximisation flag.
+- **CM-4.**{ #cm-4 } Holm correction over all ordered pairs with a p-value, per (pair,
   target); α default 0.01; heat map S − Sᵀ and dominance graph as above.
-- **CM-5.** Win fractions use a selectable performance measure `measure`:
+- **CM-5.**{ #cm-5 } Win fractions use a selectable performance measure `measure`:
   fixed target ERT (default), mean hitting time, PAR-k or median; fixed budget
   mean (default), median or best. Ties score 0.5; averaged over targets, then
   pairs with equal weight. The website offers the choice. Decided in review (Diederick Vermetten, 2026-11-06).
-- **CM-6.** No bootstrap option for now (simulated restarts are not ported).
+- **CM-6.**{ #cm-6 } No bootstrap option for now (simulated restarts are not ported).
   It is a potential addition for a later version. Decided in review (Diederick Vermetten, 2026-11-06).
 
 ## Questions answered in review

@@ -1,9 +1,9 @@
 # ECDF, aggregation, AUC, AOCC and multi-function ranks
 
 Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
-Implemented in: `iohinspector.metrics.get_ecdf`, `get_ecdf_auc`,
-`get_fixed_budget_ecdf`, `get_fixed_budget_ecdf_auc`, `get_rank_table` and
-`get_ecdf_band` (the bootstrap band, EC-11, decided by the maintainers on 2026-12-09).
+Implemented in: [`iohinspector.metrics.get_ecdf`](../reference/metrics.md#iohinspector.metrics.get_ecdf), [`get_ecdf_auc`](../reference/metrics.md#iohinspector.metrics.get_ecdf_auc),
+[`get_fixed_budget_ecdf`](../reference/metrics.md#iohinspector.metrics.get_fixed_budget_ecdf), [`get_fixed_budget_ecdf_auc`](../reference/metrics.md#iohinspector.metrics.get_fixed_budget_ecdf_auc), [`get_rank_table`](../reference/metrics.md#iohinspector.metrics.get_rank_table) and
+[`get_ecdf_band`](../reference/metrics.md#iohinspector.metrics.get_ecdf_band) (the bootstrap band, EC-11, decided by the maintainers on 2026-12-09).
 Sources: [IOHanalyzer], [cocopp], [iohinspector], [Efron1979], [Efron1994],
 [Davison1997]; see [references](references.md).
 
@@ -469,29 +469,29 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
 
 ## Decisions
 
-- **EC-1.** The ECDF is target-based, inclusive in f and in budget, with
+- **EC-1.**{ #ec-1 } The ECDF is target-based, inclusive in f and in budget, with
   targets per pair from TG-1 (default 10 log-linear). The strict comparison is
   not ported.
-- **EC-2.** Aggregation weights each (function, dimension) pair equally, then
+- **EC-2.**{ #ec-2 } Aggregation weights each (function, dimension) pair equally, then
   each target and each run within the pair. When the compared algorithms do not
   all have the same pairs, only the common pairs are used and a clear warning
   says which pairs were dropped. A parameter (`pairs = "all"`) averages over
   each algorithm's own pairs; it still raises the warning. This answers
   whether an aggregated ECDF weights each pair or each target equally.
   Decided in review (Diederick Vermetten, 2026-11-06).
-- **EC-3.** The ECDF is computed exactly at the hitting times; display grids
+- **EC-3.**{ #ec-3 } The ECDF is computed exactly at the hitting times; display grids
   only sample it.
-- **EC-4.** The AUC is the exact normalised integral over [b_lo, b_hi] on the
+- **EC-4.**{ #ec-4 } The AUC is the exact normalised integral over [b_lo, b_hi] on the
   chosen axis. IOHanalyzer's trapezoid and divisor are reproduced only in the
   golden test that names EC-4.
-- **EC-5.** AOCC uses best-so-far values and bounds fixed per pair before
+- **EC-5.**{ #ec-5 } AOCC uses best-so-far values and bounds fixed per pair before
   alignment (for BBOB data 10² and 10⁻⁸ on Δf by default, as in EA-3 of
   [eaf](eaf.md), otherwise the observed range per pair; TG-8 says how the
   suite is recognised); it equals the AUC of the continuum ECDF, and a test checks the
   equivalence numerically.
-- **EC-6.** The current `get_data_ecdf` stays available under a clear name
+- **EC-6.**{ #ec-6 } The current `get_data_ecdf` stays available under a clear name
   (for example `ecdf_continuous`), with EC-5's fixed bounds.
-- **EC-7.** Every ECDF continues a run that stopped without reaching a
+- **EC-7.**{ #ec-7 } Every ECDF continues a run that stopped without reaching a
   target by simulated restarts by default (`stopped = "restart"`), with COCO's
   procedure ("Simulated restarts" above): the target ECDF and its AUC, the
   continuum ECDF and the AOCC, the ECDFs of the portfolio game (SH-1,
@@ -517,20 +517,20 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
   restarts (the maintainers, 2026-11-20). Decided in the reviews of
   IOHinspector#42 (fixed-budget ECDF) and #48 (the target ECDFs, Q-EC-4, and
   computing rather than simulating), Diederick Vermetten, 2026-11-19.
-- **EC-8.** Rank tables rank per pair with average ties and missing values
+- **EC-8.**{ #ec-8 } Rank tables rank per pair with average ties and missing values
   last.
-- **EC-9.** The fixed-budget ECDF counts (run, budget) pairs with
+- **EC-9.**{ #ec-9 } The fixed-budget ECDF counts (run, budget) pairs with
   V_i(b) ≤ v (≥ when maximising), inclusive in f and in budget as EC-1, with
   budgets per pair (default 10, log-spaced, TG-5), exact at its steps (EC-3)
   and averaged over pairs as EC-2. IOHanalyzer's strict T < b is not ported;
   for integer evaluations it is T ≤ b − 1, which the golden tests use.
   Stopped runs are restarted (EC-7). Decided by the maintainers on 2026-11-12
   (Q-EC-3).
-- **EC-10.** The fixed-budget AUC is the exact normalised integral over
+- **EC-10.**{ #ec-10 } The fixed-budget AUC is the exact normalised integral over
   [v_lo, v_hi] on a linear or log10 value axis, with the defaults above.
   IOHanalyzer's trapezoid over its value grid is reproduced only in the golden
   test that names EC-10.
-- **EC-11.** The ECDF's band is the pointwise percentile bootstrap interval
+- **EC-11.**{ #ec-11 } The ECDF's band is the pointwise percentile bootstrap interval
   over the runs: each run set (group and pair) resampled with replacement to
   its size, independently; targets, pairs and weights fixed; each replicate
   computed as the estimate, with restarts drawn from the resample and sampled
@@ -542,7 +542,7 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
 
 ## Questions decided by the maintainers
 
-- **Q-EC-5. The ECDF's bootstrap band (EC-11).** Choices made, with the
+- **Q-EC-5. The ECDF's bootstrap band (EC-11).**{ #q-ec-5 } Choices made, with the
   alternatives:
   - *What is resampled.* Runs within each run set (EC-11), so the band shows
     the uncertainty from the runs, for the pairs and targets shown.

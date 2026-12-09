@@ -1,7 +1,7 @@
 # Fixed-budget summaries and overview tables
 
 Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
-Implemented in: `iohinspector.metrics.aggregate_convergence` and `get_overview`.
+Implemented in: [`iohinspector.metrics.aggregate_convergence`](../reference/metrics.md#iohinspector.metrics.aggregate_convergence) and [`get_overview`](../reference/metrics.md#iohinspector.metrics.get_overview).
 Sources: [IOHanalyzer], [cocopp], [iohinspector]; see [references](references.md).
 
 The fixed-budget view asks which function value a run set has reached after b
@@ -145,19 +145,19 @@ positive value for the log axis. Runs are not instance-balanced in this plot
 
 ## Decisions
 
-- **FB-1.** At budget b, statistics are over runs that have started
+- **FB-1.**{ #fb-1 } At budget b, statistics are over runs that have started
   (b ≥ e_i1). Runs that stopped before b are included with their carried-
   forward final value, and the table shows `n_active`. This answers what the
   value of a run that stopped early is: the last value, not missing.
-- **FB-2.** Function-value quantiles are Hyndman–Fan type 7 at the nine
+- **FB-2.**{ #fb-2 } Function-value quantiles are Hyndman–Fan type 7 at the nine
   IOHanalyzer probabilities. Runtime quantiles stay type 3 (RT-5).
-- **FB-3.** The geometric mean is reported only when every value is strictly
+- **FB-3.**{ #fb-3 } The geometric mean is reported only when every value is strictly
   positive.
-- **FB-4.** Overview columns are as in the table above, with `budget` from run
+- **FB-4.**{ #fb-4 } Overview columns are as in the table above, with `budget` from run
   metadata and the IOHanalyzer `succ` column renamed `n_best`.
-- **FB-5.** IOHanalyzer's run-minimum fill is not ported; golden tests name
+- **FB-5.**{ #fb-5 } IOHanalyzer's run-minimum fill is not ported; golden tests name
   FB-1 where it changes a value.
-- **FB-6.** Runs that stopped before b (B_i < b) are handled by one of two
+- **FB-6.**{ #fb-6 } Runs that stopped before b (B_i < b) are handled by one of two
   options: carry the final value forward (default, FB-1) or perform simulated
   restarts as defined above. A run that stopped is distinguished from a run
   that merely did not improve, using the `stopped` flag that alignment sets

@@ -1,8 +1,8 @@
 # Empirical attainment function (EAF) and EAF differences
 
 Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
-Implemented in: `iohinspector.metrics.get_eaf`, `get_eaf_difference`,
-`get_eaf_margin` and the EAF data functions of the plots.
+Implemented in: [`iohinspector.metrics.get_eaf`](../reference/metrics.md#iohinspector.metrics.get_eaf), [`get_eaf_difference`](../reference/metrics.md#iohinspector.metrics.get_eaf_difference),
+[`get_eaf_margin`](../reference/metrics.md#iohinspector.metrics.get_eaf_margin) and the EAF data functions of the plots.
 Sources: [IOHanalyzer], [iohinspector], the R package `eaf` and the Python
 package `moocore` (same maintainer); see [references](references.md).
 
@@ -161,25 +161,25 @@ error that suggests the discretised mode or `"carry_forward"`.
 
 ## Decisions
 
-- **EA-1.** α(b, y) on best-so-far values, with levels at 0, 10, …, 100 % by
+- **EA-1.**{ #ea-1 } α(b, y) on best-so-far values, with levels at 0, 10, …, 100 % by
   default, computed with `moocore` once its level convention is checked
   against `eaf`.
-- **EA-2.** The EAF difference is of exactly two groups, in the two modes of
+- **EA-2.**{ #ea-2 } The EAF difference is of exactly two groups, in the two modes of
   EA-5 (rectangles, and the discretised matrix with a 50 × 50 log grid by
   default). More than two groups are compared by the EAF margin, each against
   the pointwise maximum of the others, discretised only. Decided in the review
   of IOHinspector#45 (Diederick Vermetten, 2026-11-19): the multi-group
   comparison is not a difference of EAFs and is a separate function with a
   clearer name.
-- **EA-3.** Multi-function EAFs use the normalised quality q with fixed
+- **EA-3.**{ #ea-3 } Multi-function EAFs use the normalised quality q with fixed
   bounds per pair. For BBOB data the default bounds are 10² (upper) and 10⁻⁸
   (lower) on Δf; otherwise the observed range per pair. Decided in review (Diederick Vermetten, 2026-11-06).
-- **EA-4.** The Shiny `xmax = Min` bug is not ported.
-- **EA-5.** Two modes, for both the EAF and the EAF difference. *Precise*: the
+- **EA-4.**{ #ea-4 } The Shiny `xmax = Min` bug is not ported.
+- **EA-5.**{ #ea-5 } Two modes, for both the EAF and the EAF difference. *Precise*: the
   true EAF as `moocore` returns it, at any budget. *Discretised*: evaluation
   and target axes are both discretised so the EAF is a matrix; default 50
   log-spaced budgets × 50 log-spaced values, both axes adjustable. Decided in review (Diederick Vermetten, 2026-11-06).
-- **EA-6.** A multi-function EAF weighs each pair equally by default, so
+- **EA-6.**{ #ea-6 } A multi-function EAF weighs each pair equally by default, so
   its volume is the AOCC, and each run equally on request (pooled runs). A
   clear warning is given when the pairs of a group do not all have the same
   number of runs. The option was asked for in the review of IOHinspector#45

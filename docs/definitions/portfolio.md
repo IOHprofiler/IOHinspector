@@ -1,8 +1,8 @@
 # Shapley values of algorithm portfolios
 
 Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
-Implemented in: `iohinspector.metrics.get_shapley_values`, `shapley_values`,
-`get_portfolio_ecdf` and `envelope_value`.
+Implemented in: [`iohinspector.metrics.get_shapley_values`](../reference/metrics.md#iohinspector.metrics.get_shapley_values), [`shapley_values`](../reference/metrics.md#iohinspector.metrics.shapley_values),
+[`get_portfolio_ecdf`](../reference/metrics.md#iohinspector.metrics.get_portfolio_ecdf) and [`envelope_value`](../reference/metrics.md#iohinspector.metrics.envelope_value).
 Sources: [IOHanalyzer], [Shapley1953], [Frechette2016]; see
 [references](references.md).
 
@@ -101,16 +101,16 @@ No Shapley or portfolio function.
 
 ## Decisions
 
-- **SH-1.** v(S) is the summed AUC of the virtual-best ECDF over pairs and
+- **SH-1.**{ #sh-1 } v(S) is the summed AUC of the virtual-best ECDF over pairs and
   targets, with ECDFs over all runs.
-- **SH-2.** The default value (SH-1) is computed exactly for any number of
+- **SH-2.**{ #sh-2 } The default value (SH-1) is computed exactly for any number of
   algorithms, in closed form. Other values or marginal contributions (SH-4):
   exact Shapley values up to 15 algorithms (2^15 subsets); seeded stratified
   sampling over **all** positions above that. Decided in review (Diederick
   Vermetten, 2026-11-06), and on IOHinspector#44 for the closed form (Q-SH-2,
   2026-11-19).
-- **SH-3.** Values are normalised by v(N) and sum to 1.
-- **SH-4.** The Shapley functionality is generic: it takes the portfolio value
+- **SH-3.**{ #sh-3 } Values are normalised by v(N) and sum to 1.
+- **SH-4.**{ #sh-4 } The Shapley functionality is generic: it takes the portfolio value
   function and the marginal contribution as arguments, with the ECDF-envelope
   value (SH-1) and v(S ∪ {a}) − v(S) as defaults, so other definitions of
   marginal contribution can be added later without rewriting it. Decided in review (Diederick Vermetten, 2026-11-06).

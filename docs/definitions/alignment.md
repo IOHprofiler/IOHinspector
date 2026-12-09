@@ -1,7 +1,7 @@
 # Alignment: hit rule, best-so-far, runtime and value samples
 
 Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
-Implemented in: `iohinspector.align`.
+Implemented in: [`iohinspector.align`](../reference/align.md#iohinspector.align).
 Sources: [IOHanalyzer], [cocopp], [iohinspector]; see [references](references.md).
 
 Every other page builds on two functions defined here: the first hitting time
@@ -166,23 +166,23 @@ apply to Δf; how Δf is stored or derived is decided by the COCO reader
 
 ## Decisions
 
-- **AL-1.** The hit rule is inclusive, f ≤ t (minimisation) and f ≥ t
+- **AL-1.**{ #al-1 } The hit rule is inclusive, f ≤ t (minimisation) and f ≥ t
   (maximisation), in every metric, the ECDF included. This answers whether a
   target is hit by f < t or f ≤ t. IOHanalyzer's strict ECDF comparison is not ported
   (see [ecdf](ecdf.md)).
-- **AL-2.** Comparisons are exact on float64. Targets are used as given, not
+- **AL-2.**{ #al-2 } Comparisons are exact on float64. Targets are used as given, not
   snapped to a grid.
-- **AL-3.** Ties resolve to the first row that reaches the target.
-- **AL-4.** A run that stopped before budget b contributes its final best value
+- **AL-3.**{ #al-3 } Ties resolve to the first row that reaches the target.
+- **AL-4.**{ #al-4 } A run that stopped before budget b contributes its final best value
   at b (carried forward).
-- **AL-5.** Before a run's first logged row its value is null.
-- **AL-6.** Best-so-far is always computed at analysis time from the raw rows;
+- **AL-5.**{ #al-5 } Before a run's first logged row its value is null.
+- **AL-6.**{ #al-6 } Best-so-far is always computed at analysis time from the raw rows;
   no metric assumes monotone input.
-- **AL-7.** For COCO data targets apply to Δf = f − f_opt.
-- **AL-8.** No tolerance is added to the hit rule for COCO-derived data;
+- **AL-7.**{ #al-7 } For COCO data targets apply to Δf = f − f_opt.
+- **AL-8.**{ #al-8 } No tolerance is added to the hit rule for COCO-derived data;
   cocopp's relative 1e-9 is not ported and AL-2 holds for every source. A
   tolerance can be offered later as an explicit option. Decided in review (Diederick Vermetten, 2026-11-06).
-- **AL-9.** Alignment keeps the information on every run's final evaluation,
+- **AL-9.**{ #al-9 } Alignment keeps the information on every run's final evaluation,
   whether or not the run improved there. It is what lets fixed-budget views
   separate "the run stopped" from "the run did not improve" (FB-6). Decided in
   review (Diederick Vermetten, 2026-11-06); mechanics: flag column `stopped`

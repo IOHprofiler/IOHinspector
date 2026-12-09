@@ -45,7 +45,7 @@ runs = manager.load(monotonic=True, include_meta_data=True)
 linear or the 51 COCO targets per pair), `get_ecdf_budgets`, `get_target_dt` (one default target
 per pair), and, for problems without a known optimum, `get_relative_targets`: relative levels
 r in [0, 1] become one target per pair, between the bounds of its default targets, with r = 0 the
-best end (TG-9).
+best end ([TG-9](../definitions/targets.md#tg-9)).
 
 ```python
 by_level = targets.get_relative_targets(runs, levels=[0, 0.5, 1])   # a target per pair and level
@@ -59,7 +59,7 @@ PAR-k, the mean, median and standard deviation of the successful runs and their 
 `get_runtime_sample` has the runtime of every run. `get_ert_over_pairs` is the ERT of a group over
 its (function, dimension) pairs: the geometric mean of the per-pair ERTs at one target per pair, each
 pair with equal weight (`aggregate="arithmetic"` or `"pooled"` for the alternatives), and `+inf`
-when a group has no success on a pair; `n_solved` says on how many it had one (RT-7).
+when a group has no success on a pair; `n_solved` says on how many it had one ([RT-7](../definitions/runtime.md#rt-7)).
 
 ```python
 ert = metrics.get_ert_over_pairs(runs, by_level, by=["algorithm_name"])
@@ -88,7 +88,7 @@ the ECDFs warn with a `RestartCostWarning` when it is large
 
 The **ECDF band** `get_ecdf_band(runs, targets, by, x_values=...)` is `get_ecdf` with a pointwise
 percentile bootstrap band (`lower`, `upper`): the runs of each group are resampled with
-replacement, and each replicate is the ECDF of the resampled runs (EC-11). `n_bootstrap` (1000),
+replacement, and each replicate is the ECDF of the resampled runs ([EC-11](../definitions/ecdf.md#ec-11)). `n_bootstrap` (1000),
 `level` (0.9) and `seed` (0) control it.
 
 ```python

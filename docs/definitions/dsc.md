@@ -7,8 +7,8 @@ example of [Eftimov2020] section 5, the rest by a decision marked
 "(minimal)", which covers what IOHanalyzer does with DSC and nothing more.
 Two points can still be checked against the live service (see "Optional
 recordings"); without them, this page is the reference.
-Implemented in: `iohinspector.metrics.get_dsc_sample`, `get_dsc_omnibus`,
-`get_dsc_posthoc` and `get_dsc_ranking`, locally, without the DSCTool web service.
+Implemented in: [`iohinspector.metrics.get_dsc_sample`](../reference/metrics.md#iohinspector.metrics.get_dsc_sample), [`get_dsc_omnibus`](../reference/metrics.md#iohinspector.metrics.get_dsc_omnibus),
+[`get_dsc_posthoc`](../reference/metrics.md#iohinspector.metrics.get_dsc_posthoc) and [`get_dsc_ranking`](../reference/metrics.md#iohinspector.metrics.get_dsc_ranking), locally, without the DSCTool web service.
 Sources: [Eftimov2020], [DSCTool2022], [dsc-core], [IOHanalyzer]; see
 [references](references.md).
 
@@ -165,7 +165,7 @@ Settled:
 
 Decided (minimal):
 
-- **DS-9. The pairwise tests.** KS: scipy's two-sided `ks_2samp`, exact
+- **DS-9. The pairwise tests.**{ #ds-9 } KS: scipy's two-sided `ks_2samp`, exact
   when n_a · n_b < 10 000 and asymptotic otherwise, on the data as given (no
   jitter). With this rule and the rest of step 2, an independent check with
   scipy 1.18.1 reproduced all 22 problem rankings of [DSCExample]. AD: the
@@ -180,7 +180,7 @@ Decided (minimal):
   `anderson_ksamp` p-value is not used: it is capped to [0.001, 0.25], which
   would wrongly equate pairs once α / m < 0.001 (more than ten algorithms at
   α = 0.05).
-- **DS-10. Edge cases (DQ-6).** Only problems that every algorithm has enter
+- **DS-10. Edge cases (DQ-6).**{ #ds-10 } Only problems that every algorithm has enter
   the analysis, matched by name (DS-2). Every sample needs at least two
   values; otherwise the call fails and names the algorithm and problem (the
   AD variance is undefined for fewer than four values in total, and an empty
@@ -232,7 +232,7 @@ Settled:
 
 Decided (minimal):
 
-- **DS-11. pDSC.** Sequential pDSC as dsc-core does it, with runs paired up
+- **DS-11. pDSC.**{ #ds-11 } Sequential pDSC as dsc-core does it, with runs paired up
   to the shorter sample's length (the extra runs of the longer sample are
   left as they are). ε = 0 gives DSC whatever the iteration count. Monte
   Carlo pDSC, for ε > 0 and I > 0 iterations: in each iteration, shuffle the
@@ -306,21 +306,21 @@ Settled:
 
 Decided (minimal):
 
-- **DS-12. Methods offered.** `parametric_tests` is always false, so only the
+- **DS-12. Methods offered.**{ #ds-12 } `parametric_tests` is always false, so only the
   non-parametric methods exist: for k = 2 the one-sided Wilcoxon test of
   service 1.5, for k ≥ 3 Friedman, Friedman aligned ranks and
   Iman–Davenport, as specified above. The paired t-test and ANOVA are not
   implemented: by the bound above, the service can offer them only when
   n ≤ 2 or α < 2(1 − Φ(1))ⁿ (0.008 for n = 3, 0.0013 for n = 4), and
   IOHanalyzer only ever passes the service's list through.
-- **DS-13. Wilcoxon (k = 2).** scipy's `wilcoxon` on the differences
+- **DS-13. Wilcoxon (k = 2).**{ #ds-13 } scipy's `wilcoxon` on the differences
   d = r(lower-mean algorithm) − r(other) (equal means: the first by
   name), `alternative="less"`, zero
   differences dropped (scipy's default), scipy's default choice between the
   exact and normal p-value. If every difference is zero, p = 1. `t` = 0, as
   the service documents for tests without a statistic. Name
   `wilcoxon-signed-rank-less`.
-- **DS-14. Too few problems.** With n < 2 there are no omnibus methods and
+- **DS-14. Too few problems.**{ #ds-14 } With n < 2 there are no omnibus methods and
   the result says "Not enough problems for multiple-problem analysis!"; the
   ranking is still returned. n = 2 is the smallest number of problems for
   which every method above is defined (Iman–Davenport has
@@ -500,8 +500,8 @@ iohinspector against the service (all deliberate):
 
 ## Decisions
 
-- **DS-1.** iohinspector implements DSC locally (no network).
-- **DS-2. Inputs.** As step 1, with the run's budget taken from run metadata
+- **DS-1.**{ #ds-1 } iohinspector implements DSC locally (no network).
+- **DS-2. Inputs.**{ #ds-2 } As step 1, with the run's budget taken from run metadata
   (fixing the PAR-1/PAR-10 NA defect), fixed-budget values oriented so that
   smaller is better, and default targets from TG-4 (B1 not ported). A
   fixed-budget run without a value at the budget (the budget is below its
@@ -510,7 +510,7 @@ iohinspector against the service (all deliberate):
   analysis, matched by name, and the dropped problems are reported, because
   the omnibus tests are tests for paired samples ([Eftimov2020] Fig. 1,
   p. 5).
-- **DS-3. Missing values.** Options PAR-k, ERT and Remove-na. PAR-k is the one
+- **DS-3. Missing values.**{ #ds-3 } Options PAR-k, ERT and Remove-na. PAR-k is the one
   definition of [runtime](runtime.md) (RT-3): a failed run counts as k · κ, with
   one cutoff κ per run set (the budget cap C, otherwise max_i B_i from run
   metadata). k is user-customisable and its default is 10, so the default is
@@ -521,18 +521,18 @@ iohinspector against the service (all deliberate):
   unified. Decided in review (Diederick Vermetten, 2026-11-06). When no run
   succeeds, the ERT option uses the sum of the runs' budgets, as
   IOHanalyzer's documentation states, also for JSON data.
-- **DS-4. Ranking.** Step 2 as settled: all pairs, KS or AD (default AD,
+- **DS-4. Ranking.**{ #ds-4 } Step 2 as settled: all pairs, KS or AD (default AD,
   α = 0.05, as in Shiny), p ≥ α / m means equal, the equivalence check, mean
   order and average-position ranks, with the tests of DS-9 and the edge cases
   of DS-10. iohinspector warns when k > 4 ([Eftimov2020] p. 6) but does not
   refuse.
-- **DS-5. Practical DSC.** One ε for all problems and an iteration count, as
+- **DS-5. Practical DSC.**{ #ds-5 } One ε for all problems and an iteration count, as
   the service and IOHanalyzer have it (Q-DS-5), with the rules of DS-11.
   Monte Carlo pDSC takes a seed.
-- **DS-6. Omnibus.** The service's method names, statistics, `message` rule
+- **DS-6. Omnibus.**{ #ds-6 } The service's method names, statistics, `message` rule
   and `algorithm_means` (step 3), restricted by DS-12 to DS-14. A method
   name outside the valid list is an error.
-- **DS-7. Post-hoc.** z, the one-sided unadjusted p-value, Holm and Hochberg
+- **DS-7. Post-hoc.**{ #ds-7 } z, the one-sided unadjusted p-value, Holm and Hochberg
   as settled in step 4. The post-hoc statistic follows from the omnibus
   method (`friedman` for Friedman, Iman–Davenport and, for k = 2, Wilcoxon;
   `friedman-aligned-rank` for aligned ranks) instead of a free choice. The
@@ -542,7 +542,7 @@ iohinspector against the service (all deliberate):
   from the ranked matrix. The omnibus result is returned with it; the
   post-hoc is not refused when the omnibus test does not reject, but the
   result says so.
-- **DS-8. Names.** Result objects keep the service's field names
+- **DS-8. Names.**{ #ds-8 } Result objects keep the service's field names
   (`ranked_matrix`, `valid_methods`, `parametric_tests`, `algorithm_means`,
   `ZValue`, `UnadjustedPValue`, `Holm`, `Hochberg`), so that tests compare
   with [DSCExample] field by field.

@@ -1,7 +1,7 @@
 # Glicko-2 tournament ranking
 
 Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
-Implemented in: `iohinspector.metrics.get_tournament_ranking`, `glicko2` and `elo`.
+Implemented in: [`iohinspector.metrics.get_tournament_ranking`](../reference/metrics.md#iohinspector.metrics.get_tournament_ranking), [`glicko2`](../reference/metrics.md#iohinspector.metrics.glicko2) and [`elo`](../reference/metrics.md#iohinspector.metrics.elo).
 Sources: [IOHanalyzer], [PlayerRatings], [Glickman2022], [iohinspector]; see
 [references](references.md).
 
@@ -125,19 +125,19 @@ standard deviation of the ratings over the last 5 % of rounds.
 
 ## Decisions
 
-- **GL-1.** Tournament as defined above: one game per round, (function,
+- **GL-1.**{ #gl-1 } Tournament as defined above: one game per round, (function,
   dimension) pair and unordered algorithm pair, runs drawn independently and
   uniformly, failures lose, ties draw.
-- **GL-2.** Rating update ported from PlayerRatings 1.1-0 with init
+- **GL-2.**{ #gl-2 } Rating update ported from PlayerRatings 1.1-0 with init
   (1500, 350, 0.06), rdmax 350, γ = 0, each round a rating period, and τ a
   modifiable parameter with default 0.5, a value in Glickman's recommended range
   0.3–1.2. IOHanalyzer's behaviour is τ = 1.2. Decided in review (Diederick Vermetten, 2026-11-06).
   The volatility step ports R's `optimize` (Brent's `fmin`) with its default
   tolerance, so that given the same game list the ratings match PlayerRatings.
-- **GL-3.** The caller supplies a seed; the same seed gives the same ratings.
+- **GL-3.**{ #gl-3 } The caller supplies a seed; the same seed gives the same ratings.
   Results are not expected to match IOHanalyzer's random games; golden tests
   feed the recorded R game list into the rating update instead.
-- **GL-4.** The ranking function takes `method`, `"glicko2"` (default) or
+- **GL-4.**{ #gl-4 } The ranking function takes `method`, `"glicko2"` (default) or
   `"elo"`, so users can switch between Elo and Glicko-2. The Elo option uses
   the Elo update with K = 20 and the tournament of GL-1 (each unordered pair
   once, not each ordered pair twice as in 0.0.8), and supersedes 0.0.8's

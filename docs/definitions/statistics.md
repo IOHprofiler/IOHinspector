@@ -6,10 +6,10 @@ Q-ST-4 to Q-ST-7 and the points to confirm on 2026-12-09, with the recommended
 defaults. These statistics are new: IOHanalyzer has no counterpart. They serve the
 Workbench of the IOHanalyzer website: its Statistics view, its Rankings table and
 Ranks over the budget, its Measures and Statistics windows, and Study parameters.
-Implemented in: `iohinspector.metrics.get_aocc_sample`, `get_blocks`,
-`get_block_tests`, `get_block_win_fractions`, `get_dsc_posthoc(control="best")`,
-`get_sensitivity`, `get_block_ratings`, `get_tournament_ranking(blocks=...)` and
-`get_ranks_over_budget`.
+Implemented in: [`iohinspector.metrics.get_aocc_sample`](../reference/metrics.md#iohinspector.metrics.get_aocc_sample), [`get_blocks`](../reference/metrics.md#iohinspector.metrics.get_blocks),
+[`get_block_tests`](../reference/metrics.md#iohinspector.metrics.get_block_tests), [`get_block_win_fractions`](../reference/metrics.md#iohinspector.metrics.get_block_win_fractions), [`get_dsc_posthoc(control="best")`](../reference/metrics.md#iohinspector.metrics.get_dsc_posthoc),
+[`get_sensitivity`](../reference/metrics.md#iohinspector.metrics.get_sensitivity), [`get_block_ratings`](../reference/metrics.md#iohinspector.metrics.get_block_ratings), [`get_tournament_ranking(blocks=...)`](../reference/metrics.md#iohinspector.metrics.get_tournament_ranking) and
+[`get_ranks_over_budget`](../reference/metrics.md#iohinspector.metrics.get_ranks_over_budget).
 Sources: [LopezIbanez2025], [Friedman1937], [Demsar2006], [Derrac2011],
 [Holm1979], [Sobol2001], [Saltelli2008], [Hutter2014], [Glickman1999],
 [Glickman2022], [Elo1978], [PlayerRatings], [Vargha2000]; see
@@ -298,52 +298,52 @@ per pair. Nothing is ranked over a grid of budgets.
 
 ## Decisions
 
-- **ST-1.** Each run's AOCC up to b is EC-5's normalised area under its own
+- **ST-1.**{ #st-1 } Each run's AOCC up to b is EC-5's normalised area under its own
   quality q_i over [b_lo, b], with `get_ecdf_auc`'s options; q_i = 0 before
   the first logged evaluation. Its mean over a run set is EC-5's AOCC with
   `stopped="carry_forward"`.
-- **ST-2.** A run that stopped before b (B_i < b) keeps its final quality
+- **ST-2.**{ #st-2 } A run that stopped before b (B_i < b) keeps its final quality
   (carried forward) by default, and the sample flags it (`stopped`), as AL-9
   flags fixed-budget rows. Restarts are the option ST-9. The Workbench's
   default b is the largest budget every shown run reaches (design section 12),
   where no run has stopped, so the choice matters only beyond it.
-- **ST-3.** The cumulative AOCC over a grid of budgets is the same value,
+- **ST-3.**{ #st-3 } The cumulative AOCC over a grid of budgets is the same value,
   exact at each grid budget.
-- **ST-4.** Blocks: the block variables are the Scope variables that are not
+- **ST-4.**{ #st-4 } Blocks: the block variables are the Scope variables that are not
   Groups, not One value, and not Instance while it is Pooled; a block value is
   the mean of its runs' values; only blocks every group has are compared, with
   a warning naming the others. iohinspector takes the group columns (`by`) and
   the block columns (`blocks`, default the pair); the website maps the roles.
-- **ST-5.** Share of blocks significantly better: one-sided KS per block on the
+- **ST-5.**{ #st-5 } Share of blocks significantly better: one-sided KS per block on the
   runs' values, Holm per block over the ordered pairs of groups, α = 0.01 by
   default, averaged over the common blocks.
-- **ST-6.** Win fractions over blocks: block means compared, ties (exact
+- **ST-6.**{ #st-6 } Win fractions over blocks: block means compared, ties (exact
   equality) count half, mean over the common blocks.
-- **ST-7.** Friedman and post-hoc against the best: DSC ranks per block, the
+- **ST-7.**{ #st-7 } Friedman and post-hoc against the best: DSC ranks per block, the
   Friedman omnibus test (Wilcoxon for two groups), post-hoc z-tests of the
   others against the group with the lowest mean rank, Holm over k − 1. Ties
   for the lowest mean rank go to the first group in name order.
-- **ST-8.** Sensitivity: S_p, the share of the variance explained by p's main
+- **ST-8.**{ #st-8 } Sensitivity: S_p, the share of the variance explained by p's main
   effect, on a balanced full grid, with 1 − Σ S_p the share of interactions;
   undefined (null) when every value is equal. Other grids: ST-10; values
   that are not finite: ST-11.
-- **ST-9.** Q-ST-1, answered in review (Diederick Vermetten, 2026-12-01):
+- **ST-9.**{ #st-9 } Q-ST-1, answered in review (Diederick Vermetten, 2026-12-01):
   carry forward (ST-2) stays the default; one seeded chain of simulated restarts
   per run is an option (`stopped="restart"`, `seed`), FB-6's procedure with
   one random stream per run, seeded with (seed, run id). The expected value
   over restarts and leaving stopped runs out are not offered, since the
   comparisons work on per-run values.
-- **ST-10.** Q-ST-2, answered in review (Diederick Vermetten, 2026-12-01): on
+- **ST-10.**{ #st-10 } Q-ST-2, answered in review (Diederick Vermetten, 2026-12-01): on
   a grid that is not balanced and full, η² with a warning that the main effects
   are confounded is the default (`incomplete="eta2"`); functional ANOVA over
   the full grid, the missing cells predicted by a random forest
   [Hutter2014], is the option (`incomplete="forest"`, 100 trees, `seed`). On
   a balanced full grid both are ST-8.
-- **ST-11.** Q-ST-3, answered in review (Diederick Vermetten, 2026-12-01):
+- **ST-11.**{ #st-11 } Q-ST-3, answered in review (Diederick Vermetten, 2026-12-01):
   values that are not finite are refused by default; the option falls back
   to PAR-k (RT-3) on a log10 scale (`fallback`, a column of PAR-k values),
   for every configuration, with a warning.
-- **ST-12.** Tournament over blocks: GL-1 on the common blocks (ST-4)
+- **ST-12.**{ #st-12 } Tournament over blocks: GL-1 on the common blocks (ST-4)
   and the runs' values. Per round, block and unordered pair of groups, one
   game between one run of each, drawn uniformly with replacement; the better
   value wins, exact equality draws, an undefined value loses and two draw. R
@@ -353,17 +353,17 @@ per pair. Nothing is ranked over a grid of budgets.
   own from the same seed. On raw runs the target belongs to the block;
   without block variables `get_tournament_ranking` is GL-1 unchanged.
   Decided: Q-ST-4 (a) and Q-ST-5 (a) (maintainers, 2026-12-09).
-- **ST-13.** Elo next to Glicko-2: for the same values, blocks, rounds
+- **ST-13.**{ #st-13 } Elo next to Glicko-2: for the same values, blocks, rounds
   and seed both methods rate the same games; Elo's order within a round is
   drawn after the games (GL-4).
-- **ST-14.** Ranks over a grid of budgets: per budget, each group's
+- **ST-14.**{ #st-14 } Ranks over a grid of budgets: per budget, each group's
   score is its Glicko-2 or Elo rating (higher is better), its mean DSC rank
   or its mean Friedman rank of the block values (lower is better), on the
   blocks every group has at that budget; its rank is the position of the
   score among the groups', 1 the best, ties the average position. Every
   budget is ranked as a separate call would rank it. Decided: Q-ST-6 (a)
   (maintainers, 2026-12-09).
-- **ST-15.** A run set that stops early is ranked on its runs' values
+- **ST-15.**{ #st-15 } A run set that stops early is ranked on its runs' values
   as the sample defines them: carried forward by default (ST-2), or its
   chains of restarts (ST-9). The ranks report the share of its runs that
   stopped before b. Decided: Q-ST-7 (a) (maintainers, 2026-12-09).
@@ -373,18 +373,18 @@ per pair. Nothing is ranked over a grid of budgets.
 Diederick Vermetten's review of IOHinspector#59 (2026-12-01) answered the
 first three questions.
 
-- **Q-ST-1. Runs that stopped before b.** Options: (a) carry the final
+- **Q-ST-1. Runs that stopped before b.**{ #q-st-1 } Options: (a) carry the final
   quality forward; (b) one seeded chain of simulated restarts per run, as
   FB-6; (c) each run's expected value over restarts (EC-7); (d) leave such
   runs out. Answer: (a) as the default and (b) as an option; (c) and (d) are
   generally not needed, since the comparisons are on per-run values. See
   ST-2, ST-9.
-- **Q-ST-2. Sensitivity on an incomplete grid.** Options: (a) η² with
+- **Q-ST-2. Sensitivity on an incomplete grid.**{ #q-st-2 } Options: (a) η² with
   interactions max(0, 1 − Σ S_p); (b) refuse; (c) functional ANOVA over the
   full grid, the missing cells predicted by a model such as the random forest
   of [Hutter2014]; (d) η² on the largest full sub-grid. Answer: (a) as the
   default, (c) as an option. See ST-10.
-- **Q-ST-3. Infinite measures in the sensitivity.** Options: (a) PAR-k in
+- **Q-ST-3. Infinite measures in the sensitivity.**{ #q-st-3 } Options: (a) PAR-k in
   place of ERT, on a log10 scale; (b) log10 of the ERT, failures left out;
   (c) refuse. Answer: (c) as the default, with an option to fall back to (a).
   See ST-11.
@@ -395,7 +395,7 @@ The maintainers chose the default of each on 2026-12-09, in place of a second
 round of review; the defaults are implemented and tested, the alternatives are
 not.
 
-- **Q-ST-4. Which runs meet in a game over blocks.** Options: (a) one run of
+- **Q-ST-4. Which runs meet in a game over blocks.**{ #q-st-4 } Options: (a) one run of
   each group, drawn at random from its runs in the block for every game
   (GL-1 with a block in place of a pair); (b) the block values (the means of
   the runs, ST-4) meet, so a block gives the same result in every round: the
@@ -407,7 +407,7 @@ not.
   take as they are but which are neither wins, draws nor losses. Default
   (a): the Workbench's Rankings settings (25 rounds, seed 1) assume random
   games, and (a) is the game of GL-1 on raw runs.
-- **Q-ST-5. The number of games.** Options: (a) one game per round, block
+- **Q-ST-5. The number of games.**{ #q-st-5 } Options: (a) one game per round, block
   and pair of groups, so the number of games, and with it the confidence of
   the ratings (the Glicko-2 deviation), grows with the number of blocks: a
   block per instance instead of per pair, with 15 instances, gives 15 times
@@ -415,14 +415,14 @@ not.
   each on a block drawn at random, so the deviations do not depend on how
   finely the Scope roles cut the blocks. Default (a), as GL-1, where every
   pair and target adds games.
-- **Q-ST-6. The Friedman ranks over the budget.** Options: (a) the classical
+- **Q-ST-6. The Friedman ranks over the budget.**{ #q-st-6 } Options: (a) the classical
   Friedman ranks [Friedman1937, Demsar2006] of the block values, which
   differ from the DSC ranks only where DSC finds groups equal on a block
   (they then share a rank); (b) the DSC ranks, on which ST-7's
   Friedman test runs, so `friedman` and `dsc` give the same ranks and one of
   them can go. Default (a): four methods that can disagree. This is the
   same choice as the second confirmed point below, for the test itself.
-- **Q-ST-7. A set that stops early, over the budget.** Options: (a) ranked
+- **Q-ST-7. A set that stops early, over the budget.**{ #q-st-7 } Options: (a) ranked
   on its runs' values as the sample defines them (carried forward, or
   restarted with ST-9), with the share of its runs that stopped; (b) left out
   of the ranks at the budgets beyond the first of its runs to stop, so its

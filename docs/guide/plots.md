@@ -60,7 +60,7 @@ The figure kinds are the [publication figures](figures.md#figure-kinds) that dra
 ### plot_ecdf
 
 For each group, how far its runs' best-so-far values have come between the best and the worst value
-seen on each function, on a log scale, at 50 budgets. This is the continuum ECDF (EC-5 in
+seen on each function, on a log scale, at 50 budgets. This is the continuum ECDF ([EC-5](../definitions/ecdf.md#ec-5) in
 [ECDF, AUC and AOCC](../definitions/ecdf.md)): the mean over the runs of the fraction of infinitely many
 log-spaced targets between those two values that the run has reached. A run that stopped keeps its last
 value. It is `metrics.get_ecdf(..., continuous=True, stopped="carry_forward")`, in a column named `eaf`,
