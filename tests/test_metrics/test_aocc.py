@@ -144,3 +144,121 @@ def test_aocc_sample_budgets_above_b_lo():
         _sample(budgets=[1, 5])
     with pytest.raises(ValueError, match="at least one budget"):
         _sample(budgets=[])
+
+
+# stopped="restart" (ST-9, Q-ST-1): run 3 stops after 4 evaluations and run 1
+# after 9; run 2 has the best final quality and is never restarted
+CHAIN = pl.concat(
+    [
+        RUNS.with_columns(evals_used=pl.lit(9)),
+        pl.DataFrame(
+            {
+                "run_id": [3, 3],
+                "algorithm_name": ["alg1"] * 2,
+                "evaluations": [1, 4],
+                "function_id": [1, 1],
+                "dimension": [2, 2],
+                "raw_y": [7.0, 3.0],
+                "evals_used": [4, 4],
+            }
+        ),
+    ],
+    how="diagonal_relaxed",
+)
+
+
+def _chain_by_hand(data, run, b, seed):
+    """Run ``run``'s AOCC over [1, b] with restarts, from its quality at every
+    evaluation of its chain (the axis is linear and the steps are at integers):
+    the draws are the uniform doubles of default_rng([seed, run]), one at a time."""
+    traces = {
+        i: list(zip(part["evaluations"], 1 - part["raw_y"] / 10))
+        for (i,), part in data.sort("run_id")
+        .partition_by("run_id", as_dict=True)
+        .items()
+    }
+    used = dict(data.group_by("run_id").agg(pl.col("evals_used").first()).iter_rows())
+    ids = sorted(traces)
+    final = {i: traces[i][-1][1] for i in ids}
+    best = [i for i in ids if final[i] == max(final.values())]
+    trace, end = list(traces[run]), used[run]
+    rng = np.random.default_rng([seed, run])
+    while run not in best and end < b:
+        drawn = ids[int(rng.random() * len(ids))]
+        trace += [(end + e, q) for e, q in traces[drawn]]
+        end += used[drawn]
+        if drawn in best:
+            break
+    quality = [max([q for e, q in trace if e <= x], default=0.0) for x in range(1, b)]
+    return sum(quality) / (b - 1)
+
+
+@pytest.mark.parametrize("seed", [0, 1, 7])
+def test_aocc_sample_restart_by_hand(seed):
+    budgets = [3, 12, 40]
+    result = _sample(CHAIN, budgets, stopped="restart", seed=seed)
+    carried = _sample(CHAIN, budgets)
+    assert result["stopped"].equals(carried["stopped"])
+    for (run, b), aocc in zip(
+        result.select("run_id", "budget").iter_rows(), result["aocc"]
+    ):
+        assert aocc == pytest.approx(
+            _chain_by_hand(CHAIN, run, int(b), seed), rel=1e-12
+        )
+    # the best run is carried forward, and nothing changes before a run stops
+    same = (pl.col("run_id") == 2) | (pl.col("budget") == 3)
+    np.testing.assert_array_equal(
+        result.filter(same)["aocc"], carried.filter(same)["aocc"]
+    )
+    assert (result["aocc"] >= carried["aocc"] - 1e-12).all()
+
+
+def test_aocc_sample_restart_chains_are_the_same_everywhere():
+    expected = _sample(CHAIN, [12, 40], stopped="restart")
+    for seed in range(10):  # in any order of the runs
+        order = np.random.default_rng(seed).permutation([1, 2, 3]).tolist()
+        shuffled = pl.concat([CHAIN.filter(run_id=i) for i in order])
+        ours = _sample(shuffled, [12, 40], stopped="restart")
+        assert ours.equals(expected)
+    # for any grid of budgets (ST-3), and next to any other run set
+    alone = _sample(CHAIN, [40], stopped="restart")
+    np.testing.assert_allclose(
+        alone["aocc"], expected.filter(budget=40.0)["aocc"], rtol=1e-12
+    )
+    other = CHAIN.with_columns(
+        algorithm_name=pl.lit("alg2"), run_id=pl.col("run_id") + 10
+    )
+    both = _sample(pl.concat([CHAIN, other]), [12, 40], stopped="restart")
+    assert both.filter(algorithm_name="alg1").equals(expected)
+    assert not _sample(CHAIN, [12, 40], stopped="restart", seed=1).equals(expected)
+
+
+@pytest.mark.parametrize("fixture", ["ioh040_min", "ioh040_max"])
+def test_aocc_sample_restart_on_fixtures(fixture):
+    data = logged(fixture)
+    options = {"maximization": fixture == "ioh040_max", "scale_eval_log": True}
+    budgets = [100, 1000, 5000]
+    carried = get_aocc_sample(data, budgets, **options)
+    restarted = get_aocc_sample(data, budgets, stopped="restart", **options)
+    assert restarted.select("run_id", "budget", "stopped").equals(
+        carried.select("run_id", "budget", "stopped")
+    )
+    assert restarted["stopped"].any()
+    assert (restarted["aocc"] >= carried["aocc"] - 1e-12).all()
+    assert (restarted["aocc"] > carried["aocc"] + 1e-9).any()
+    active = ~carried["stopped"]
+    np.testing.assert_allclose(
+        restarted.filter(active)["aocc"], carried.filter(active)["aocc"], rtol=1e-12
+    )
+    # nothing has stopped at the smallest budget: no chains, the same values
+    small = [min(budgets)]
+    assert get_aocc_sample(data, small, stopped="restart", **options).equals(
+        get_aocc_sample(data, small, **options)
+    )
+
+
+def test_aocc_sample_stopped_options():
+    with pytest.raises(ValueError, match="own chain"):
+        _sample(CHAIN, stopped="restart_exact")
+    with pytest.raises(ValueError, match="carry_forward"):
+        _sample(CHAIN, stopped="drop")
