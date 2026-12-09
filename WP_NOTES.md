@@ -6,9 +6,13 @@ Status: in progress
 - step 1: definitions RT-7 (runtime.md), EC-11 (ecdf.md), TG-9 (targets.md),
   README rows, references (Efron1979, Efron1994, Davison1997, Fleming1986).
 
+- step 2: `metrics.get_ert_over_pairs` (RT-7), tests in test_fixed_target.py;
+  `ecdf._weights` takes a `stacklevel` (default unchanged).
+
 ## Next step
-Step 2/5: `metrics.get_ert_over_pairs` in metrics/fixed_target.py (RT-7), tests
-in tests/test_metrics/test_fixed_target.py.
+Step 3/5: `metrics.get_ecdf_band` in a new metrics/bootstrap.py (EC-11); split
+`ecdf._restarted` into the inputs for `restarts.continued` and the call, so the
+band can continue the resampled hits; tests in tests/test_metrics/test_bootstrap.py.
 
 ## Plan of commits
 1. Definitions (RT-7, EC-11, TG-9, open questions Q-RT-3, Q-EC-5, Q-TG-3).

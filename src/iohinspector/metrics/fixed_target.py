@@ -1,4 +1,4 @@
-"""Runtime summary at fixed targets (``docs/definitions/runtime.md``, RT-1..RT-6)."""
+"""Runtime summary at fixed targets (``docs/definitions/runtime.md``, RT-1..RT-7)."""
 
 from collections.abc import Callable, Iterable, Sequence
 
@@ -7,8 +7,12 @@ import polars as pl
 
 from .._upgrade import upgrade_hints
 from ..align import align_data
-from ..targets import seq_fv
+from ..targets import PAIR, get_target_dt, seq_fv
+from .ecdf import ALL, _one_group, _weights
 from .utils import QUANTILES, custom, name_run_sets, runs_of
+
+#: the aggregates of ``get_ert_over_pairs`` (RT-7, Q-RT-3)
+AGGREGATES = ("geometric", "arithmetic", "pooled")
 
 
 def _type3(t: pl.Expr, n: pl.Expr, pct: int) -> pl.Expr:
@@ -118,3 +122,169 @@ def aggregate_running_time(  # pylint: disable=R0913,R0914,R0917
         **{f"par_{k:g}": (solved + (n - n_s) * k * pl.col("cutoff")) / n},
     ).drop("solved", "charged", "cutoff")
     return name_run_sets(summary, runs, by, fval_var)
+
+
+def _target_table(data, targets, by, maximization, fval_var, eval_var):
+    """One target per pair for each value of the key columns, and the key columns:
+    the table's columns besides the pair and ``target``, or ``target`` for values
+    applied to every pair; none for ``get_target_dt``'s target per pair (TG-4)."""
+    if targets is None:
+        table = get_target_dt(
+            data,
+            "fixed_target",
+            maximization=maximization,
+            fval_var=fval_var,
+            eval_var=eval_var,
+            by=[c for c in by if c != ALL],
+        )
+        key = []
+    elif isinstance(targets, pl.DataFrame):
+        table = targets
+        key = [c for c in targets.columns if c not in (*PAIR, "target")]
+    else:
+        values = np.atleast_1d(np.asarray(targets, dtype=float))
+        table = (
+            data.select(PAIR)
+            .unique()
+            .join(pl.DataFrame({"target": values}), how="cross")
+        )
+        key = ["target"]
+    table = table.cast({**{c: data.schema[c] for c in PAIR}, "target": pl.Float64})
+    if table.group_by([*PAIR, *key]).len()["len"].max() != 1:
+        raise ValueError(
+            "targets: one target per (function_id, dimension) for each value of "
+            f"the other columns {key}; add a column that tells the targets apart"
+        )
+    return table, key
+
+
+def _pair_runtimes(  # pylint: disable=R0913
+    data, table, sets, key, *, eval_max, maximization, fval_var, eval_var
+):
+    """Per run set of ``sets`` (with the pair columns) and target row of ``table``:
+    ``n_runs``, ``n_success`` (hit within the cap C) and ``evals``, the hitting
+    times of the successes plus min(B_i, C) of the failures (RT-1)."""
+    targets = table.partition_by(PAIR, as_dict=True)
+    hits = [
+        align_data(
+            rows.select("run_id", eval_var, fval_var),
+            targets[pair]["target"].unique(maintain_order=True),
+            x_col=fval_var,
+            y_col=eval_var,
+            maximization=maximization,
+        ).select(
+            "run_id",
+            pl.col(eval_var).cast(pl.Float64).alias("_hit"),
+            pl.col(fval_var).cast(pl.Float64).alias("target"),
+        )
+        for pair, rows in data.partition_by(PAIR, as_dict=True).items()
+    ]
+    if not hits:
+        raise ValueError("no (function_id, dimension) pair of data has a target")
+    cap = np.inf if eval_max is None else float(eval_max)
+    hit, used = pl.col("_hit"), pl.col("evals_used").cast(pl.Float64)
+    success = hit.is_finite() & (hit <= cap)
+    charge = pl.when(success).then(hit).otherwise(pl.min_horizontal(used, cap))
+    return (
+        pl.concat(hits)
+        .join(runs_of(data, sets, eval_var).drop("run_set"), on="run_id")
+        .join(table, on=[*PAIR, "target"])
+        .group_by([*sets, *key])
+        .agg(
+            n_runs=pl.len().cast(pl.Int64),
+            n_success=success.sum().cast(pl.Int64),
+            evals=charge.sum(),
+        )
+    )
+
+
+@upgrade_hints
+def get_ert_over_pairs(  # pylint: disable=too-many-arguments
+    data: pl.DataFrame,
+    targets: pl.DataFrame | float | Iterable[float] | None = None,
+    by: Sequence[str] = ("algorithm_name",),
+    *,
+    aggregate: str = "geometric",
+    pairs: str = "common",
+    divide_by_dimension: bool = False,
+    eval_max: int | None = None,
+    maximization: bool = False,
+    fval_var: str = "raw_y",
+    eval_var: str = "evaluations",
+) -> pl.DataFrame:
+    """The ERT of each group of ``by`` over its (function, dimension) pairs
+    (``docs/definitions/runtime.md``, RT-7): by default the geometric mean of
+    its per-pair ERTs, each at the pair's target, each pair with equal weight.
+
+    The per-pair ERT is RT-1: the hitting times of the runs that reach the target
+    within the cap ``eval_max`` plus min(B_i, C) of the others, divided by the
+    successes (B_i the run's ``evals_used``, or else its last logged evaluation);
+    +inf without a success (RT-2), so the geometric mean is +inf when a group
+    fails on some pair, and ``n_solved`` says on how many it did not. The pairs
+    are those every group has (``pairs="common"``) or each group's own
+    (``"all"``); both warn when the groups' pairs differ (EC-2).
+
+    Args:
+        data: the runs' logged rows: ``run_id``, the pair columns, ``by``,
+            ``eval_var`` and ``fval_var`` (and ``evals_used`` if loaded).
+        targets: a table with ``function_id``, ``dimension`` and ``target``, one
+            target per pair for each value of its other columns (such as
+            ``relative`` from ``targets.get_relative_targets``), which are kept as
+            keys; or a value, or values, applied to every pair (such as a BBOB
+            precision), kept as ``target``; or None for one default target per
+            pair (``targets.get_target_dt``, TG-4).
+        by: the columns that make a group: descriptors or runs columns. Pair
+            columns in ``by`` aggregate over the other pair column only, such as
+            the functions of each dimension.
+        aggregate: ``"geometric"`` (default) mean of the per-pair ERTs,
+            ``"arithmetic"`` mean, or ``"pooled"``: all charged evaluations over
+            all successes, as if the pairs were one run set (Q-RT-3).
+        pairs: ``"common"`` or ``"all"``, as in ``get_ecdf``.
+        divide_by_dimension: divide each pair's ERT (and, pooled, each run's
+            evaluations) by its dimension.
+        eval_max: the budget cap C; None for none.
+        maximization: whether larger values are better.
+        fval_var, eval_var: the value and evaluations columns.
+
+    Returns:
+        pl.DataFrame: per group and key: ``n_pairs``, ``n_solved`` (the pairs
+            with a success), ``n_runs`` and ``n_success`` (summed over the pairs),
+            ``success_ratio`` (the mean of the pairs' success ratios) and ``ERT``.
+    """
+    if aggregate not in AGGREGATES:
+        raise ValueError(f"aggregate {aggregate!r}: one of {AGGREGATES}")
+    data, by = _one_group(data, by)
+    table, key = _target_table(data, targets, by, maximization, fval_var, eval_var)
+    data = data.join(table.select(PAIR).unique(), on=PAIR, how="semi")
+    data = _weights(data, by, pairs, stacklevel=5).drop("weight")
+    sets = list(dict.fromkeys([*by, *PAIR]))
+    per_pair = _pair_runtimes(
+        data,
+        table,
+        sets,
+        key,
+        eval_max=eval_max,
+        maximization=maximization,
+        fval_var=fval_var,
+        eval_var=eval_var,
+    )
+    evals = pl.col("evals")
+    if divide_by_dimension:
+        evals = evals / pl.col("dimension").cast(pl.Float64)
+    ert = evals / pl.col("n_success")
+    value = {
+        "geometric": ert.log().mean().exp(),
+        "arithmetic": ert.mean(),
+        "pooled": evals.sum() / pl.col("n_success").sum(),
+    }[aggregate]
+    n_runs, n_success = pl.col("n_runs"), pl.col("n_success")
+    result = per_pair.group_by([*by, *key]).agg(
+        n_pairs=pl.len().cast(pl.Int64),
+        n_solved=(n_success > 0).sum().cast(pl.Int64),
+        n_runs=n_runs.sum(),
+        n_success=n_success.sum(),
+        success_ratio=(n_success / n_runs).mean(),
+        ERT=value,
+    )
+    keys = list(dict.fromkeys([*by, *key]))
+    return result.sort(keys, nulls_last=True).drop(ALL, strict=False)

@@ -2,7 +2,10 @@ import numpy as np
 import polars as pl
 import pytest
 
-from iohinspector.metrics.fixed_target import aggregate_running_time
+from iohinspector.metrics.fixed_target import (
+    aggregate_running_time,
+    get_ert_over_pairs,
+)
 
 DF = pl.DataFrame(
     {
@@ -170,3 +173,150 @@ def test_quantiles_are_type_3(n):
         hits, np.array(probabilities) / 100, method="closest_observation"
     )
     assert [row[f"q{p}"] for p in probabilities] == expected.tolist()
+
+
+def _pairs(runs):
+    """Rows of runs ``(run_id, function_id, dimension, algorithm, [(e, y), ...])``."""
+    rows = [(r, f, d, a, e, y) for r, f, d, a, points in runs for e, y in points]
+    columns = ["run_id", "function_id", "dimension", "algorithm_name"]
+    return pl.DataFrame(rows, schema=[*columns, "evaluations", "raw_y"], orient="row")
+
+
+# f1: A hits 1.0 at 10 and 20; B at 5 and once never (B_i = 50). f2: A at 100, B at 7.
+PAIRS = _pairs(
+    [
+        (1, 1, 2, "A", [(1, 5.0), (10, 1.0)]),
+        (2, 1, 2, "A", [(1, 5.0), (20, 0.5)]),
+        (3, 1, 2, "B", [(1, 5.0), (5, 0.9)]),
+        (4, 1, 2, "B", [(1, 5.0), (50, 2.0)]),
+        (5, 2, 2, "A", [(1, 5.0), (100, 1.0)]),
+        (6, 2, 2, "B", [(1, 5.0), (7, 1.0)]),
+    ]
+)
+
+
+def _ert(result, algorithm="A"):
+    return result.filter(algorithm_name=algorithm).row(0, named=True)
+
+
+def test_ert_over_pairs_is_the_geometric_mean():
+    # RT-7: A has ERT 15 on f1 and 100 on f2; B (5 + 50) / 1 = 55 and 7
+    result = get_ert_over_pairs(PAIRS, 1.0)
+    a, b = _ert(result), _ert(result, "B")
+    assert a["ERT"] == pytest.approx(np.sqrt(15 * 100), rel=1e-12)
+    assert b["ERT"] == pytest.approx(np.sqrt(55 * 7), rel=1e-12)
+    assert (a["n_pairs"], a["n_solved"], a["n_runs"], a["n_success"]) == (2, 2, 3, 3)
+    assert (b["n_success"], b["success_ratio"]) == (2, (1 / 2 + 1) / 2)
+    assert a["target"] == 1.0  # a value applied to every pair is the key
+
+
+def test_ert_over_pairs_arithmetic_and_pooled():
+    arithmetic = get_ert_over_pairs(PAIRS, 1.0, aggregate="arithmetic")
+    assert _ert(arithmetic)["ERT"] == (15 + 100) / 2
+    assert _ert(arithmetic, "B")["ERT"] == (55 + 7) / 2
+    # pooled: every charged evaluation over every success
+    pooled = get_ert_over_pairs(PAIRS, 1.0, aggregate="pooled")
+    assert _ert(pooled)["ERT"] == (10 + 20 + 100) / 3
+    assert _ert(pooled, "B")["ERT"] == (5 + 50 + 7) / 2
+    with pytest.raises(ValueError, match="aggregate"):
+        get_ert_over_pairs(PAIRS, 1.0, aggregate="median")
+
+
+def test_ert_over_pairs_is_inf_with_an_unsolved_pair():
+    # 0.9 on f2: A never reaches it (RT-2), B neither; B does on f1 at 5
+    result = get_ert_over_pairs(PAIRS, 0.9)
+    a, b = _ert(result), _ert(result, "B")
+    assert (a["ERT"], a["n_solved"]) == (np.inf, 1)
+    assert (b["ERT"], b["n_solved"], b["n_success"]) == (np.inf, 1, 1)
+    # pooled hides the unsolved pair: (5 + 50 + 7) / 1
+    pooled = get_ert_over_pairs(PAIRS, 0.9, aggregate="pooled")
+    assert _ert(pooled, "B")["ERT"] == 62.0
+    assert _ert(get_ert_over_pairs(PAIRS, 1e-3, aggregate="pooled"))["ERT"] == np.inf
+
+
+def test_ert_over_pairs_per_pair_is_aggregate_running_time():
+    # with the pair in by, each group is one pair: its ERT is RT-1's
+    data = PAIRS.with_columns(evals_used=pl.col("run_id") * 30)
+    for target in (0.5, 0.9, 1.0, 2.0, 5.0):
+        ours = get_ert_over_pairs(data, target, ["algorithm_name", "function_id"])
+        for (algorithm, function), rows in data.group_by(
+            "algorithm_name", "function_id"
+        ):
+            expected = aggregate_running_time(rows, targets=[target])
+            row = ours.filter(algorithm_name=algorithm, function_id=function)
+            assert row["ERT"].item() == pytest.approx(expected["ERT"].item(), 1e-12)
+            assert row["n_success"].item() == expected["n_success"].item()
+
+
+def test_ert_over_pairs_charges_evals_used_and_the_cap():
+    # B's failed run is charged its evals_used (RT-1), and a cap makes A's hit at
+    # 100 on f2 a failure charged 60
+    data = PAIRS.with_columns(evals_used=pl.lit(80))
+    b = _ert(get_ert_over_pairs(data, 1.0), "B")
+    assert b["ERT"] == pytest.approx(np.sqrt((5 + 80) * 7), rel=1e-12)
+    capped = get_ert_over_pairs(data, 1.0, eval_max=60, aggregate="arithmetic")
+    assert (_ert(capped)["ERT"], _ert(capped)["n_solved"]) == (np.inf, 1)
+    assert _ert(capped, "B")["ERT"] == ((5 + 60) + 7) / 2
+
+
+def test_ert_over_pairs_takes_a_target_per_pair_and_keys():
+    table = pl.DataFrame(
+        {
+            "function_id": [1, 2, 1, 2],
+            "dimension": 2,
+            "relative": [0.0, 0.0, 1.0, 1.0],
+            "target": [0.5, 1.0, 5.0, 5.0],
+        }
+    )
+    result = get_ert_over_pairs(PAIRS, table)
+    assert result.columns[:2] == ["algorithm_name", "relative"]
+    row = result.filter(algorithm_name="A", relative=0.0).row(0, named=True)
+    # f1: run 1 fails 0.5 (charged 10), run 2 hits at 20; f2: 100
+    assert row["ERT"] == pytest.approx(np.sqrt(30 * 100), rel=1e-12)
+    easy = result.filter(relative=1.0)
+    assert easy["ERT"].to_list() == [1.0, 1.0]
+    with pytest.raises(ValueError, match="one target per"):
+        get_ert_over_pairs(PAIRS, table.drop("relative"))
+    # several values for every pair: one row per value
+    several = get_ert_over_pairs(PAIRS, [5.0, 1.0])
+    assert several["target"].to_list() == [1.0, 5.0, 1.0, 5.0]
+
+
+def test_ert_over_pairs_default_target_is_get_target_dt():
+    # TG-4: f1 min(2 % quantile of A's finals 1.0, 0.5; B's 0.9, 2.0) = 0.51
+    a = _ert(get_ert_over_pairs(PAIRS))
+    assert a["ERT"] == pytest.approx(np.sqrt((10 + 20) * 100), rel=1e-12)
+    assert "target" not in get_ert_over_pairs(PAIRS).columns
+
+
+def test_ert_over_pairs_common_pairs_and_dimension():
+    data = pl.concat(
+        [PAIRS, _pairs([(7, 3, 4, "A", [(1, 5.0), (40, 1.0)])])], how="vertical"
+    )
+    with pytest.warns(UserWarning, match=r"pairs='common'.*B has no \(3, 4\)"):
+        common = get_ert_over_pairs(data, 1.0)
+    assert _ert(common)["n_pairs"] == 2
+    with pytest.warns(UserWarning, match="pairs='all'"):
+        own = get_ert_over_pairs(data, 1.0, pairs="all")
+    assert _ert(own)["ERT"] == pytest.approx((15 * 100 * 40) ** (1 / 3), rel=1e-12)
+    with pytest.warns(UserWarning, match="pairs='all'") as caught:
+        divided = get_ert_over_pairs(
+            data, 1.0, ["algorithm_name"], pairs="all", divide_by_dimension=True
+        )
+    assert caught[0].filename == __file__  # the warning points at the call
+    expected = (15 / 2 * 100 / 2 * 40 / 4) ** (1 / 3)
+    assert _ert(divided)["ERT"] == pytest.approx(expected, rel=1e-12)
+    # per dimension: over the functions of each dimension
+    with pytest.warns(UserWarning, match="pairs='all'"):
+        per = get_ert_over_pairs(
+            data, 1.0, ["algorithm_name", "dimension"], pairs="all"
+        )
+    row = per.filter(algorithm_name="A", dimension=4).row(0, named=True)
+    assert (row["ERT"], row["n_pairs"]) == (40.0, 1)
+
+
+def test_ert_over_pairs_maximising():
+    data = PAIRS.with_columns(raw_y=-pl.col("raw_y"))
+    result = get_ert_over_pairs(data, -1.0, maximization=True)
+    expected = get_ert_over_pairs(PAIRS, 1.0)
+    np.testing.assert_allclose(result["ERT"], expected["ERT"], rtol=1e-12)

@@ -31,7 +31,7 @@ from .ecdf import (
     get_restart_cost,
 )
 from .fixed_budget import aggregate_convergence, get_overview
-from .fixed_target import aggregate_running_time
+from .fixed_target import aggregate_running_time, get_ert_over_pairs
 from .parameters import (
     apply_penalty,
     get_logged_rows,
@@ -99,6 +99,7 @@ __all__ = [
     "get_eaf_pareto_data",
     "get_ecdf",
     "get_ecdf_auc",
+    "get_ert_over_pairs",
     "get_fixed_budget_ecdf",
     "get_fixed_budget_ecdf_auc",
     "get_heatmap_single_run_data",

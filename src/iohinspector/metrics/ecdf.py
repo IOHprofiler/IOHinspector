@@ -17,9 +17,10 @@ from .utils import runs_of
 ALL = "_all"  # the one group when ``by`` is empty
 
 
-def _weights(data: pl.DataFrame, by: list[str], pairs: str):
+def _weights(data: pl.DataFrame, by: list[str], pairs: str, stacklevel: int = 6):
     """``data`` on the pairs used (EC-2), with ``weight`` 1 / (|P| n): each pair of a
-    group of ``by`` has equal weight, and within a pair each run."""
+    group of ``by`` has equal weight, and within a pair each run. The warning about
+    missing pairs points ``stacklevel`` frames up."""
     if pairs not in ("common", "all"):
         raise ValueError(f"pairs {pairs!r}: common or all")
     groups = [c for c in by if c not in PAIR]
@@ -30,7 +31,7 @@ def _weights(data: pl.DataFrame, by: list[str], pairs: str):
         )
         missing = every.join(sets, on=[*groups, *PAIR], how="anti", nulls_equal=True)
         if missing.height:
-            _warn_pairs(missing.sort(missing.columns), len(groups), pairs)
+            _warn_pairs(missing.sort(missing.columns), len(groups), pairs, stacklevel)
         if missing.height and pairs == "common":
             drop = missing.select(PAIR).unique()
             data = data.join(drop, on=PAIR, how="anti", maintain_order="left")
@@ -41,7 +42,7 @@ def _weights(data: pl.DataFrame, by: list[str], pairs: str):
     return data.with_columns(weight=1 / (n_runs * n_pairs))
 
 
-def _warn_pairs(missing: pl.DataFrame, n: int, pairs: str) -> None:
+def _warn_pairs(missing: pl.DataFrame, n: int, pairs: str, stacklevel: int) -> None:
     rows = [f"{', '.join(map(str, r[:n]))} has no {r[n:]}" for r in missing.rows()]
     more = f"; and {len(rows) - 10} more" if len(rows) > 10 else ""
     action = (
@@ -54,7 +55,7 @@ def _warn_pairs(missing: pl.DataFrame, n: int, pairs: str) -> None:
         f"the groups of by do not have the same {tuple(PAIR)} pairs: {action}. "
         + "; ".join(rows[:10])
         + more,
-        stacklevel=6,
+        stacklevel=stacklevel,
     )
 
 
