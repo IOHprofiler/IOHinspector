@@ -3,9 +3,9 @@ TeX installation (the optional ``tex.yml`` workflow has one); without it those
 tests are skipped."""
 
 import re
-from dataclasses import replace
 import shutil
 import subprocess
+from dataclasses import replace
 
 import numpy as np
 import pytest
