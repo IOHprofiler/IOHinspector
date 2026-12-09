@@ -362,7 +362,7 @@ data_singleft = iohinspector.plots.plot_single_function_fixed_target(
 )
 ```
 
-![output of cell 27](../assets/tutorials/single-objective-27.png)
+![Fixed-target plot: the ERT of each algorithm against the target value, on function 1.](../assets/tutorials/single-objective-27.png)
 
 ```python
 # We can use the same interface to easily make subplots:
@@ -382,7 +382,7 @@ axs[0].legend("")  # Disable legend to avoid duplication
 <matplotlib.legend.Legend at 0x135f7b710>
 ```
 
-![output of cell 28](../assets/tutorials/single-objective-28.png)
+![Two panels, one above the other, each a fixed-target plot: the ERT of each algorithm against the target value, on functions 1 and 2.](../assets/tutorials/single-objective-28.png)
 
 The same syntax is used for fixed-budged plots:
 
@@ -392,7 +392,7 @@ data_singlefb = iohinspector.plots.plot_single_function_fixed_budget(
 )
 ```
 
-![output of cell 30](../assets/tutorials/single-objective-30.png)
+![Fixed-budget plot: the geometric mean of the best-so-far value of each algorithm against the evaluations, on function 1.](../assets/tutorials/single-objective-30.png)
 
 ## Step 3: Empirical Attainment / Cumulative Distribution Functions
 
@@ -400,13 +400,13 @@ data_singlefb = iohinspector.plots.plot_single_function_fixed_budget(
 df_eaf = iohinspector.plots.plot_eaf_single_objective(df)
 ```
 
-![output of cell 32](../assets/tutorials/single-objective-32.png)
+![Heat map of the empirical attainment function: the fraction of runs that reached each function value (y axis) within each number of evaluations (x axis).](../assets/tutorials/single-objective-32.png)
 
 ```python
 df_ecdf = iohinspector.plots.plot_ecdf(df)
 ```
 
-![output of cell 33](../assets/tutorials/single-objective-33.png)
+![ECDF: the fraction of targets each algorithm reached against the evaluations.](../assets/tutorials/single-objective-33.png)
 
 ## ELO rating
 
@@ -414,7 +414,7 @@ df_ecdf = iohinspector.plots.plot_ecdf(df)
 rating_df = iohinspector.plots.plot_tournament_ranking(df)
 ```
 
-![output of cell 35](../assets/tutorials/single-objective-35.png)
+![The Elo rating of each algorithm from a tournament, with error bars.](../assets/tutorials/single-objective-35.png)
 
 ## Further analysis
 This tutorial is a work-in-progress, more examples will be added in future releases. 

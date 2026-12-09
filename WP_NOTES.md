@@ -11,9 +11,13 @@ Status: in progress
   text, reference link); pictures redrawn from the page's code by the new
   scripts/build_plot_gallery.py; function-guide.md deleted, links fixed;
   ecdf_comparison.png dropped (same plot as ecdf.png).
+- step 2: descriptive alt text on every picture: plots and figures galleries,
+  venue table, README; scripts/build_tutorials.py writes the tutorial alt text
+  from the cell's plot call (function, algorithms, indicator). Built site: no
+  skipped heading levels, no image without alt, no "here" links.
 
 ## Next step
-Step 2: alt text on every image (figures.md gallery, tutorials via scripts/build_tutorials.py, README), heading order, link texts.
+Step 3: read the site in nav order (home, getting started, guide, definitions index, tutorials, reference, migration, citing, contributing) and fix; check every public name is in the reference; README vs home page.
 
 ## Decisions
 - The function guide's "Notes" claim that every function takes pandas frames is

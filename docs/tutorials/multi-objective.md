@@ -281,7 +281,7 @@ plt.xlabel("Evaluations")
 plt.xscale("log")
 ```
 
-![output of cell 24](../assets/tutorials/multi-objective-24.png)
+![Line chart of Hypervolume against Evaluations for each algorithm, on function 0.](../assets/tutorials/multi-objective-24.png)
 
 As seen in the cell above, when plotting, we convert the polars dataframe to pandas, and use seaborn as our plotting interface. Note that specific helper functions for plotting are also available, to further simplify creating standard plots, which handle this internally. An example of this is shown in the cell below. Note that for further customizability, this function returns the exact data used for plotting as a polars dataframe.
 
@@ -301,7 +301,7 @@ df_hv = iohinspector.plots.plot_indicator_over_time(
 )
 ```
 
-![output of cell 26](../assets/tutorials/multi-objective-26.png)
+![Line chart of the hypervolume of each algorithm against the evaluations, with a band around each line, on function 1.](../assets/tutorials/multi-objective-26.png)
 
 #### IGD+
 
@@ -325,7 +325,7 @@ df_igdp = iohinspector.plots.plot_indicator_over_time(
 )
 ```
 
-![output of cell 28](../assets/tutorials/multi-objective-28.png)
+![Line chart of the IGD+ of each algorithm against the evaluations, with a band around each line, on function 1.](../assets/tutorials/multi-objective-28.png)
 
 ### Step 3: Aggregation via the ECDF
 
@@ -352,7 +352,7 @@ _ = iohinspector.plots.plot_single_function_fixed_budget(
 )
 ```
 
-![output of cell 32](../assets/tutorials/multi-objective-32.png)
+![Fixed-budget plot: the geometric mean of the best-so-far eaf value of each algorithm against the evaluations.](../assets/tutorials/multi-objective-32.png)
 
 ### Step 4: Plotting the empirical attainment
 
@@ -388,7 +388,7 @@ iohinspector.plots.plot_eaf_pareto(df, "obj1", "obj2")
  └───────────┴──────────┴─────┘)
 ```
 
-![output of cell 34](../assets/tutorials/multi-objective-34.png)
+![Heat map of the empirical attainment function in the plane of the two objectives: the fraction of runs that attained each region, on function 0, for NSGA2.](../assets/tutorials/multi-objective-34.png)
 
 ### Step 5: Robust Ranking
 
@@ -416,7 +416,7 @@ iohinspector.plots.plot_robustrank_changes(df, ["obj1", "obj2"], evals, igdp_ind
   '2000': <robustranking.comparison.bootstrap_comparison.BootstrapComparison at 0x124abe660>})
 ```
 
-![output of cell 36](../assets/tutorials/multi-objective-36.png)
+![The robust ranks of the algorithms at several budgets, with a line joining each algorithm's ranks, on function 0.](../assets/tutorials/multi-objective-36.png)
 
 ## Further metrics
 This tutorial is a work-in-progress, more examples will be added in future releases. 
