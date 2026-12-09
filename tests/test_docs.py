@@ -16,6 +16,8 @@ RUNNABLE = [
     "getting-started/converting-data.md",
     "guide/data-model.md",
     "guide/readers.md",
+    "guide/readers-ioh.md",
+    "guide/multi-objective.md",
     "guide/metrics.md",
     "guide/statistics.md",
     "guide/plots.md",

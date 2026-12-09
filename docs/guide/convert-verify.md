@@ -1,6 +1,6 @@
 # Convert and verify
 
-Two commands turn benchmark logs into datasets of the [dataset format](format.md) and check the result against the logs. Both are installed as `iohinspector`, and are also available from Python (`iohinspector.convert.convert`, `iohinspector.verify.verify`).
+Two commands turn benchmark logs into datasets of the [dataset format](format.md) and check the result against the logs. Both are installed as `iohinspector`, and are also available from Python (`iohinspector.convert.convert`, `iohinspector.verify.verify`). [Converting data](../getting-started/converting-data.md) walks through both on the example data; this page has every option and what `verify` checks. Open a converted dataset with `DataManager.add_dataset`.
 
 ```text
 iohinspector convert SOURCE DATASET [--format F] [--mapping FILE] [--dataset-id ID]
