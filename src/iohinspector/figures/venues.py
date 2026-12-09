@@ -9,7 +9,7 @@ The figure is drawn with a font that ships with matplotlib, so that a render is
 the same on every machine: ``cmr10`` for Computer Modern and ``STIXGeneral``
 for Times (STIX is a Times design). ACM's Linux Libertine does not ship with
 matplotlib; STIX stands in for it. ``Text.family`` can name any installed font
-instead, and the PGF export (I21) uses the document's own fonts.
+instead, and the PGF export uses the document's own fonts.
 """
 
 from dataclasses import dataclass
