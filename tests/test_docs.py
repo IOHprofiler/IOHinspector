@@ -50,7 +50,8 @@ def test_python_blocks_run(page, tmp_path, monkeypatch):
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                exec(compile(block, f"{page} block {i}", "exec"), scope)  # noqa: S102
+                code = compile(block, f"{page} block {i}", "exec")
+                exec(code, scope)  # noqa: S102  # nosec B102  # pylint: disable=exec-used
         except Exception as e:  # noqa: BLE001
             pytest.fail(f"{page}, block {i} failed: {e!r}\n\n{block}")
 

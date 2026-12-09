@@ -6,8 +6,8 @@ python blocks, and the outputs the notebook stored as text blocks and PNG files.
 Nothing is executed here; ``tests/test_tutorials.py`` runs the notebooks, and
 ``tests/test_docs.py`` checks that the committed pages equal what this script writes.
 
-    python scripts/build_tutorials.py           write docs/tutorials/*.md and docs/assets/tutorials/
-    python scripts/build_tutorials.py --check   fail if they are out of date
+    python scripts/build_tutorials.py          write the pages and their images
+    python scripts/build_tutorials.py --check  fail if they are out of date
 """
 
 import base64

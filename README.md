@@ -76,9 +76,10 @@ website is `https://coaxium.liacs.nl` unless `--url` or `IOH_URL` says otherwise
 ## Documentation and tutorials
 
 The [documentation](https://iohinspector.readthedocs.io/) has the [user guide](https://iohinspector.readthedocs.io/en/latest/guide/data-model/), the written [definitions](https://iohinspector.readthedocs.io/en/latest/definitions/) of every metric and the [API reference](https://iohinspector.readthedocs.io/en/latest/reference/). Two tutorials are notebooks in `examples/`, rendered in the docs:
-* [Single Objective Tutorial](https://iohinspector.readthedocs.io/en/latest/tutorials/single-objective/) ([notebook](examples/SO_Examples.ipynb))
-* [Multi Objective Tutorial](https://iohinspector.readthedocs.io/en/latest/tutorials/multi-objective/) ([notebook](examples/MO_Examples.ipynb))
-* [Your own CSV files](https://iohinspector.readthedocs.io/en/latest/tutorials/custom-csv/) (`examples/custom_csv`)
+
+- [Single Objective Tutorial](https://iohinspector.readthedocs.io/en/latest/tutorials/single-objective/) ([notebook](examples/SO_Examples.ipynb))
+- [Multi Objective Tutorial](https://iohinspector.readthedocs.io/en/latest/tutorials/multi-objective/) ([notebook](examples/MO_Examples.ipynb))
+- [Your own CSV files](https://iohinspector.readthedocs.io/en/latest/tutorials/custom-csv/) (`examples/custom_csv`)
 
 ## License
 

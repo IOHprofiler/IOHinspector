@@ -2,7 +2,7 @@
 
 If you use IOHinspector in your research, please cite the repository and the version you used:
 
-> IOHinspector. IOHprofiler, https://github.com/IOHprofiler/iohinspector (version 0.4.0).
+> IOHinspector. IOHprofiler, <https://github.com/IOHprofiler/iohinspector> (version 0.4.0).
 
 `iohinspector.__version__` gives the version. Citation information for a paper will follow.
 

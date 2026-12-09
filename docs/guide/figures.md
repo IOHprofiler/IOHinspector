@@ -71,87 +71,88 @@ Every Workbench figure kind is a `Panel.kind`, and each draws the result of one 
 One figure of each kind, drawn from a small closed-form benchmark. These images are also the
 snapshots that the tests compare against (`tests/test_figures/test_snapshots.py`).
 
+<!-- markdownlint-disable-next-line MD033 -->
 <div class="grid cards" markdown>
 
--   **ecdf**
+* **ecdf**
 
     ![ecdf](../figures/ecdf-generic-single.png)
 
--   **convergence**
+* **convergence**
 
     ![convergence](../figures/kind-convergence.png)
 
--   **fixed_budget**
+* **fixed_budget**
 
     ![fixed_budget](../figures/kind-fixed_budget.png)
 
--   **ert**
+* **ert**
 
     ![ert](../figures/kind-ert.png)
 
--   **fixed_budget_ecdf**
+* **fixed_budget_ecdf**
 
     ![fixed_budget_ecdf](../figures/kind-fixed_budget_ecdf.png)
 
--   **target_budget**
+* **target_budget**
 
     ![target_budget](../figures/kind-target_budget.png)
 
     ![target_budget, yours against the best](../figures/kind-target_budget-vs_best.png)
 
--   **pairwise_tests**
+* **pairwise_tests**
 
     ![pairwise_tests](../figures/kind-pairwise_tests.png)
 
--   **win_fractions**
+* **win_fractions**
 
     ![win_fractions](../figures/kind-win_fractions.png)
 
--   **box**
+* **box**
 
     ![box](../figures/kind-box.png)
 
--   **violin**
+* **violin**
 
     ![violin](../figures/kind-violin.png)
 
--   **histogram**
+* **histogram**
 
     ![histogram](../figures/kind-histogram.png)
 
--   **eaf**
+* **eaf**
 
     ![eaf](../figures/kind-eaf.png)
 
--   **eaf_difference**
+* **eaf_difference**
 
     ![eaf_difference](../figures/kind-eaf_difference.png)
 
--   **shapley**
+* **shapley**
 
     ![shapley](../figures/kind-shapley.png)
 
--   **cumulative_difference**
+* **cumulative_difference**
 
     ![cumulative_difference](../figures/kind-cumulative_difference.png)
 
--   **parallel_coordinates**
+* **parallel_coordinates**
 
     ![parallel_coordinates](../figures/kind-parallel_coordinates.png)
 
--   **marginals**
+* **marginals**
 
     ![marginals](../figures/kind-marginals.png)
 
--   **parameter_map**
+* **parameter_map**
 
     ![parameter_map](../figures/kind-parameter_map.png)
 
--   **sensitivity**
+* **sensitivity**
 
     ![sensitivity](../figures/kind-sensitivity.png)
 
--   **atlas**
+* **atlas**
 
     ![atlas](../figures/kind-atlas.png)
 
@@ -165,11 +166,11 @@ The same ECDF for each venue preset, single and double column:
 
 | venue | single column | double column |
 |---|---|---|
-| `lncs` | ![](../figures/ecdf-lncs-single.png){ width="220" } | ![](../figures/ecdf-lncs-double.png){ width="300" } |
-| `ieee` | ![](../figures/ecdf-ieee-single.png){ width="220" } | ![](../figures/ecdf-ieee-double.png){ width="300" } |
-| `acm` | ![](../figures/ecdf-acm-single.png){ width="220" } | ![](../figures/ecdf-acm-double.png){ width="300" } |
-| `elsevier` | ![](../figures/ecdf-elsevier-single.png){ width="220" } | ![](../figures/ecdf-elsevier-double.png){ width="300" } |
-| `generic` | ![](../figures/ecdf-generic-single.png){ width="220" } | ![](../figures/ecdf-generic-double.png){ width="300" } |
+| `lncs` | ![ECDF, LNCS preset, single column](../figures/ecdf-lncs-single.png){ width="220" } | ![ECDF, LNCS preset, double column](../figures/ecdf-lncs-double.png){ width="300" } |
+| `ieee` | ![ECDF, IEEE preset, single column](../figures/ecdf-ieee-single.png){ width="220" } | ![ECDF, IEEE preset, double column](../figures/ecdf-ieee-double.png){ width="300" } |
+| `acm` | ![ECDF, ACM preset, single column](../figures/ecdf-acm-single.png){ width="220" } | ![ECDF, ACM preset, double column](../figures/ecdf-acm-double.png){ width="300" } |
+| `elsevier` | ![ECDF, Elsevier preset, single column](../figures/ecdf-elsevier-single.png){ width="220" } | ![ECDF, Elsevier preset, double column](../figures/ecdf-elsevier-double.png){ width="300" } |
+| `generic` | ![ECDF, generic preset, single column](../figures/ecdf-generic-single.png){ width="220" } | ![ECDF, generic preset, double column](../figures/ecdf-generic-double.png){ width="300" } |
 
 ### Panels and styles
 

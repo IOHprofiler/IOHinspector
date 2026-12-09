@@ -25,9 +25,10 @@ pip install iohinspector
 
 ## Why IOHinspector
 
+<!-- markdownlint-disable-next-line MD033 -->
 <div class="grid cards" markdown>
 
--   **Every source, one data model**
+- **Every source, one data model**
 
     ---
 
@@ -35,7 +36,7 @@ pip install iohinspector
     can be stored as Parquet. A converter and a verifier check the result against the original
     files. [The data model →](guide/data-model.md)
 
--   **Defined, not just implemented**
+- **Defined, not just implemented**
 
     ---
 
@@ -43,14 +44,14 @@ pip install iohinspector
     COCO's `cocopp` and the published DSCTool example where they exist.
     [Definitions →](definitions/index.md)
 
--   **Fast on large data**
+- **Fast on large data**
 
     ---
 
     Built on polars: lazy scans, one pass per metric, and the full ERT table of a large corpus
     in seconds. [Performance →](performance.md)
 
--   **From a number to a paper figure**
+- **From a number to a paper figure**
 
     ---
 
@@ -62,13 +63,13 @@ pip install iohinspector
 
 ## Where next
 
-* [Installation](getting-started/installation.md) and the [quickstart](getting-started/quickstart.md).
-* [Converting data](getting-started/converting-data.md) from logs to a dataset, and checking it.
-* The [user guide](guide/data-model.md): readers, [metrics](guide/metrics.md),
+- [Installation](getting-started/installation.md) and the [quickstart](getting-started/quickstart.md).
+- [Converting data](getting-started/converting-data.md) from logs to a dataset, and checking it.
+- The [user guide](guide/data-model.md): readers, [metrics](guide/metrics.md),
   [statistics and rankings](guide/statistics.md), [plots](guide/plots.md) and
   [figures](guide/figures.md).
-* [Tutorials](tutorials/index.md): single-objective data, multi-objective data and your own CSV files.
-* The [API reference](reference/index.md), written from the docstrings.
-* Coming from IOHanalyzer or from iohinspector 0.0.x? See [migrating](migration.md).
+- [Tutorials](tutorials/index.md): single-objective data, multi-objective data and your own CSV files.
+- The [API reference](reference/index.md), written from the docstrings.
+- Coming from IOHanalyzer or from iohinspector 0.0.x? See [migrating](migration.md).
 
 If you use IOHinspector in your research, please [cite it](citing.md).
