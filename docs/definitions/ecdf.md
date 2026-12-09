@@ -736,13 +736,28 @@ of E_t by its definition use `"restart_exact"`.
 
 `metrics.get_ecdf_band(data, targets, by, x_values=..., n_bootstrap=1000,
 level=0.9, seed=0, **options)` in `metrics/bootstrap.py`: the ECDF of
-`get_ecdf` at the budgets, with `lower` and `upper` (EC-11). The runs'
-contributions without restarts are summed per replicate with the counts of
-each run in the resample. With restarts, the hits of the resampled runs are
-continued by `restarts.continued` with run sets of the resample, in batches
-of replicates. Tests: each replicate equals `get_ecdf` on the resampled runs
-(with relabelled run ids), with and without restarts, for the target and the
-continuum ECDF; the band is the type 7 quantile of the replicates; it does
-not depend on the order of the rows or on the other groups, and is the same
-with the same seed; it has zero width where every replicate agrees; it
-narrows as the number of runs grows.
+`get_ecdf` at the budgets, with `lower` and `upper` (EC-11). Without restarts
+a replicate is linear in how often each run was drawn: each run's weighted
+step function at the budgets, times its count, summed (one matrix product per
+group). With restarts, the hits of the drawn runs are continued by
+`restarts.continued`, in batches of replicates: a hit of a run drawn c times
+weighs c, and the runs that fail it are the copies of the k runs that fail it
+in the original set. The sampled restarts draw only among those copies, so
+when they all have the same budget, as when they ran out of the same budget,
+every replicate and run set of the same size with that budget shares one pool
+of runs and its draws are made once; otherwise the pool is the replicate's own
+run set. The results are the same either way.
+
+Cost, measured on synthetic data on one laptop (`n_bootstrap = 1000`, 50
+budgets): 500 runs (5 groups, 10 pairs, 10 runs) take 0.4 s without restarts,
+about 2 s with restarts when the runs share their budget and 16 s when every
+run has its own; 4680 runs (13 groups, 24 pairs, 15 runs, shared budgets) 1 s
+and 13 s.
+
+Tests: each replicate equals `get_ecdf` on the resampled runs (with relabelled
+run ids), with and without restarts, with shared and with different budgets,
+for the target and the continuum ECDF, maximising and divided by the
+dimension; the band is the type 7 quantile of the replicates; it is the same
+in another process, does not depend on the order of the rows, on the other
+groups or on the batches of replicates, and changes with the seed; it has zero
+width where every replicate agrees; it narrows as the number of runs grows.

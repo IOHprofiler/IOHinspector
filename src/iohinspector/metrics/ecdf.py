@@ -177,18 +177,15 @@ def _restarted(  # pylint: disable=R0913
     an increment at x = 0, each increment weighted by the part of the axis it
     covers (``_area``). Sampled unless ``exact``; with ``cost_only`` only the
     estimated cost of the exact restarts (``restarts.continued``)."""
-    sets = list(dict.fromkeys([*by, *PAIR]))
-    if continuous:  # each increment of q cut where the set's runs end
-        runs = run_sets(steps, sets, eval_var, pl.col("q").max())
-        steps = steps.filter(pl.col("dy") != 0).with_columns(
-            lo=pl.col("q") - pl.col("dy")
-        )
-        steps = split(runs, steps.rename({"q": "hi"}))
-        steps = steps.with_columns(inc=(pl.col("hi") - pl.col("lo")) * pl.col("weight"))
-    else:
-        level = pl.col(fval_var).cast(pl.Float64) * (1.0 if maximization else -1.0)
-        runs = run_sets(data, sets, eval_var, level.max())
-        steps = failed(runs, steps.with_columns(level=level), "level")
+    steps, runs = _restart_input(
+        data,
+        steps,
+        by,
+        continuous=continuous,
+        maximization=maximization,
+        fval_var=fval_var,
+        eval_var=eval_var,
+    )
     steps = steps.with_columns(horizon=_evaluations(horizon, divide_by_dimension))
     at = None
     if samples is not None:
@@ -203,6 +200,37 @@ def _restarted(  # pylint: disable=R0913
     return continued(
         steps, runs, key, eval_var, at, weighted, exact=exact, cost_only=cost_only
     )
+
+
+def _restart_input(  # pylint: disable=R0913
+    data: pl.DataFrame,
+    steps: pl.DataFrame,
+    by: list[str],
+    *,
+    continuous: bool,
+    maximization: bool,
+    fval_var: str,
+    eval_var: str,
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """``steps`` as ``restarts.continued`` takes them, with ``run_set`` and ``k``
+    (the runs of the set that do not reach the step's level), and the run sets of
+    ``by`` in a pair (``restarts.run_sets``: sorted by run set, final level and
+    run id). For the continuum each increment of q is cut where the set's runs
+    end, with ``inc`` per piece; for targets ``level`` is the target, larger is
+    better."""
+    sets = list(dict.fromkeys([*by, *PAIR]))
+    if continuous:  # each increment of q cut where the set's runs end
+        runs = run_sets(steps, sets, eval_var, pl.col("q").max())
+        steps = steps.filter(pl.col("dy") != 0).with_columns(
+            lo=pl.col("q") - pl.col("dy")
+        )
+        steps = split(runs, steps.rename({"q": "hi"}))
+        steps = steps.with_columns(inc=(pl.col("hi") - pl.col("lo")) * pl.col("weight"))
+    else:
+        level = pl.col(fval_var).cast(pl.Float64) * (1.0 if maximization else -1.0)
+        runs = run_sets(data, sets, eval_var, level.max())
+        steps = failed(runs, steps.with_columns(level=level), "level")
+    return steps, runs
 
 
 def _x(eval_var: str, divide_by_dimension: bool) -> pl.Expr:

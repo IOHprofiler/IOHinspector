@@ -9,10 +9,15 @@ Status: in progress
 - step 2: `metrics.get_ert_over_pairs` (RT-7), tests in test_fixed_target.py;
   `ecdf._weights` takes a `stacklevel` (default unchanged).
 
+- step 3: `metrics.get_ecdf_band` (EC-11) in metrics/bootstrap.py, tests in
+  test_bootstrap.py; `ecdf._restarted` split into `_restart_input` + the call.
+  Replicates sharing a budget share their restart draws (`_pools`).
+  Bench (scratch/I37/bench_band.py): 500 runs 0.4 s / 2 s (shared budget) /
+  16 s (own budgets); 4680 runs 1 s / 13 s.
+
 ## Next step
-Step 3/5: `metrics.get_ecdf_band` in a new metrics/bootstrap.py (EC-11); split
-`ecdf._restarted` into the inputs for `restarts.continued` and the call, so the
-band can continue the resampled hits; tests in tests/test_metrics/test_bootstrap.py.
+Step 4/5: `targets.get_relative_targets` (TG-9) in src/iohinspector/targets.py,
+tests in tests/test_targets.py.
 
 ## Plan of commits
 1. Definitions (RT-7, EC-11, TG-9, open questions Q-RT-3, Q-EC-5, Q-TG-3).

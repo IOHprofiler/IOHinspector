@@ -1,5 +1,6 @@
 from .aocc import get_aocc
 from .attractor_network import get_attractor_network
+from .bootstrap import get_ecdf_band
 from .cdp import (
     CumulativeDifference,
     cumulative_difference,
@@ -99,6 +100,7 @@ __all__ = [
     "get_eaf_pareto_data",
     "get_ecdf",
     "get_ecdf_auc",
+    "get_ecdf_band",
     "get_ert_over_pairs",
     "get_fixed_budget_ecdf",
     "get_fixed_budget_ecdf_auc",
