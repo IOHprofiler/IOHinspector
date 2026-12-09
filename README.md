@@ -99,4 +99,26 @@ This work has been estabilished as a collaboration between:
 
 ## Cite us
 
-Citation information coming soon!
+If you use IOHinspector in your research, please cite the paper that introduces it:
+
+> Diederick Vermetten, Jeroen Rook, Oliver L. Preuß, Jacob de Nobel, Carola Doerr, Manuel
+> López-Ibáñez, Heike Trautmann, Thomas Bäck. MO-IOHinspector: Anytime Benchmarking of
+> Multi-objective Algorithms Using IOHprofiler. In Evolutionary Multi-Criterion Optimization
+> (EMO 2025), Lecture Notes in Computer Science, pages 242–256. Springer, 2025.
+> <https://doi.org/10.1007/978-981-96-3506-1_17>
+
+```bibtex
+@inproceedings{vermetten2025moiohinspector,
+  title     = {{MO-IOHinspector}: Anytime Benchmarking of Multi-objective Algorithms Using {IOHprofiler}},
+  author    = {Vermetten, Diederick and Rook, Jeroen and Preu{\ss}, Oliver L. and de Nobel, Jacob and
+               Doerr, Carola and L{\'o}pez-Ib{\'a}{\~n}ez, Manuel and Trautmann, Heike and B{\"a}ck, Thomas},
+  booktitle = {Evolutionary Multi-Criterion Optimization},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {242--256},
+  publisher = {Springer},
+  year      = {2025},
+  doi       = {10.1007/978-981-96-3506-1_17}
+}
+```
+
+The [docs](https://iohinspector.readthedocs.io/en/latest/citing/) also list the papers to cite for IOHanalyzer's analyses and for each metric.
