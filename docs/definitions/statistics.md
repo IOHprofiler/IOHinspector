@@ -1,10 +1,11 @@
 # Workbench statistics: per-run AOCC, blocks, rankings, sensitivity
 
-Status: **proposed**. The D6 review of IOHinspector#59 (dvermetten,
-2026-12-01) answered Q-ST-1 to Q-ST-3 (ST-9 to ST-11); the rest goes to its
-second round. Written for I34, from the website plan of 2026-11-20 and the
+Status: **decided**. The D6 review of IOHinspector#59 (dvermetten,
+2026-12-01) answered Q-ST-1 to Q-ST-3 (ST-9 to ST-11); the user decided
+Q-ST-4 to Q-ST-7 and the points to confirm on 2026-12-09, with the
+recommended defaults. Written for I34, from the website plan of 2026-11-20 and the
 Workbench design (ioh-web, `design/w19/bench/README.md`, sections 5, 7 and 12).
-The rankings over blocks and over the budget (ST-12 to ST-15, open questions
+The rankings over blocks and over the budget (ST-12 to ST-15, with questions
 Q-ST-4 to Q-ST-7) were added by I36.
 Parity-matrix rows: none; these are new (the Workbench's Statistics view,
 its Rankings table and Ranks over the budget, its Measures and Statistics
@@ -355,7 +356,7 @@ per pair. Nothing is ranked over a grid of budgets.
   order and the runs by run id; each view (budget) is a tournament of its
   own from the same seed. On raw runs the target belongs to the block;
   without block variables `get_tournament_ranking` is GL-1 unchanged.
-  Open: Q-ST-4 (which runs meet), Q-ST-5 (the number of games).
+  Decided: Q-ST-4 (a) and Q-ST-5 (a) (user, 2026-12-09).
 - **ST-13.** Elo next to Glicko-2 (I36): for the same values, blocks, rounds
   and seed both methods rate the same games; Elo's order within a round is
   drawn after the games (GL-4).
@@ -364,12 +365,12 @@ per pair. Nothing is ranked over a grid of budgets.
   or its mean Friedman rank of the block values (lower is better), on the
   blocks every group has at that budget; its rank is the position of the
   score among the groups', 1 the best, ties the average position. Every
-  budget is ranked as a separate call would rank it. Open: Q-ST-6 (the
-  Friedman ranks).
+  budget is ranked as a separate call would rank it. Decided: Q-ST-6 (a)
+  (user, 2026-12-09).
 - **ST-15.** A run set that stops early (I36) is ranked on its runs' values
   as the sample defines them: carried forward by default (ST-2), or its
   chains of restarts (ST-9). The ranks report the share of its runs that
-  stopped before b. Open: Q-ST-7.
+  stopped before b. Decided: Q-ST-7 (a) (user, 2026-12-09).
 
 ## Questions answered by the D6 review
 
@@ -392,10 +393,11 @@ questions of the first proposal.
   (c) refuse. Answer: (c) as the default, with an option to fall back to (a).
   See ST-11.
 
-## Open questions for the D6 review (I36)
+## Questions decided by the user (I36)
 
-Each has a default, implemented and tested; the alternatives are not
-implemented.
+The user chose the default of each on 2026-12-09, in place of a second round
+of the D6 review; the defaults are implemented and tested, the alternatives
+are not.
 
 - **Q-ST-4. Which runs meet in a game over blocks.** Options: (a) one run of
   each group, drawn at random from its runs in the block for every game
@@ -423,7 +425,7 @@ implemented.
   (they then share a rank); (b) the DSC ranks, on which ST-7's
   Friedman test runs, so `friedman` and `dsc` give the same ranks and one of
   them can go. Default (a): four methods that can disagree. This is the
-  same choice as the second point to confirm below, for the test itself.
+  same choice as the second confirmed point below, for the test itself.
 - **Q-ST-7. A set that stops early, over the budget.** Options: (a) ranked
   on its runs' values as the sample defines them (carried forward, or
   restarted with ST-9), with the share of its runs that stopped; (b) left out
@@ -434,9 +436,9 @@ implemented.
   are the ones every other statistic uses (ST-2), and the share lets the
   view mark the budgets beyond.
 
-## Points to confirm with the D6 review
+## Points confirmed by the user
 
-Decided here, following the design; for the second round of the review:
+Decided here, following the design; confirmed by the user on 2026-12-09:
 
 - Recorded parameters that are Pooled are block variables (matched, never
   combined), like every other pooled variable in Statistics except Instance.
