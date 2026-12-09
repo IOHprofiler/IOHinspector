@@ -18,6 +18,7 @@ from iohinspector.metrics import (
     get_parameter_summary,
     get_sensitivity,
 )
+from iohinspector.metrics import parameters as parameters_module
 from iohinspector.metrics.utils import QUANTILES
 from tests.golden.load import fixture_path, golden, logged
 
@@ -354,13 +355,111 @@ def test_sensitivity_is_the_two_way_anova():
     np.testing.assert_allclose(twice["share"], out["share"], rtol=1e-12)
 
 
-def test_sensitivity_needs_a_balanced_full_grid_and_finite_values():
-    with pytest.raises(ValueError, match="Q-ST-2"):
-        get_sensitivity(GRID.head(5), "aocc", ["lam", "cr"])
-    with pytest.raises(ValueError, match="Q-ST-2"):
-        get_sensitivity(pl.concat([GRID, GRID.head(1)]), "aocc", ["lam", "cr"])
+def _eta2(df, value, parameters):
+    """The correlation ratio of each parameter, by hand."""
+    y = df[value].to_numpy()
+    total = ((y - y.mean()) ** 2).sum()
+    out = []
+    for p in parameters:
+        groups = df.group_by(p).agg(pl.col(value).mean().alias("m"), pl.len())
+        out.append(
+            (groups["len"].to_numpy() * (groups["m"].to_numpy() - y.mean()) ** 2).sum()
+            / total
+        )
+    return out
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [GRID.head(5), pl.concat([GRID, GRID.head(1)])],
+    ids=["missing", "unbalanced"],
+)
+def test_sensitivity_on_an_incomplete_grid_warns(rows):
+    # ST-10 (Q-ST-2): the correlation ratios, with a warning that they are confounded
+    with pytest.warns(UserWarning, match="confounded"):
+        out = get_sensitivity(rows, "aocc", ["lam", "cr"])
+    np.testing.assert_allclose(out["share"], _eta2(rows, "aocc", ["lam", "cr"]), 1e-12)
+
+
+def test_sensitivity_options_agree_on_a_balanced_full_grid(recwarn):
+    for grid in (GRID, pl.concat([GRID, GRID.with_columns(pl.col("aocc") / 2)])):
+        eta2 = get_sensitivity(grid, "aocc", ["lam", "cr"])
+        forest = get_sensitivity(grid, "aocc", ["lam", "cr"], incomplete="forest")
+        assert forest.equals(eta2)
+    assert not recwarn.list
+    # in any order of the rows, the same bits (one order of the sums)
+    shuffled = GRID.sample(fraction=1.0, shuffle=True, seed=1)
+    assert get_sensitivity(shuffled, "aocc", ["lam", "cr"]).equals(
+        get_sensitivity(GRID, "aocc", ["lam", "cr"])
+    )
+
+
+def test_sensitivity_full_grid_decomposition(monkeypatch):
+    # (48, "high") is missing and (6, "low") has a second configuration; the
+    # forest's prediction is stubbed: the decomposition is checked by hand
+    rows = pl.concat([GRID.head(5), GRID.head(1).with_columns(aocc=pl.lit(0.3))])
+    seen = {}
+
+    def stub(x, y, at, seed):
+        seen.update(x=x, at=at, seed=seed)
+        return np.array([0.7])
+
+    monkeypatch.setattr(parameters_module, "_forest", stub)
+    out = get_sensitivity(rows, "aocc", ["lam", "cr"], incomplete="forest", seed=5)
+    # features: lam as a number, cr one-hot (high, low); the missing cell
+    np.testing.assert_array_equal(seen["at"], [[48.0, 1.0, 0.0]])
+    assert seen["x"].shape == (6, 3) and seen["seed"] == 5
+    cells = Y.copy()
+    cells[0, 0] = (0.1 + 0.3) / 2  # the mean of the cell's configurations
+    cells[2, 1] = 0.7  # predicted
+    mean = cells.mean()
+    within = ((0.1 - cells[0, 0]) ** 2 + (0.3 - cells[0, 0]) ** 2) / 2
+    total = (((cells - mean) ** 2).sum() + within) / 6
+    lam = ((cells.mean(axis=1) - mean) ** 2).mean()
+    cr = ((cells.mean(axis=0) - mean) ** 2).mean()
+    np.testing.assert_allclose(out["share"], [lam / total, cr / total], rtol=1e-12)
+
+
+def test_sensitivity_forest():
+    # y depends on lam only: the forest fills the missing cell from lam, while
+    # the confounded correlation ratios add up to more than 1
+    additive = GRID.with_columns(aocc=pl.col("lam").cast(pl.Float64) / 48).head(5)
+    out = get_sensitivity(additive, "aocc", ["lam", "cr"], incomplete="forest")
+    np.testing.assert_allclose(out["share"], [1, 0], atol=0.05)
+    assert out["share"].sum() <= 1
+    with pytest.warns(UserWarning, match="confounded"):
+        eta2 = get_sensitivity(additive, "aocc", ["lam", "cr"])
+    assert eta2["share"][0] == pytest.approx(1) and eta2["share"].sum() > 1.01
+    rows = GRID[[0, 2, 3, 5]]  # (6, "high") and (48, "low") are missing
+    first = get_sensitivity(rows, "aocc", ["lam", "cr"], incomplete="forest")
+    shuffled = rows.sample(fraction=1.0, shuffle=True, seed=2)
+    again = get_sensitivity(shuffled, "aocc", ["lam", "cr"], incomplete="forest")
+    assert again.equals(first)
+    assert 0 <= first["share"].min() and first["share"].sum() <= 1 + 1e-12
+    other = get_sensitivity(rows, "aocc", ["lam", "cr"], incomplete="forest", seed=1)
+    assert not other.equals(first)
+
+
+def test_sensitivity_checks(monkeypatch):
     infinite = GRID.with_columns(aocc=pl.Series([1.0, 2, 3, 4, 5, math.inf]))
     with pytest.raises(ValueError, match="Q-ST-3"):
         get_sensitivity(infinite, "aocc", ["lam", "cr"])
     constant = get_sensitivity(GRID.with_columns(aocc=pl.lit(0.1)), "aocc", ["lam"])
     assert constant["share"].to_list() == [None]
+    with pytest.raises(ValueError, match="incomplete"):
+        get_sensitivity(GRID, "aocc", ["lam", "cr"], incomplete="drop")
+    with pytest.raises(ValueError, match="at least one"):
+        get_sensitivity(GRID.clear(), "aocc", ["lam", "cr"])
+    nulls = GRID.head(5).with_columns(cr=pl.Series(["low", None, "low", "high", "low"]))
+    with pytest.raises(ValueError, match="nulls"):
+        get_sensitivity(nulls, "aocc", ["lam", "cr"], incomplete="forest")
+    monkeypatch.setattr(parameters_module, "MAX_CELLS", 5)
+    with pytest.raises(ValueError, match="MAX_CELLS"):
+        get_sensitivity(GRID.head(5), "aocc", ["lam", "cr"], incomplete="forest")
+    # parameters may have any name
+    named = GRID.rename({"lam": "n", "cr": "d"})
+    np.testing.assert_allclose(
+        get_sensitivity(named, "aocc", ["n", "d"])["share"],
+        get_sensitivity(GRID, "aocc", ["lam", "cr"])["share"],
+        rtol=1e-12,
+    )

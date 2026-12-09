@@ -9,8 +9,10 @@ joined by ``load``).
 
 import math
 import re
+import warnings
 from collections.abc import Callable, Iterable, Sequence
 
+import numpy as np
 import polars as pl
 
 from ..align import align_data
@@ -189,51 +191,169 @@ def apply_penalty(  # pylint: disable=too-many-arguments
     return data.with_columns(penalised.alias(fval_var))
 
 
-def get_sensitivity(
-    configurations: pl.DataFrame, value: str, parameters: Sequence[str]
+#: the largest full grid that ``get_sensitivity(incomplete="forest")`` fills
+MAX_CELLS = 1_000_000
+#: the trees of the random forest that predicts the missing cells (Q-ST-2)
+TREES = 100
+
+
+def get_sensitivity(  # pylint: disable=too-many-arguments
+    configurations: pl.DataFrame,
+    value: str,
+    parameters: Sequence[str],
+    *,
+    incomplete: str = "eta2",
+    seed: int = 0,
 ) -> pl.DataFrame:
     """The share of the variance of ``value`` that each parameter's main effect
-    explains (ST-8), over configurations on a balanced full grid.
+    explains (ST-8), over configurations on a grid of the ``parameters``.
 
     For a parameter with values v, each at n_v of the N configurations with mean
     y_v, the share is sum_v (n_v / N) (y_v - y)^2 over the variance of ``value``
-    (both over N): the correlation ratio, which on a balanced full grid is the
-    first-order Sobol index under the uniform distribution over the grid. There
-    1 minus the sum of the shares is the share of the interactions.
+    (both over N): the correlation ratio, which on a balanced full grid (every
+    combination of the parameters' values equally often) is the first-order
+    Sobol index under the uniform distribution over the grid. There 1 minus the
+    sum of the shares is the share of the interactions.
+
+    On any other grid (ST-10) the main effects are confounded, so the shares can
+    add up to more than 1. ``incomplete="eta2"`` (default) gives the correlation
+    ratios as above with a warning: max(0, 1 - their sum) is then what remains,
+    not the share of the interactions. ``incomplete="forest"`` decomposes the
+    full grid of the observed values instead, each cell weighing equally (the
+    configurations of a cell equally within it) and each missing cell predicted
+    by a random forest of ``TREES`` trees fitted on the configurations
+    ([Hutter2014]): numeric parameters are numbers to the forest, others
+    categories (one-hot). There the shares add up to at most 1 and the rest is
+    the share of the interactions, as on a balanced full grid, where both
+    options give the same shares.
 
     Args:
         configurations: one row per configuration: the ``parameters`` and its
             ``value``, such as its mean AOCC over the problems in scope.
         value: the column of finite values (Q-ST-3).
-        parameters: the parameters that vary. Every combination of their values
-            must occur equally often; incomplete grids are an open question
-            (Q-ST-2) and raise ``ValueError``.
+        parameters: the parameters that vary.
+        incomplete: ``"eta2"`` or ``"forest"``, for grids that are not balanced
+            and full (ST-10).
+        seed: the seed of the random forest.
 
     Returns:
         pl.DataFrame: ``parameter`` and ``share``, in the order of ``parameters``;
             the share is null when every value is equal.
     """
     parameters = list(parameters)
-    y = pl.col(value).cast(pl.Float64)
-    if not configurations.select(y.is_finite().fill_null(False).all()).item():
+    if incomplete not in ("eta2", "forest"):
+        raise ValueError(f"incomplete is 'eta2' or 'forest', not {incomplete!r}")
+    if configurations.is_empty():
+        raise ValueError("get_sensitivity needs at least one configuration")
+    y = configurations[value].cast(pl.Float64)
+    if not y.is_finite().fill_null(False).all():
         raise ValueError(f"the values of {value!r} must be finite (Q-ST-3)")
-    cells = configurations.group_by(parameters).len()["len"]
-    sizes = configurations.select(pl.col(parameters).n_unique()).row(0)
-    if cells.len() != math.prod(sizes) or cells.n_unique() > 1:
-        raise ValueError(
-            f"the configurations are not a balanced full grid of {parameters}: "
-            "sensitivity on incomplete grids is open (Q-ST-2)"
+    # one order whatever the order of the rows, so the sums are reproducible
+    codes = configurations.select(
+        pl.struct(p).rank("dense").cast(pl.Int64) - 1 for p in parameters
+    ).to_numpy()
+    order = np.lexsort([y.to_numpy(), *codes.T[::-1]])
+    codes, y = codes[order], y.to_numpy()[order]
+    sizes = codes.max(axis=0, initial=-1) + 1
+    cells = np.unique(codes, axis=0, return_counts=True)[1]
+    balanced = cells.size == math.prod(sizes) and np.all(cells == cells[0])
+    if not balanced and incomplete == "eta2":
+        warnings.warn(
+            f"the configurations are not a balanced full grid of {parameters}: the "
+            "main effects are confounded, so the shares can add up to more than 1 "
+            "and max(0, 1 - their sum) is not the share of the interactions "
+            "(ST-10); incomplete='forest' fills the grid by a random forest",
+            UserWarning,
+            stacklevel=2,
         )
-    centred = configurations.select(*parameters, d=y - y.mean())
-    total = centred.select(pl.col("d").pow(2).sum()).item()
-    main = (pl.col("n") * pl.col("d").pow(2)).sum() / total  # n_v (y_v - y)^2
-    shares = [
-        centred.group_by(p).agg(pl.col("d").mean(), n=pl.len()).select(main).item()
-        for p in parameters
-    ]
-    if configurations.select(y.n_unique()).item() == 1:
+    if np.all(y == y[0]):
         shares = [None] * len(parameters)
+    elif balanced or incomplete == "eta2":
+        shares = _shares(codes, y)
+    else:
+        rows = configurations[order]
+        shares = _shares(*_full_grid(rows, parameters, codes, y, sizes, seed))
     return pl.DataFrame(
         {"parameter": parameters, "share": shares},
         schema={"parameter": pl.String, "share": pl.Float64},
     )
+
+
+def _shares(codes: np.ndarray, y: np.ndarray, w: np.ndarray | None = None) -> list:
+    """The share of the variance of ``y`` that each column of ``codes`` (0 ... k - 1
+    per parameter) explains: sum_v W_v (y_v - y)^2 over the variance, with the
+    weights ``w`` (summing to 1) or else 1 / N per row (ST-8, ST-10)."""
+    if w is None:  # sum_v n_v (y_v - y)^2 / sum_j (y_j - y)^2
+        d = y - y.mean()
+        total = (d**2).sum()
+        shares = []
+        for column in codes.T:
+            n = np.bincount(column)
+            mean = np.bincount(column, d)[n > 0] / n[n > 0]
+            shares.append(float((n[n > 0] * mean**2).sum() / total))
+        return shares
+    d = y - (w * y).sum()
+    total = (w * d**2).sum()
+    shares = []
+    for column in codes.T:
+        weight = np.bincount(column, w)
+        mean = np.bincount(column, w * d)[weight > 0] / weight[weight > 0]
+        shares.append(float((weight[weight > 0] * mean**2).sum() / total))
+    return shares
+
+
+def _full_grid(  # pylint: disable=too-many-arguments,too-many-locals
+    rows: pl.DataFrame,
+    parameters: list[str],
+    codes: np.ndarray,
+    y: np.ndarray,
+    sizes: np.ndarray,
+    seed: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The codes, values and weights of the full grid of ``sizes`` (ST-10): the
+    configurations (``rows``, with ``codes`` and values ``y``), each cell weighing
+    1 / cells and its configurations equally within it, and every missing cell
+    once, predicted by a random forest (``TREES`` trees, ``seed``)."""
+    n_cells = math.prod(sizes)
+    if n_cells > MAX_CELLS:
+        raise ValueError(
+            f"the full grid of {parameters} has {n_cells} cells, more than "
+            f"MAX_CELLS ({MAX_CELLS})"
+        )
+    cell = np.ravel_multi_index(codes.T, sizes)
+    counts = np.bincount(cell, minlength=n_cells)
+    w = 1 / (n_cells * counts[cell])
+    missing = np.flatnonzero(counts == 0)
+    if missing.size:
+        grid = np.stack(np.unravel_index(missing, sizes), axis=1)
+        features = _features(rows, parameters, codes, sizes)
+        predicted = _forest(features(codes), y, features(grid), seed)
+        codes = np.concatenate([codes, grid])
+        y = np.concatenate([y, predicted])
+        w = np.concatenate([w, np.full(missing.size, 1 / n_cells)])
+    return codes, y, w
+
+
+def _features(rows: pl.DataFrame, parameters: list[str], codes, sizes):
+    """A function from codes (one column per parameter) to the forest's features:
+    a numeric (or boolean) parameter's value, else one column per value."""
+    tables = []
+    for p, column, size in zip(parameters, codes.T, sizes):
+        values = rows[p]
+        if values.null_count():
+            raise ValueError(f"the forest needs every {p!r} value; {p!r} has nulls")
+        if values.dtype.is_numeric() or values.dtype == pl.Boolean:
+            table = np.zeros((size, 1))
+            table[column, 0] = values.cast(pl.Float64).to_numpy()
+        else:
+            table = np.eye(size)
+        tables.append(table)
+    return lambda at: np.hstack([t[c] for t, c in zip(tables, at.T)])
+
+
+def _forest(x: np.ndarray, y: np.ndarray, at: np.ndarray, seed: int) -> np.ndarray:
+    """The random forest's predictions at ``at``, fitted on ``x`` and ``y``."""
+    from sklearn.ensemble import RandomForestRegressor  # a slow import, used here only
+
+    forest = RandomForestRegressor(n_estimators=TREES, random_state=seed)
+    return forest.fit(x, y).predict(at)
