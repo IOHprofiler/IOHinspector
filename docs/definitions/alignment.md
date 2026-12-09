@@ -1,10 +1,7 @@
 # Alignment: hit rule, best-so-far, runtime and value samples
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix rows: "Runtime and value samples"; the alignment part of every
-fixed-target and fixed-budget row.
-Implemented in: I10 (`iohinspector.align`).
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: `iohinspector.align`.
 Sources: [IOHanalyzer], [cocopp], [iohinspector]; see [references](references.md).
 
 Every other page builds on two functions defined here: the first hitting time
@@ -78,7 +75,7 @@ than an easier one.
 
 The runtime sample of a run set at target t is the table of T_i(t), one row
 per run, with ∞ where the run never reached t, as T_i(t) above and the runtime
-summary ([runtime](runtime.md), RT-5) count it (user, 2026-11-12). The value sample at budget b
+summary ([runtime](runtime.md), RT-5) count it (maintainers, 2026-11-12). The value sample at budget b
 is the table of V_i(b), one row per run. Both are tidy tables with the run
 identifiers (`run_id`, instance) and are what the website offers for download.
 
@@ -189,7 +186,7 @@ apply to Δf; how Δf is stored or derived is decided by the COCO reader (I07).
   separate "the run stopped" from "the run did not improve" (FB-6). Decided by
   the D6 review (dvermetten, 2026-11-06); mechanics: flag column `stopped`
   from evals_used plus `is_final` on the last logged row in monotonic load
-  (user, 2026-11-12).
+  (maintainers, 2026-11-12).
 
 ## Questions answered by the D6 review
 

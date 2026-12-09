@@ -1,19 +1,15 @@
 # Workbench statistics: per-run AOCC, blocks, rankings, sensitivity
 
-Status: **decided**. The D6 review of IOHinspector#59 (dvermetten,
-2026-12-01) answered Q-ST-1 to Q-ST-3 (ST-9 to ST-11); the user decided
-Q-ST-4 to Q-ST-7 and the points to confirm on 2026-12-09, with the
-recommended defaults. Written for I34, from the website plan of 2026-11-20 and the
-Workbench design (ioh-web, `design/w19/bench/README.md`, sections 5, 7 and 12).
-The rankings over blocks and over the budget (ST-12 to ST-15, with questions
-Q-ST-4 to Q-ST-7) were added by I36.
-Parity-matrix rows: none; these are new (the Workbench's Statistics view,
-its Rankings table and Ranks over the budget, its Measures and Statistics
-windows, and Study parameters).
-Implemented in: I34 (`get_aocc_sample`, `get_blocks`, `get_block_tests`,
-`get_block_win_fractions`, `get_dsc_posthoc(control="best")`,
-`get_sensitivity`); I36 (`get_block_ratings`,
-`get_tournament_ranking(blocks=...)`, `get_ranks_over_budget`).
+Status: **decided**. Diederick Vermetten's review of IOHinspector#59
+(2026-12-01) answered Q-ST-1 to Q-ST-3 (ST-9 to ST-11); the maintainers decided
+Q-ST-4 to Q-ST-7 and the points to confirm on 2026-12-09, with the recommended
+defaults. These statistics are new: IOHanalyzer has no counterpart. They serve the
+Workbench of the IOHanalyzer website: its Statistics view, its Rankings table and
+Ranks over the budget, its Measures and Statistics windows, and Study parameters.
+Implemented in: `iohinspector.metrics.get_aocc_sample`, `get_blocks`,
+`get_block_tests`, `get_block_win_fractions`, `get_dsc_posthoc(control="best")`,
+`get_sensitivity`, `get_block_ratings`, `get_tournament_ranking(blocks=...)` and
+`get_ranks_over_budget`.
 Sources: [LopezIbanez2025], [Friedman1937], [Demsar2006], [Derrac2011],
 [Holm1979], [Sobol2001], [Saltelli2008], [Hutter2014], [Glickman1999],
 [Glickman2022], [Elo1978], [PlayerRatings], [Vargha2000]; see
@@ -356,7 +352,7 @@ per pair. Nothing is ranked over a grid of budgets.
   order and the runs by run id; each view (budget) is a tournament of its
   own from the same seed. On raw runs the target belongs to the block;
   without block variables `get_tournament_ranking` is GL-1 unchanged.
-  Decided: Q-ST-4 (a) and Q-ST-5 (a) (user, 2026-12-09).
+  Decided: Q-ST-4 (a) and Q-ST-5 (a) (maintainers, 2026-12-09).
 - **ST-13.** Elo next to Glicko-2 (I36): for the same values, blocks, rounds
   and seed both methods rate the same games; Elo's order within a round is
   drawn after the games (GL-4).
@@ -366,11 +362,11 @@ per pair. Nothing is ranked over a grid of budgets.
   blocks every group has at that budget; its rank is the position of the
   score among the groups', 1 the best, ties the average position. Every
   budget is ranked as a separate call would rank it. Decided: Q-ST-6 (a)
-  (user, 2026-12-09).
+  (maintainers, 2026-12-09).
 - **ST-15.** A run set that stops early (I36) is ranked on its runs' values
   as the sample defines them: carried forward by default (ST-2), or its
   chains of restarts (ST-9). The ranks report the share of its runs that
-  stopped before b. Decided: Q-ST-7 (a) (user, 2026-12-09).
+  stopped before b. Decided: Q-ST-7 (a) (maintainers, 2026-12-09).
 
 ## Questions answered by the D6 review
 
@@ -393,9 +389,9 @@ questions of the first proposal.
   (c) refuse. Answer: (c) as the default, with an option to fall back to (a).
   See ST-11.
 
-## Questions decided by the user (I36)
+## Questions decided by the maintainers (I36)
 
-The user chose the default of each on 2026-12-09, in place of a second round
+The maintainers chose the default of each on 2026-12-09, in place of a second round
 of the D6 review; the defaults are implemented and tested, the alternatives
 are not.
 
@@ -436,9 +432,9 @@ are not.
   are the ones every other statistic uses (ST-2), and the share lets the
   view mark the budgets beyond.
 
-## Points confirmed by the user
+## Points confirmed by the maintainers
 
-Decided here, following the design; confirmed by the user on 2026-12-09:
+Decided here, following the design; confirmed by the maintainers on 2026-12-09:
 
 - Recorded parameters that are Pooled are block variables (matched, never
   combined), like every other pooled variable in Statistics except Instance.

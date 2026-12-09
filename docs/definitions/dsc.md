@@ -1,15 +1,14 @@
 # Deep Statistical Comparison (DSC)
 
-Status: **specification for I18**, for sign-off at checkpoint H1. Statements
-in the "Settled" lists follow from the sources named next to them. The points
+Status: **decided**. Statements in the "Settled" lists follow from the sources named next to them. The points
 the 2020 paper and the service documentation left open, DQ-1 to DQ-21, are
 now closed: most from the DSCTool core library [dsc-core] and the public
 example of [Eftimov2020] section 5, the rest by a decision marked
 "(minimal)", which covers what IOHanalyzer does with DSC and nothing more.
 Two points can still be checked against the live service (see "Optional
 recordings"); without them, this page is the reference.
-Parity-matrix row: "DSC" (local implementation, decision in the plan's I18).
-Implemented in: I18.
+Implemented in: `iohinspector.metrics.get_dsc_sample`, `get_dsc_omnibus`,
+`get_dsc_posthoc` and `get_dsc_ranking`, locally, without the DSCTool web service.
 Sources: [Eftimov2020], [DSCTool2022], [dsc-core], [IOHanalyzer]; see
 [references](references.md).
 

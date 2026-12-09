@@ -206,7 +206,7 @@ golden tests name the decision there.
 
 New, so nothing differs from IOHanalyzer. The D6 review of IOHinspector#59
 (dvermetten, 2026-12-01) answered Q-ST-1 to Q-ST-3 (ST-9 to ST-11). I36 added
-ST-12 to ST-15; the user decided Q-ST-4 to Q-ST-7 on 2026-12-09, with the
+ST-12 to ST-15; the maintainers decided Q-ST-4 to Q-ST-7 on 2026-12-09, with the
 recommended defaults.
 
 | ID | Decision |
@@ -258,9 +258,9 @@ file:line, on the page named.
   DSCTool documentation rules out. An algorithm missing a problem shifts the
   service's position-based pairing of problems ([dsc](dsc.md)).
 
-## Questions decided by the user (2026-12-09)
+## Questions decided by the maintainers (2026-12-09)
 
-The user chose the recommendation of each, in place of a second round of the
+The maintainers chose the recommendation of each, in place of a second round of the
 D6 review. There are no open questions.
 
 | ID | Question: decision | Page |

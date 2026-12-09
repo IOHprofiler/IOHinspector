@@ -1,9 +1,8 @@
 # Shapley values of algorithm portfolios
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix row: "Shapley portfolio values".
-Implemented in: I16.
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: `iohinspector.metrics.get_shapley_values`, `shapley_values`,
+`get_portfolio_ecdf` and `envelope_value`.
 Sources: [IOHanalyzer], [Shapley1953], [Frechette2016]; see
 [references](references.md).
 

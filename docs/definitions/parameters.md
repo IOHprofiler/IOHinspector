@@ -1,11 +1,8 @@
 # Parameters, positions and constraint penalties
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix rows: "Parameters, correlations, positions" and "Constraint
-penalties". These rows are on the parity matrix but not named in I02's step
-list; they are covered here because I14 depends on them.
-Implemented in: I14.
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: `iohinspector.metrics.get_parameter_sample`,
+`get_parameter_summary`, `get_logged_rows` and `apply_penalty`.
 Sources: [IOHanalyzer], [iohinspector]; see [references](references.md).
 
 ## Notation

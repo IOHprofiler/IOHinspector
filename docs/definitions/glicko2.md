@@ -1,10 +1,7 @@
 # Glicko-2 tournament ranking
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix row: "Glicko-2 ranking" (iohinspector has Elo instead).
-Implemented in: I15 (`iohinspector.metrics.get_tournament_ranking`, `glicko2`,
-`elo`).
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: `iohinspector.metrics.get_tournament_ranking`, `glicko2` and `elo`.
 Sources: [IOHanalyzer], [PlayerRatings], [Glickman2022], [iohinspector]; see
 [references](references.md).
 

@@ -1,10 +1,8 @@
 # Target and budget grids
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix row: "Target and budget grid generation".
-Implemented in: I10 (`iohinspector.targets`); TG-8 and the budget table in I28;
-relative targets (TG-9) in I37, decided by the user on 2026-12-09.
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: `iohinspector.targets`; the relative targets (TG-9) were decided
+by the maintainers on 2026-12-09.
 Sources: [IOHanalyzer], [cocopp], [iohinspector], [Hansen2016pa]; see
 [references](references.md).
 
@@ -108,7 +106,7 @@ generators only fill it.
 The Workbench moves one target t over every pair of its scope (W30, the `t`
 of the workspace state). With a known optimum t is a precision, the same for
 every pair (TG-8, AL-7). Without one, the design shows targets "as relative"
-(ioh-web `design/w19/bench/README.md`, section 12, "Targets and budget"): a
+(the Workbench design, "Targets and budget"): a
 **relative level** r ∈ [0, 1], turned into a target per pair.
 
 For a pair p, let f_lo < f_hi be the bounds of its default targets: those of
@@ -262,14 +260,14 @@ explicitly.
   caller's targets or bounds win. The bounds live in one table in
   `iohinspector.targets`, without a dependency on `ioh`; a test checks the
   table against the registry file of the pinned ioh release (0.4.2). Decided
-  by the user on 2026-11-12 (EA-3 of [eaf](eaf.md)).
+  by the maintainers on 2026-11-12 (EA-3 of [eaf](eaf.md)).
 - **TG-9.** A relative level r ∈ [0, 1] is the target t_p(r) between the
   bounds of the pair's default targets (TG-8, else TG-2 and TG-3), on log10
   (default) or a linear scale, r = 0 at the best end; f reaches it when its
   relative value ρ_p(f) ≤ r. The levels k/(m − 1) are `get_ecdf_targets`'s m
   targets. The bounds come from every run passed, all groups together; the
   website passes the whole selection, so hiding a group moves no target.
-  Decided by the user on 2026-12-09 (Q-TG-3).
+  Decided by the maintainers on 2026-12-09 (Q-TG-3).
 
 ## Questions answered by the D6 review
 
@@ -284,7 +282,7 @@ the data's own range. I use the smallest positive observed value as the lower
 end and give no automatic clipping of the span (for example to 12 decades);
 the 1e-12 fallback then applies only when nothing positive was observed.
 
-## Questions decided by the user
+## Questions decided by the maintainers
 
 - **Q-TG-3. Relative targets for problems without a known optimum (TG-9).**
   Options for the reference of a pair:
@@ -303,7 +301,7 @@ the 1e-12 fallback then applies only when nothing positive was observed.
   (ii) only the shown runs, so targets move whenever a line is hidden; (iii)
   frozen at first use, which the data alone cannot reproduce.
   Recommendation: (a) with (i) now; (c) once the repository keeps best-known
-  values per problem. **Decided** (user, 2026-12-09): the recommendation; (c) comes later.
+  values per problem. **Decided** (maintainers, 2026-12-09): the recommendation; (c) comes later.
 
 ## Implementation (I37)
 

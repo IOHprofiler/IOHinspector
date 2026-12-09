@@ -1,9 +1,8 @@
 # Distributions: histograms, PMF and violin data
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix row: "Histograms, violin data".
-Implemented in: I13.
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: `iohinspector.metrics.get_histogram`, `get_violin`,
+`get_runtime_sample` and `get_value_sample`.
 Sources: [IOHanalyzer], [R], [plotly.js], [iohinspector]; see
 [references](references.md).
 

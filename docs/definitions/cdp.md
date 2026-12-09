@@ -1,9 +1,8 @@
 # Cumulative difference plot
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix row: "Cumulative difference plot".
-Implemented in: I16.
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: `iohinspector.metrics.get_cumulative_difference` and
+`cumulative_difference`.
 Sources: [IOHanalyzer], [Arza2023], RVCompare 0.1.8 (CRAN, read from the
 source tarball); see [references](references.md).
 

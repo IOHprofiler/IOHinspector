@@ -1,10 +1,7 @@
 # Fixed-budget summaries and overview tables
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix row: "Fixed-budget summary, overviews".
-Implemented in: I11 (`iohinspector.metrics.aggregate_convergence` and
-`get_overview`).
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: `iohinspector.metrics.aggregate_convergence` and `get_overview`.
 Sources: [IOHanalyzer], [cocopp], [iohinspector]; see [references](references.md).
 
 The fixed-budget view asks which function value a run set has reached after b
@@ -166,7 +163,7 @@ positive value for the log axis. Runs are not instance-balanced in this plot
   from `evals_used` (AL-9). Excluding stopped runs is not offered. Decided by
   the D6 review (dvermetten, 2026-11-06); mechanics: flag column `stopped`
   from evals_used plus `is_final` on the last logged row in monotonic load
-  (user, 2026-11-12).
+  (maintainers, 2026-11-12).
 
 ## Questions answered by the D6 review
 
@@ -175,7 +172,7 @@ positive value for the log axis. Runs are not instance-balanced in this plot
   improving; alignment keeps the last evaluation at all times (AL-9). See FB-6.
 
 The restart procedure (draw uniformly with replacement from the run set, one
-chain per run, seeded) was signed off as built (user, 2026-11-12); the review
+chain per run, seeded) was signed off as built (maintainers, 2026-11-12); the review
 named the option but not the procedure. The default stays carry forward for
 the summary. Every ECDF restarts by default with the same procedure,
 computing its expected value (EC-7 in [ecdf](ecdf.md), the D6 reviews of #42

@@ -1,12 +1,9 @@
 # ECDF, aggregation, AUC, AOCC and multi-function ranks
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix rows: "ECDF and AUC as in IOHanalyzer", "Multi-function
-aggregation and ranks"; AOCC from the "New" row.
-Implemented in: I12; the fixed-budget ECDF and its AUC in I28; simulated
-restarts in every ECDF in I33; the bootstrap band (EC-11) in I37, decided by
-the user on 2026-12-09.
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: `iohinspector.metrics.get_ecdf`, `get_ecdf_auc`,
+`get_fixed_budget_ecdf`, `get_fixed_budget_ecdf_auc`, `get_rank_table` and
+`get_ecdf_band` (the bootstrap band, EC-11, decided by the maintainers on 2026-12-09).
 Sources: [IOHanalyzer], [cocopp], [iohinspector], [Efron1979], [Efron1994],
 [Davison1997]; see [references](references.md).
 
@@ -513,10 +510,10 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
   restarts, every ECDF result reports `n_restarted` per group: the runs of
   the group that stopped before the largest budget of their pair (the
   horizon of the target ECDF, the largest budget of the fixed-budget ECDF);
-  the user, 2026-11-20. The EAF keeps carrying forward by default and
+  the maintainers, 2026-11-20. The EAF keeps carrying forward by default and
   restarts on request (EA-6, [eaf](eaf.md)), so the defaults of the AOCC and
   of the EAF differ. The deprecated `get_aocc` and `get_data_ecdf` keep no
-  restarts (the user, 2026-11-20). Decided by the D6 reviews of #42
+  restarts (the maintainers, 2026-11-20). Decided by the D6 reviews of #42
   (fixed-budget ECDF) and #48 (the target ECDFs, Q-EC-4, and computing rather
   than simulating), dvermetten, 2026-11-19.
 - **EC-8.** Rank tables rank per pair with average ties and missing values
@@ -526,7 +523,7 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
   budgets per pair (default 10, log-spaced, TG-5), exact at its steps (EC-3)
   and averaged over pairs as EC-2. IOHanalyzer's strict T < b is not ported;
   for integer evaluations it is T ≤ b − 1, which the golden tests use.
-  Stopped runs are restarted (EC-7). Decided by the user on 2026-11-12
+  Stopped runs are restarted (EC-7). Decided by the maintainers on 2026-11-12
   (Q-EC-3).
 - **EC-10.** The fixed-budget AUC is the exact normalised integral over
   [v_lo, v_hi] on a linear or log10 value axis, with the defaults above.
@@ -542,7 +539,7 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
   group and pair, runs in the order of final value and run id. Decided by
   the user on 2026-12-09 (Q-EC-5).
 
-## Questions decided by the user
+## Questions decided by the maintainers
 
 - **Q-EC-5. The ECDF's bootstrap band (EC-11).** Choices made, with the
   alternatives:
@@ -565,15 +562,15 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
     target on one pair, a binomial interval for the success probability.
   - *Level.* 0.9, as the design draws the band; 0.95 is the other common
     choice.
-  Recommendation: as EC-11. **Decided** (user, 2026-12-09): the recommendation.
+  Recommendation: as EC-11. **Decided** (maintainers, 2026-12-09): the recommendation.
 
-## Questions answered by the user
+## Questions answered by the maintainers
 
 - Q-EC-1 (which data gave 0.67 and 0.90): unknown; the user does not know the
-  source (user, 2026-12-09). Not pursued: EC-1 rests on its definition and on the golden
+  source (maintainers, 2026-12-09). Not pursued: EC-1 rests on its definition and on the golden
   cases of I03 and I12.
 - Q-EC-3 (fixed-budget ECDF): needed, with its AUC, inclusive as EC-1. See
-  EC-9 and EC-10 (user, 2026-11-12).
+  EC-9 and EC-10 (maintainers, 2026-11-12).
 
 ## Questions answered by the D6 review
 
@@ -608,7 +605,7 @@ separate review answer.
   within 1/m of the AOCC.
 - `get_rank_table(summary, value)`: the ranks of EC-8 for any per-pair
   summary, such as ERT at `get_target_dt`'s targets.
-- `get_data_ecdf` and `get_aocc` are deprecated in 0.2.0 (user, 2026-11-12). They
+- `get_data_ecdf` and `get_aocc` are deprecated in 0.2.0 (maintainers, 2026-11-12). They
   keep their signatures and 0.0.8 columns and call `get_ecdf(continuous=True)`
   and `get_ecdf_auc(continuous=True)`, so they follow EC-2 and EC-5 (EC-6):
   `get_data_ecdf` has bounds per pair, `get_aocc` integrates its quality column

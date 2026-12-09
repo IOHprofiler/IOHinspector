@@ -1,9 +1,8 @@
 # Empirical attainment function (EAF) and EAF differences
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix row: "EAF and EAF differences".
-Implemented in: I17.
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: `iohinspector.metrics.get_eaf`, `get_eaf_difference`,
+`get_eaf_margin` and the EAF data functions of the plots.
 Sources: [IOHanalyzer], [iohinspector], the R package `eaf` and the Python
 package `moocore` (same maintainer); see [references](references.md).
 
@@ -187,7 +186,7 @@ error that suggests the discretised mode or `"carry_forward"`.
   discretised mode, continues it by simulated restarts with
   `stopped = "restart"` (EC-7); then the volume under the pair-weighted EAF is
   the AOCC with restarts. The defaults differ from the AOCC, which restarts.
-  The user, 2026-11-20 (review round of #48).
+  The maintainers, 2026-11-20 (review round of #48).
 
 ## Questions answered by the D6 review
 

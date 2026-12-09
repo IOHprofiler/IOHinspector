@@ -1,11 +1,8 @@
 # Statistical comparisons: KS tests, Holm correction, win fractions
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix rows: "KS tests with Holm correction", "Win-fraction heatmap"
-(and the dominance graph drawn from the same tests).
-Implemented in: I15 (`iohinspector.metrics.ks_test`, `holm`, `get_ks_tests`,
-`get_win_fractions`).
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: `iohinspector.metrics.ks_test`, `holm`, `get_ks_tests` and
+`get_win_fractions` (and the dominance graph drawn from the same tests).
 Sources: [IOHanalyzer], [R], [iohinspector]; see [references](references.md).
 Glicko-2 has its own page, [glicko2](glicko2.md).
 
