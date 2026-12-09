@@ -28,15 +28,20 @@ def plot_tournament_ranking(
     file_name: str | None = None,
     plot_args: dict | BasePlotArgs = None,
 ):
-    """Plot ELO ratings from tournament-style algorithm competition across multiple problems.
+    """Plot Elo ratings from tournament-style algorithm competition across multiple problems.
 
-    Newer: the figure kind "win_fractions" of ``iohinspector.figures`` draws pairwise win fractions (and ``"pairwise_tests"`` the tests); not the same ratings, for
-    publication and the website: ``render(FigureSpec(panels=[Panel("win_fractions")]), data)``.
-    This function stays as it is.
+    Newer: ``metrics.get_tournament_ranking`` plays a seeded Glicko-2 or Elo
+    tournament (Definitions: Glicko-2). The figure kind "win_fractions" of
+    ``iohinspector.figures`` draws pairwise win fractions (and ``"pairwise_tests"``
+    the tests), not these ratings. This function stays as it is.
 
-    Creates a point plot with error bars showing ELO ratings calculated from pairwise algorithm
+    Creates a point plot with error bars showing Elo ratings calculated from pairwise algorithm
     competitions. In each round, all algorithms compete against each other on every function,
-    with performance samples determining winners and ELO rating updates.
+    with performance samples determining winners and Elo rating updates. Each game draws one
+    row of ``data`` at random for each player, from every row it has on the function: pass
+    one row per run, such as each run's final value (the rows ``is_final`` of
+    ``DataManager.load(monotonic=True)``), to compare final results. The draws take no
+    seed, so the ratings change from call to call; more rounds make them steadier.
 
     Args:
         data (pl.DataFrame): Input dataframe containing algorithm performance trajectory data.
@@ -59,7 +64,7 @@ def plot_tournament_ranking(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            ELO ratings dataframe used to create the plot.
+            Elo ratings dataframe used to create the plot.
     """
     # candlestick plot based on average and volatility
     with warnings.catch_warnings():  # the figures move to get_tournament_ranking (I20)

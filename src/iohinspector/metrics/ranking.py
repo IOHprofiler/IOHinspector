@@ -638,7 +638,7 @@ def get_tournament_ratings(
     nrounds: int = 25,
     maximization: bool = False,
 ) -> pl.DataFrame:
-    """Calculate ELO tournament ratings for algorithms competing on multiple problems.
+    """Calculate Elo tournament ratings for algorithms competing on multiple problems.
 
     Deprecated in 0.3.0: use ``get_tournament_ranking(data, method="elo",
     seed=...)``, which plays the tournament of the Glicko-2 definitions (GL-4),
@@ -656,7 +656,7 @@ def get_tournament_ratings(
         maximization (bool, optional): Whether the performance metric is being maximized. Defaults to False.
 
     Returns:
-        pl.DataFrame: A DataFrame with ELO ratings, deviations, and algorithm
+        pl.DataFrame: A DataFrame with Elo ratings, deviations, and algorithm
             identifiers.
     """
     warnings.warn(

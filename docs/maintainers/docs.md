@@ -31,9 +31,16 @@ Read the Docs both build with it. The requirements are pinned, as `.readthedocs.
 ## Tutorials from notebooks
 
 Zensical has no notebook plugin, so `scripts/build_tutorials.py` writes the two tutorial pages from
-`examples/SO_Examples.ipynb` and `examples/MO_Examples.ipynb`: markdown cells as they are, code cells as
-code, and the outputs stored in the notebook as text and PNG files in `docs/assets/tutorials/`. After
-changing a notebook (and running it, so its outputs are current):
+`examples/SO_Examples.ipynb` and `examples/MO_Examples.ipynb`: markdown cells as they are (headings one
+level down), code cells as code, and the outputs stored in the notebook as text and PNG files in
+`docs/assets/tutorials/`.
+
+The alt text of each picture is the `alt` entry of the metadata of the code cell that draws it, written
+by hand to say what the chart shows, such as
+`{"alt": "Line chart of the hypervolume against the evaluations, one line per algorithm: ..."}`. In
+Jupyter, edit it in the cell's metadata (the property inspector). The script fails, naming the cell,
+when a cell draws a picture and has no `alt` entry, so a new plot needs its alt text before the pages
+can be built. After changing a notebook (and running it, so its outputs are current):
 
 ```bash
 python scripts/build_tutorials.py            # rewrite the pages

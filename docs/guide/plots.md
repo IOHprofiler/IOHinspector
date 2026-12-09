@@ -116,15 +116,20 @@ ax, eaf = plot_eaf_single_objective(hill)
 ### plot_tournament_ranking
 
 Elo ratings from a tournament between the groups: in each round every group plays every other on every
-function, and the better final value wins. `metrics.get_tournament_ranking` is the newer version, with
-Glicko-2, targets and a seed ([Glicko-2](../definitions/glicko2.md)).
+function, each with a value drawn at random from its rows on that function, and the better value wins.
+The values are drawn from every row of the data, so give it one row per run, such as each run's final
+value (the rows `is_final` of a monotonic load); with the whole trace, early values play too. The draws
+take no seed, so the ratings change from call to call; more rounds (`nrounds`, 25 by default) make them
+steadier. `metrics.get_tournament_ranking` is the newer version, seeded, with Glicko-2 and targets
+([Glicko-2](../definitions/glicko2.md)).
 [`plot_tournament_ranking` in the API reference](../reference/plots.md#iohinspector.plots.plot_tournament_ranking).
 
 ```python
-ax, ratings = plot_tournament_ranking(f1)
+finals = so.load(monotonic=True, include_meta_data=True).filter(pl.col("is_final"))
+ax, ratings = plot_tournament_ranking(finals, nrounds=100)
 ```
 
-![Point chart titled Tournament Ranking: the Elo rating of each algorithm with an error bar. HillClimber is rated about 1530 and RandomSearch about 1470, and the error bars do not overlap. The tournament draws its games at random, so the numbers change a little from call to call.](../assets/examples/tournament_rankings.png){ width="600" loading=lazy }
+![Point chart titled Tournament Ranking: the Elo rating of each algorithm, from the final values of the runs on both functions, with an error bar. HillClimber is rated about 1715 and RandomSearch about 1285, far apart. The tournament draws its games at random, so the numbers change from call to call.](../assets/examples/tournament_rankings.png){ width="600" loading=lazy }
 
 ## Search behaviour
 
