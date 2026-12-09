@@ -1,55 +1,72 @@
 # Metric definitions
 
-This folder holds the written definition of every metric iohinspector
-computes for the IOHanalyzer website (work package I02, decision D6 of the
-rebuild plan). iohinspector implements these definitions. Where IOHanalyzer
-differs, iohinspector follows the definition and the test names the
-difference. Nothing here assumes IOHanalyzer is correct.
+Every metric iohinspector computes has a written definition on these pages,
+with its literature source. iohinspector implements these definitions. Where
+IOHanalyzer differs, iohinspector follows the definition and the test names
+the difference. Nothing here assumes IOHanalyzer is correct.
 
-Status: **proposed**. Every decision below needs sign-off at checkpoint H1.
-The open questions were answered by the D6 review (Diederick Vermetten,
-dvermetten, 2026-11-06, on IOHinspector#16); the decisions below contain those
-answers, and the defaults chosen where an answer left a detail open are listed
-under "Points to confirm at H1".
+Status: **decided**. The definitions were reviewed by Diederick Vermetten
+(2026-11-06 on [IOHinspector#16][pr16], 2026-12-01 on [#59][pr59]); the
+questions that came up later were decided by the maintainers (2026-12-09).
+The [decision record](#decision-record) lists who decided what.
+
+[pr16]: https://github.com/IOHprofiler/IOHinspector/pull/16
+[pr59]: https://github.com/IOHprofiler/IOHinspector/pull/59
+
+## How a page is laid out
 
 Each page gives the definition with its literature source, how IOHanalyzer
-implements it (file:line in `source/IOHanalyzer` at 20e14e4), how cocopp
-implements it where that applies (cocopp 2.9.1), how iohinspector 0.0.8
-implements it, the differences, the proposed decisions, open questions and
-the test tolerance. Citations are in [references](references.md); each was
-checked against Crossref, arXiv, OpenAlex or the publisher.
+implements it (file:line in IOHanalyzer's source at commit 20e14e4), how
+cocopp implements it where that applies (cocopp 2.9.1), how iohinspector 0.0.8
+implemented it, the differences, the decisions, the questions answered in
+review and the test tolerance. Most pages end with how the current
+iohinspector implements the definition and how it is tested. Citations are in
+[references](references.md); each was checked against Crossref, arXiv,
+OpenAlex or the publisher.
 
-## Pages and parity-matrix rows
+## Decision and question IDs
 
-| Parity-matrix row | Page | WP |
-|---|---|---|
-| Runtime and value samples | [alignment](alignment.md) | I10 |
-| ERT, PAR-k, runtime summary with quantiles | [runtime](runtime.md) | I11 |
-| Fixed-budget summary, overviews | [fixed-budget](fixed-budget.md) | I11 |
-| Target and budget grid generation | [targets](targets.md) | I10 |
-| ECDF and AUC as in IOHanalyzer | [ecdf](ecdf.md) | I12 |
-| Multi-function aggregation and ranks | [ecdf](ecdf.md) | I12 |
-| Histograms, violin data | [distributions](distributions.md) | I13 |
-| Parameters, correlations, positions | [parameters](parameters.md) | I14 |
-| Constraint penalties | [parameters](parameters.md) | I14 |
-| KS tests with Holm correction | [comparisons](comparisons.md) | I15 |
-| Win-fraction heatmap | [comparisons](comparisons.md) | I15 |
-| Glicko-2 ranking | [glicko2](glicko2.md) | I15 |
-| Shapley portfolio values | [portfolio](portfolio.md) | I16 |
-| Cumulative difference plot | [cdp](cdp.md) | I16 |
-| EAF and EAF differences | [eaf](eaf.md) | I17 |
-| DSC | [dsc](dsc.md) (DQ-1 to DQ-21 settled from dsc-core or decided) | I18 |
-| Workbench measures: ERT over several pairs, ECDF bootstrap band, relative targets (new) | [runtime](runtime.md), [ecdf](ecdf.md), [targets](targets.md) | I37 |
-| AOCC (from the "New" row) | [ecdf](ecdf.md) | I12 |
-| Workbench statistics: per-run AOCC, blocks, rankings, sensitivity (new) | [statistics](statistics.md) | I34, I36 |
+Each decision has an ID made of a prefix for its topic and a number, such as
+AL-1 (alignment), RT-3 (runtime), EC-7 (ECDF) or DS-13 (DSC);
+[decisions at a glance](#decisions-at-a-glance) lists them all by page.
+Questions that were put to review carry the same prefix, such as Q-EC-5, and
+DQ-1 to DQ-21 are the points the DSC sources left open. iohinspector's
+docstrings cite the page and the decision, for example "Definitions: ECDF,
+EC-5", and a golden test names the decision wherever the decided value
+differs from IOHanalyzer's.
 
-The parity matrix is the metric part of the "Gap between IOHanalyzer and
-iohinspector" table in the rebuild plan (section 8) together with the metric
-table of `plan/iohinspector.md` ("Definitions audit (D6)"). Its reader rows
-belong to I04–I08. Multi-objective indicators, robust ranking and attractor
-networks are after launch and not covered.
+## Pages
 
-## Answers to the plan's questions
+| Topic | Page |
+|---|---|
+| Runtime and value samples | [alignment](alignment.md) |
+| ERT, PAR-k, runtime summary with quantiles | [runtime](runtime.md) |
+| Fixed-budget summary, overviews | [fixed-budget](fixed-budget.md) |
+| Target and budget grid generation | [targets](targets.md) |
+| ECDF and AUC as in IOHanalyzer | [ecdf](ecdf.md) |
+| AOCC | [ecdf](ecdf.md) |
+| Multi-function aggregation and ranks | [ecdf](ecdf.md) |
+| Histograms, violin data | [distributions](distributions.md) |
+| Parameters, correlations, positions | [parameters](parameters.md) |
+| Constraint penalties | [parameters](parameters.md) |
+| KS tests with Holm correction | [comparisons](comparisons.md) |
+| Win-fraction heatmap | [comparisons](comparisons.md) |
+| Glicko-2 ranking | [glicko2](glicko2.md) |
+| Shapley portfolio values | [portfolio](portfolio.md) |
+| Cumulative difference plot | [cdp](cdp.md) |
+| EAF and EAF differences | [eaf](eaf.md) |
+| DSC | [dsc](dsc.md) (DQ-1 to DQ-21 settled from dsc-core or decided) |
+| Workbench measures: ERT over several pairs, ECDF bootstrap band, relative targets (new) | [runtime](runtime.md), [ecdf](ecdf.md), [targets](targets.md) |
+| Workbench statistics: per-run AOCC, blocks, rankings, sensitivity (new) | [statistics](statistics.md) |
+
+The topics are the metrics of IOHanalyzer that iohinspector reproduces, and
+the new measures and statistics of the Workbench of the IOHanalyzer website.
+Readers and the dataset format are described in the user guide
+([readers](../guide/readers.md), [dataset format](../guide/format.md)).
+Multi-objective indicators, robust ranking and attractor networks are not
+covered.
+
+## Key answers
 
 | Question | Answer | Decision |
 |---|---|---|
@@ -59,12 +76,12 @@ networks are after launch and not covered.
 | Which quantile type for runtimes and for function values? | Type 3 for runtimes (over all runs, unfinished as ∞, by default), type 7 for function values. | RT-5, FB-2 |
 | Does an aggregated ECDF weight each (function, dimension) pair or each target equally? | Each pair equally, then each target and run within it; the same as per (pair, target) when every pair has the same number of targets. Only pairs every compared algorithm has, with a warning. | EC-2 |
 | How are targets generated? | Log-spaced by default, 10 per (function, dimension) from its observed range; linear and the COCO 51-target grid 10^(2 − k/5), k = 0..50, are available. | TG-1, TG-2, TG-3 |
-| Fixed-budget value of a run that stopped before the budget? | Its final best value, carried forward (default), or simulated restarts as an option; the table reports how many runs were still active. Every ECDF, target and fixed-budget, restarts by default, with the expected value over the restarts computed exactly. | AL-4, FB-1, FB-6, EC-7 |
-| Do 0.67 and 0.90 differ by definition or by bug? | Both. Definitions: 10 discrete targets with a strict comparison against a continuum of normalised targets; the strict comparison caps IOHanalyzer's default ECDF at 0.90 when every run ends at the best observed value. Bugs in iohinspector: data-derived, shared normalisation bounds, dropped final rows and a truncated budget grid. Worked example in [ecdf](ecdf.md). | EC-1, EC-5, EC-6 |
+| Fixed-budget value of a run that stopped before the budget? | Its final best value, carried forward (default), or simulated restarts as an option; the table reports how many runs were still active. Every ECDF, target and fixed-budget, restarts by default: the restarts are sampled as cocopp does (`restarts.SAMPLES`, 1000 draws per run set and number of failed runs, with a fixed seed), and `stopped="restart_exact"` computes their expected value exactly. | AL-4, FB-1, FB-6, EC-7 |
+| An early comparison found ECDF values of 0.67 and 0.90 on the same data with iohinspector 0.0.8 and IOHanalyzer. Do they differ by definition or by bug? | Both. Definitions: 10 discrete targets with a strict comparison against a continuum of normalised targets; the strict comparison caps IOHanalyzer's default ECDF at 0.90 when every run ends at the best observed value. Bugs in iohinspector: data-derived, shared normalisation bounds, dropped final rows and a truncated budget grid. Worked example in [ecdf](ecdf.md). | EC-1, EC-5, EC-6 |
 
-## Decisions for sign-off
+## Decisions at a glance
 
-"Differs" means the agreed value differs from IOHanalyzer on some inputs;
+"Differs" means the decided value differs from IOHanalyzer on some inputs;
 golden tests name the decision there.
 
 ### Alignment ([alignment](alignment.md))
@@ -128,7 +145,7 @@ golden tests name the decision there.
 | EC-4 | AUC as exact normalised integral | yes |
 | EC-5 | AOCC on best-so-far with fixed bounds per pair (BBOB: 1e2, 1e-8); equals the continuum-ECDF AUC | – (new) |
 | EC-6 | Current `get_data_ecdf` kept under a clear name, with EC-5 bounds | – |
-| EC-7 | Every ECDF (target, continuum, AUC, AOCC, portfolio, fixed-budget): COCO's simulated restarts by default, their expected value computed from the runs' runtimes (no seed), `n_restarted` reported; a run that reached a target is not restarted; carry forward as an option; the EAF carries forward by default (EA-6) | yes (IOHanalyzer carries forward; cocopp samples its restarts) |
+| EC-7 | Every ECDF (target, continuum, AUC, AOCC, portfolio, fixed-budget): COCO's simulated restarts by default, sampled (1000 draws per run set and F, fixed seed), their exact expected value on request (`restart_exact`), `n_restarted` reported; a run that reached a target is not restarted; carry forward as an option; the EAF carries forward by default (EA-6) | yes (IOHanalyzer carries forward; cocopp samples its restarts) |
 | EC-8 | Rank tables per pair, average ties, missing last | no |
 | EC-9 | Fixed-budget ECDF, inclusive (V(b) ≤ v), budgets per pair, exact; stopped runs restarted (EC-7) | yes |
 | EC-10 | Fixed-budget AUC as exact normalised integral over [v_lo, v_hi] | yes |
@@ -202,12 +219,12 @@ golden tests name the decision there.
 | DS-13 | k = 2: one-sided Wilcoxon (`wilcoxon-signed-rank-less`), scipy defaults, t = 0 | not recorded |
 | DS-14 | n < 2: no omnibus methods, "not enough problems" | not recorded |
 
-### Workbench statistics ([statistics](statistics.md), I34, I36)
+### Workbench statistics ([statistics](statistics.md))
 
-New, so nothing differs from IOHanalyzer. The D6 review of IOHinspector#59
-(dvermetten, 2026-12-01) answered Q-ST-1 to Q-ST-3 (ST-9 to ST-11). I36 added
-ST-12 to ST-15; the maintainers decided Q-ST-4 to Q-ST-7 on 2026-12-09, with the
-recommended defaults.
+New, so nothing differs from IOHanalyzer. Diederick Vermetten's review of
+IOHinspector#59 (2026-12-01) answered Q-ST-1 to Q-ST-3 (ST-9 to ST-11). The
+rankings over blocks, ST-12 to ST-15, came later; the maintainers decided
+Q-ST-4 to Q-ST-7 on 2026-12-09, with the recommended defaults.
 
 | ID | Decision |
 |---|---|
@@ -229,8 +246,7 @@ recommended defaults.
 
 ## IOHanalyzer defects found in this audit
 
-Beyond those already listed in the rebuild plan. Each is described, with
-file:line, on the page named.
+Each is described, with file:line, on the page named.
 
 - JSON data: every failed run is charged the largest *logged* evaluation of
   the set instead of its budget ([runtime](runtime.md)).
@@ -258,29 +274,17 @@ file:line, on the page named.
   DSCTool documentation rules out. An algorithm missing a problem shifts the
   service's position-based pairing of problems ([dsc](dsc.md)).
 
-## Questions decided by the maintainers (2026-12-09)
+## Decision record
 
-The maintainers chose the recommendation of each, in place of a second round of the
-D6 review. There are no open questions.
+How the questions left open by the first version of these pages were
+settled: by review, by defaults that the maintainers confirmed, and by the
+maintainers' decisions.
 
-| ID | Question: decision | Page |
-|---|---|---|
-| Q-ST-4 to Q-ST-7 | Rankings over blocks: one random run of each group per game, one game per round, block and pair of groups, classical Friedman ranks, a set that stops early ranked on its values with the stopped share; the points to confirm as written | [statistics](statistics.md) |
-| Q-RT-3 | ERT at a target over several pairs: the geometric mean of the per-pair ERTs, +∞ with an unsolved pair and `n_solved` | [runtime](runtime.md) |
-| Q-EC-5 | The ECDF's bootstrap band: runs resampled within run sets, restarts from the resample, pointwise percentile interval, level 0.9 | [ecdf](ecdf.md) |
-| Q-TG-3 | Relative targets without a known optimum: the observed range of every run of the selection; a table of best-known values later | [targets](targets.md) |
-| Q-EC-1 | Which data gave 0.67 and 0.90: unknown, not pursued | [ecdf](ecdf.md) |
+### Answered in review
 
-DSC has no open questions. Q-DS-1 (answered): the DSCTool paper (2020) and
-the v1.5 documentation were supplied; the 2017 and 2019 papers were not, and
-dsc-core settles what they would. Q-DS-3 (answered): dsc-core may be read,
-not copied; it was read for [dsc](dsc.md). Q-DS-4 (decided): the example
-files carry no licence, so they are not committed; their numbers are cited.
-Q-DS-5 (decided): no, one ε per call, as the service and IOHanalyzer do.
-
-## Answered by the D6 review
-
-Decided by the D6 review (dvermetten, 2026-11-06, IOHinspector#16).
+Diederick Vermetten's review of [IOHinspector#16][pr16] (2026-11-06) answered
+the questions of the first version; his review of [IOHinspector#59][pr59]
+(2026-12-01) answered Q-ST-1 to Q-ST-3.
 
 | ID | Answer | Decision | Page |
 |---|---|---|---|
@@ -306,10 +310,10 @@ Decided by the D6 review (dvermetten, 2026-11-06, IOHinspector#16).
 | Q-ST-2 | η² on an incomplete grid by default; functional ANOVA with a random forest as an option (2026-12-01, #59) | ST-10 | [statistics](statistics.md) |
 | Q-ST-3 | Refuse infinite values by default; fall back to PAR-k on a log10 scale as an option (2026-12-01, #59) | ST-11 | [statistics](statistics.md) |
 
-## Points to confirm at H1
+### Defaults chosen where an answer left a detail open
 
-Defaults chosen where an answer left a detail open. Each follows the
-literature or the sources named on its page.
+Each follows the literature or the sources named on its page. The maintainers
+confirmed them when they approved the definitions (2026-11-10).
 
 - Glicko-2 τ = 0.5 (Glickman's worked example, inside his range 0.3–1.2);
   Elo option K = 20, 1500, scale 400 (skelo's defaults). [glicko2](glicko2.md)
@@ -335,6 +339,29 @@ literature or the sources named on its page.
 - Log-spaced targets: no automatic clipping of the span; 1e-12 only when no
   positive value was observed. [targets](targets.md)
 
+### DSC questions
+
+DSC has no open questions. Q-DS-1 (answered): the DSCTool paper (2020) and
+the v1.5 documentation were supplied; the 2017 and 2019 papers were not, and
+dsc-core settles what they would. Q-DS-3 (answered): dsc-core may be read,
+not copied; it was read for [dsc](dsc.md). Q-DS-4 (decided): the example
+files carry no licence, so they are not committed; their numbers are cited.
+Q-DS-5 (decided): no, one ε per call, as the service and IOHanalyzer do.
+Q-DS-2 was answered in review (above).
+
+### Decided by the maintainers (2026-12-09)
+
+The maintainers chose the recommendation of each, in place of a second round
+of review. No question is open.
+
+| ID | Question: decision | Page |
+|---|---|---|
+| Q-ST-4 to Q-ST-7 | Rankings over blocks: one random run of each group per game, one game per round, block and pair of groups, classical Friedman ranks, a set that stops early ranked on its values with the stopped share; the page's points to confirm as written | [statistics](statistics.md) |
+| Q-RT-3 | ERT at a target over several pairs: the geometric mean of the per-pair ERTs, +∞ with an unsolved pair and `n_solved` | [runtime](runtime.md) |
+| Q-EC-5 | The ECDF's bootstrap band: runs resampled within run sets, restarts from the resample, pointwise percentile interval, level 0.9 | [ecdf](ecdf.md) |
+| Q-TG-3 | Relative targets without a known optimum: the observed range of every run of the selection; a table of best-known values later | [targets](targets.md) |
+| Q-EC-1 | Which data gave 0.67 and 0.90: unknown, not pursued | [ecdf](ecdf.md) |
+
 ## Tolerances
 
 Counts, hitting times, ranks and test decisions match exactly. Means, rates,
@@ -347,9 +374,10 @@ Monte Carlo pDSC only against itself under a seed ([dsc](dsc.md)).
 
 ## How the worked examples were computed
 
-IOHanalyzer's own R functions were sourced from the read-only reference copy
-(R 4.3.3, data.table, magrittr, rjson, `src/align.cc` compiled with
+IOHanalyzer's own R functions were sourced from its source tree at commit
+20e14e4 (R 4.3.3, data.table, magrittr, rjson, `src/align.cc` compiled with
 `Rcpp::sourceCpp`, a three-line stand-in for `dplyr::mutate`), without
-installing the package. iohinspector 0.0.8 ran from the worktree on polars
-1.44.2. PlayerRatings 1.1-0 and RVCompare 0.1.8 came from CRAN source
-tarballs. I03's container replaces this setup with pinned versions.
+installing the package. iohinspector 0.0.8 ran from source on polars 1.44.2.
+PlayerRatings 1.1-0 and RVCompare 0.1.8 came from CRAN source tarballs. The
+container of the golden tests (`tests/golden/`) replaces this setup with
+pinned versions.
