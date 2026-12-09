@@ -266,10 +266,10 @@ class Series:
 class Legend:
     """The legend. ``mode``: ``direct``, BBOB-style labels at the right of the
     lines, placed by final value; ``box``, a legend in the axes at ``loc``;
-    ``outside``, one legend at the right of the figure; or ``none``. ``order``: by final value, yours first, by name or
-    in drawing order (front first). ``others``: one "n others" entry for the
-    series highlighted ``other``. ``shared``: one box legend for all panels,
-    below them."""
+    ``outside``, one legend at the right of the figure; or ``none``. ``order``:
+    by final value, yours first, by name or in drawing order (front first).
+    ``others``: one "n others" entry for the series highlighted ``other``.
+    ``shared``: one box legend for all panels, below them."""
 
     mode: str = "direct"
     loc: str = "best"

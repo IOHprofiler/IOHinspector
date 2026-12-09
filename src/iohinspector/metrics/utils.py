@@ -207,7 +207,8 @@ def add_normalized_objectives(
         obj_vars (Iterable[str]): Which columns contain the objective values to normalize.
         max_obj (Optional[pl.DataFrame], optional): If provided, these values will be used as the maxima instead of the values found in `data`. Defaults to None.
         min_obj (Optional[pl.DataFrame], optional): If provided, these values will be used as the minima instead of the values found in `data`. Defaults to None.
-        only_nondominated (bool, optional): Whether to only consider non-dominated points for the normalization bounds. Defaults to False.
+        only_nondominated (bool, optional): Whether to only consider non-dominated
+            points for the normalization bounds. Defaults to False.
 
     Returns:
         pl.DataFrame: The original `data` DataFrame with a new column 'objI' added for each objective, for I=1...len(obj_vars).
