@@ -1,5 +1,7 @@
-"""Parameters, positions and constraint penalties (docs/definitions/parameters.md)."""
+"""Parameters, positions and constraint penalties (docs/definitions/parameters.md),
+and the sensitivity to configuration parameters (statistics.md)."""
 
+import math
 from functools import cache
 
 import numpy as np
@@ -14,7 +16,9 @@ from iohinspector.metrics import (
     get_logged_rows,
     get_parameter_sample,
     get_parameter_summary,
+    get_sensitivity,
 )
+from iohinspector.metrics import parameters as parameters_module
 from iohinspector.metrics.utils import QUANTILES
 from tests.golden.load import fixture_path, golden, logged
 
@@ -320,3 +324,169 @@ def test_penalties_match_iohanalyzer(name, options):
     joined = gold.join(aligned, on=["ID", "run", "evaluations"])
     assert joined.height == gold.height == df.height
     assert (joined["gold"] == joined["raw_y"]).all()
+
+
+# get_sensitivity (docs/definitions/statistics.md, ST-8): a 3 x 2 grid
+Y = np.array([[0.1, 0.4], [0.5, 0.6], [0.3, 0.9]])  # rows: lam, columns: cr
+GRID = pl.DataFrame(
+    {
+        "lam": [6, 6, 24, 24, 48, 48],
+        "cr": ["low", "high"] * 3,
+        "aocc": Y.ravel(),
+    }
+)
+
+
+def test_sensitivity_is_the_two_way_anova():
+    out = get_sensitivity(GRID, "aocc", ["lam", "cr"])
+    assert out.columns == ["parameter", "share"]
+    assert out["parameter"].to_list() == ["lam", "cr"]
+    mean, rows, columns = Y.mean(), Y.mean(axis=1), Y.mean(axis=0)
+    ss_lam = 2 * ((rows - mean) ** 2).sum()
+    ss_cr = 3 * ((columns - mean) ** 2).sum()
+    ss_ab = ((Y - rows[:, None] - columns[None, :] + mean) ** 2).sum()
+    total = ((Y - mean) ** 2).sum()
+    assert total == pytest.approx(ss_lam + ss_cr + ss_ab, rel=1e-12)
+    np.testing.assert_allclose(
+        out["share"], [ss_lam / total, ss_cr / total], rtol=1e-12
+    )
+    # repeated combinations keep the grid balanced; the shares are unchanged
+    twice = get_sensitivity(pl.concat([GRID, GRID]), "aocc", ["lam", "cr"])
+    np.testing.assert_allclose(twice["share"], out["share"], rtol=1e-12)
+
+
+def _eta2(df, value, parameters):
+    """The correlation ratio of each parameter, by hand."""
+    y = df[value].to_numpy()
+    total = ((y - y.mean()) ** 2).sum()
+    out = []
+    for p in parameters:
+        groups = df.group_by(p).agg(pl.col(value).mean().alias("m"), pl.len())
+        out.append(
+            (groups["len"].to_numpy() * (groups["m"].to_numpy() - y.mean()) ** 2).sum()
+            / total
+        )
+    return out
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [GRID.head(5), pl.concat([GRID, GRID.head(1)])],
+    ids=["missing", "unbalanced"],
+)
+def test_sensitivity_on_an_incomplete_grid_warns(rows):
+    # ST-10 (Q-ST-2): the correlation ratios, with a warning that they are confounded
+    with pytest.warns(UserWarning, match="confounded"):
+        out = get_sensitivity(rows, "aocc", ["lam", "cr"])
+    np.testing.assert_allclose(out["share"], _eta2(rows, "aocc", ["lam", "cr"]), 1e-12)
+
+
+def test_sensitivity_options_agree_on_a_balanced_full_grid(recwarn):
+    for grid in (GRID, pl.concat([GRID, GRID.with_columns(pl.col("aocc") / 2)])):
+        eta2 = get_sensitivity(grid, "aocc", ["lam", "cr"])
+        forest = get_sensitivity(grid, "aocc", ["lam", "cr"], incomplete="forest")
+        assert forest.equals(eta2)
+    assert not recwarn.list
+    # in any order of the rows, the same bits (one order of the sums)
+    shuffled = GRID.sample(fraction=1.0, shuffle=True, seed=1)
+    assert get_sensitivity(shuffled, "aocc", ["lam", "cr"]).equals(
+        get_sensitivity(GRID, "aocc", ["lam", "cr"])
+    )
+
+
+def test_sensitivity_full_grid_decomposition(monkeypatch):
+    # (48, "high") is missing and (6, "low") has a second configuration; the
+    # forest's prediction is stubbed: the decomposition is checked by hand
+    rows = pl.concat([GRID.head(5), GRID.head(1).with_columns(aocc=pl.lit(0.3))])
+    seen = {}
+
+    def stub(x, y, at, seed):
+        seen.update(x=x, at=at, seed=seed)
+        return np.array([0.7])
+
+    monkeypatch.setattr(parameters_module, "_forest", stub)
+    out = get_sensitivity(rows, "aocc", ["lam", "cr"], incomplete="forest", seed=5)
+    # features: lam as a number, cr one-hot (high, low); the missing cell
+    np.testing.assert_array_equal(seen["at"], [[48.0, 1.0, 0.0]])
+    assert seen["x"].shape == (6, 3) and seen["seed"] == 5
+    cells = Y.copy()
+    cells[0, 0] = (0.1 + 0.3) / 2  # the mean of the cell's configurations
+    cells[2, 1] = 0.7  # predicted
+    mean = cells.mean()
+    within = ((0.1 - cells[0, 0]) ** 2 + (0.3 - cells[0, 0]) ** 2) / 2
+    total = (((cells - mean) ** 2).sum() + within) / 6
+    lam = ((cells.mean(axis=1) - mean) ** 2).mean()
+    cr = ((cells.mean(axis=0) - mean) ** 2).mean()
+    np.testing.assert_allclose(out["share"], [lam / total, cr / total], rtol=1e-12)
+
+
+def test_sensitivity_forest():
+    # y depends on lam only: the forest fills the missing cell from lam, while
+    # the confounded correlation ratios add up to more than 1
+    additive = GRID.with_columns(aocc=pl.col("lam").cast(pl.Float64) / 48).head(5)
+    out = get_sensitivity(additive, "aocc", ["lam", "cr"], incomplete="forest")
+    np.testing.assert_allclose(out["share"], [1, 0], atol=0.05)
+    assert out["share"].sum() <= 1
+    with pytest.warns(UserWarning, match="confounded"):
+        eta2 = get_sensitivity(additive, "aocc", ["lam", "cr"])
+    assert eta2["share"][0] == pytest.approx(1) and eta2["share"].sum() > 1.01
+    rows = GRID[[0, 2, 3, 5]]  # (6, "high") and (48, "low") are missing
+    first = get_sensitivity(rows, "aocc", ["lam", "cr"], incomplete="forest")
+    shuffled = rows.sample(fraction=1.0, shuffle=True, seed=2)
+    again = get_sensitivity(shuffled, "aocc", ["lam", "cr"], incomplete="forest")
+    assert again.equals(first)
+    assert 0 <= first["share"].min() and first["share"].sum() <= 1 + 1e-12
+    other = get_sensitivity(rows, "aocc", ["lam", "cr"], incomplete="forest", seed=1)
+    assert not other.equals(first)
+
+
+def test_sensitivity_checks(monkeypatch):
+    constant = get_sensitivity(GRID.with_columns(aocc=pl.lit(0.1)), "aocc", ["lam"])
+    assert constant["share"].to_list() == [None]
+    with pytest.raises(ValueError, match="incomplete"):
+        get_sensitivity(GRID, "aocc", ["lam", "cr"], incomplete="drop")
+    with pytest.raises(ValueError, match="configurations and parameters"):
+        get_sensitivity(GRID.clear(), "aocc", ["lam", "cr"])
+    with pytest.raises(ValueError, match="configurations and parameters"):
+        get_sensitivity(GRID, "aocc", [])
+    nulls = GRID.head(5).with_columns(cr=pl.Series(["low", None, "low", "high", "low"]))
+    with pytest.raises(ValueError, match="nulls"):
+        get_sensitivity(nulls, "aocc", ["lam", "cr"], incomplete="forest")
+    monkeypatch.setattr(parameters_module, "MAX_CELLS", 5)
+    with pytest.raises(ValueError, match="MAX_CELLS"):
+        get_sensitivity(GRID.head(5), "aocc", ["lam", "cr"], incomplete="forest")
+    # parameters may have any name
+    named = GRID.rename({"lam": "n", "cr": "d"})
+    np.testing.assert_allclose(
+        get_sensitivity(named, "aocc", ["n", "d"])["share"],
+        get_sensitivity(GRID, "aocc", ["lam", "cr"])["share"],
+        rtol=1e-12,
+    )
+
+
+def test_sensitivity_fallback_for_infinite_values(recwarn):
+    # ST-11 (Q-ST-3): an ERT without success is inf; PAR-k on a log10 scale
+    par = pl.Series([20.0, 300, 4000, 5e4, 600, 7e5])
+    ert = GRID.with_columns(
+        ert=pl.Series([20.0, 300, 4000, 5e4, 600, math.inf]), par=par
+    )
+    with pytest.raises(ValueError, match="finite"):
+        get_sensitivity(ert, "ert", ["lam", "cr"])
+    with pytest.warns(UserWarning, match="log10"):
+        out = get_sensitivity(ert, "ert", ["lam", "cr"], fallback="par")
+    logged = ert.with_columns(log_par=pl.col("par").log10())
+    assert out.equals(get_sensitivity(logged, "log_par", ["lam", "cr"]))
+    # the fallback is used only when needed, and must be finite and positive
+    recwarn.clear()
+    finite = ert.with_columns(ert=par)
+    assert get_sensitivity(finite, "ert", ["lam", "cr"], fallback="par").equals(
+        get_sensitivity(finite, "ert", ["lam", "cr"])
+    )
+    assert not recwarn.list
+    for bad in (math.inf, 0.0, None):
+        broken = ert.with_columns(par=pl.Series([bad, 1.0, 1, 1, 1, 1]))
+        with pytest.raises(ValueError, match="finite and positive"):
+            get_sensitivity(broken, "ert", ["lam", "cr"], fallback="par")
+    missing = ert.with_columns(ert=pl.Series([None, 1.0, 1, 1, 1, 1]))
+    with pytest.warns(UserWarning, match="log10"):
+        get_sensitivity(missing, "ert", ["lam", "cr"], fallback="par")
