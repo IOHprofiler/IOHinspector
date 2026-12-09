@@ -114,6 +114,23 @@ Corrections to the starting list in `plan/iohinspector.md` are marked
   bandwidth selection method for kernel density estimation. *Journal of the
   Royal Statistical Society, Series B* 53(3):683–690, 1991.
   doi:10.1111/j.2517-6161.1991.tb01857.x. Checked: Crossref.
+- **[Efron1979]** B. Efron. Bootstrap methods: another look at the
+  jackknife. *The Annals of Statistics* 7(1):1–26, 1979.
+  doi:10.1214/aos/1176344552. Checked: Crossref. The bootstrap and its
+  plug-in principle.
+- **[Efron1994]** B. Efron, R. J. Tibshirani. *An Introduction to the
+  Bootstrap*. Chapman and Hall/CRC, 1994 (first published 1993).
+  doi:10.1201/9780429246593. Checked: Crossref (the 1994 CRC edition, the one
+  [Hansen2016pa] cites). Cited for the percentile interval and for
+  resampling several samples separately.
+- **[Davison1997]** A. C. Davison, D. V. Hinkley. *Bootstrap Methods and
+  their Application*. Cambridge University Press, 1997.
+  doi:10.1017/CBO9780511802843. Checked: Crossref. Cited for the BCa and
+  studentised intervals offered as alternatives.
+- **[Fleming1986]** P. J. Fleming, J. J. Wallace. How not to lie with
+  statistics: the correct way to summarize benchmark results.
+  *Communications of the ACM* 29(3):218–221, 1986. doi:10.1145/5666.5673.
+  Checked: Crossref. The geometric mean for normalised benchmark results.
 - **[R]** R Core Team. R 4.3.3 (2024-02-29), base functions `quantile`,
   `hist.default`, `nclass.FD`, `pretty`, `round`. Read from the installed R
   in this environment (`Rscript -e 'body(nclass.FD)'`).

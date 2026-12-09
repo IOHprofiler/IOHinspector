@@ -5,8 +5,10 @@ answered by the D6 review (dvermetten, 2026-11-06).
 Parity-matrix rows: "ERT, PAR-k, runtime summary with quantiles"; the runtime
 half of "Runtime and value samples".
 Implemented in: I10 (hitting times), I11 (summaries:
-`iohinspector.metrics.aggregate_running_time`).
-Sources: [IOHanalyzer], [cocopp], [iohinspector]; see [references](references.md).
+`iohinspector.metrics.aggregate_running_time`); the ERT over several pairs
+(RT-7) in I37 (`get_ert_over_pairs`), proposed for the D6 review.
+Sources: [IOHanalyzer], [cocopp], [iohinspector], [Hansen2016pa],
+[Fleming1986]; see [references](references.md).
 
 ## Notation
 
@@ -92,6 +94,44 @@ type 3, so I11 must use numpy or an explicit formula. The `q50` column (type 3)
 and the `median` column (type 7) can differ by half the gap between the two
 middle values; both are kept.
 
+### ERT over several pairs
+
+The Workbench's Measures window gives one ERT(t) per group over the pairs of
+its scope, and can rank the groups by it (W30; Workbench design, ioh-web
+`design/w19/bench/README.md`, sections 7 and 12, "Highlighting"). The
+ERT above is defined per run set, on one (function, dimension) pair. Over
+several pairs, for a group A, the pairs P that are compared (EC-2 of
+[ecdf](ecdf.md): the pairs every compared group has, or each group's own with
+`pairs = "all"`, with the same warning) and one target t_p per pair (a target
+table, a value such as a BBOB precision applied to every pair, or a relative
+level, TG-9 of [targets](targets.md)):
+
+    ERT_A = ( Π_{p ∈ P} ERT_{A,p}(t_p) )^(1/|P|) = exp( (1/|P|) Σ_{p ∈ P} ln ERT_{A,p}(t_p) ),
+
+the **geometric mean of the per-pair ERTs** (RT-1, RT-2), each pair with
+equal weight. A pair on which A never reaches t_p has ERT_{A,p} = +∞ (RT-2), so
+ERT_A = +∞ when A fails on any pair; the result says on how many pairs A
+succeeded. With `divide_by_dimension` each ERT_{A,p} is divided by the pair's
+dimension first, which divides ERT_A by the geometric mean of the dimensions
+and leaves the comparison of groups unchanged.
+
+Why the geometric mean: ERTs on different functions differ by orders of
+magnitude, so their arithmetic mean is close to the ERT of the hardest pair.
+For that reason COCO does not average runtimes over functions or targets, and
+its performance-assessment paper adds that this could be done once the
+logarithm is taken first, as a geometric average [Hansen2016pa, section 4.2].
+cocopp summarises its ERT loss ratios over functions by their geometric mean
+(`cocopp/pplogloss.py` 38–43, computed at 388 from the log10 ratios of 790).
+The ratio of two groups' geometric means is the geometric mean of their
+per-pair ratios, so no pair's runtime scale decides the comparison; this is the
+property for which [Fleming1986] recommend the geometric mean for summarising
+normalised benchmark results.
+
+Next to ERT_A the result gives `n_pairs` (|P|), `n_solved` (the pairs with
+at least one success), `n_runs` and `n_success` (summed over the pairs) and
+`success_ratio`, the mean over the pairs of p_s (equal weight per pair, as
+EC-2).
+
 ## How IOHanalyzer implements it
 
 - Hitting times come from the RT matrix. Its rows are every distinct observed
@@ -124,6 +164,11 @@ middle values; both are kept.
   `evals` (`R/readFiles.R` 114–115), but `read_IOH_v1plus` then overrides
   `maxRT` with `max(runtimes)`, the largest **logged** evaluation over all
   runs (`R/readFiles.R:1638`).
+- Over several functions there is no single ERT. `generate_data.Aggr`
+  (`R/DataSetList.R` 1668–1719) computes the ERT of each function at its own
+  target (`get_target_dt`) and ranks the algorithms per function; the
+  "aggregated" ERT page draws these per function, or their ranks
+  (`inst/shiny-server/server/ERT_aggr_plot.R` 2–27), jittering infinite ERTs.
 
 ## How cocopp implements it
 
@@ -147,6 +192,12 @@ middle values; both are kept.
   position −0.5 + pN, linear interpolation). These are percentiles of a
   bootstrapped runtime distribution, not a confidence interval for ERT, and
   are not part of the IOHanalyzer parity list.
+- Over functions: aRT is only computed per (function, dimension, target).
+  The ERT loss ratio (`cocopp/pplogloss.py`), the ratio of an algorithm's ERT
+  to a reference algorithm's at targets the algorithm reached within each
+  budget, is summarised over the functions of a dimension by its geometric
+  mean: 10 to the mean of the finite log10 ratios (388, 790), so a function
+  with an infinite or zero ratio is left out of the line.
 
 ## How iohinspector 0.0.8 implements it
 
@@ -175,6 +226,7 @@ Hitting times come from `align_data` (`align.py` 8–67); see
 | mean, median, sd | successful runs | – | all runs (inf) | successful runs |
 | Quantiles | type 3, successful runs | type 5 (other use) | none | type 3, all runs with failures as ∞ (default); successful-only option |
 | `runs` column | number of successes | – | – | separate `n_runs` and `n_success` |
+| ERT over several pairs | none (per function, and ranks) | none (geometric mean of ERT loss ratios) | – | geometric mean of the per-pair ERTs, +∞ when a pair has no success (RT-7) |
 
 ## Decisions
 
@@ -196,6 +248,14 @@ Hitting times come from `align_data` (`align.py` 8–67); see
   median, over successful runs (RT-4). Decided by the D6 review (dvermetten, 2026-11-06).
 - **RT-6.** Runs are pooled over instances without balancing. With the usual
   design (equal runs per instance) this equals cocopp's balanced value.
+- **RT-7.** The ERT of a group over several pairs is the geometric mean of
+  its per-pair ERTs (RT-1) at one target per pair, over the pairs of EC-2
+  (common by default, with the warning), each pair with equal weight;
+  optionally of the ERTs divided by the dimension. It is +∞ when the group has
+  no success on some pair (RT-2), and the result gives `n_pairs`, `n_solved`,
+  `n_runs`, `n_success` and `success_ratio` (the mean of the pairs' p_s).
+  Proposed for the D6 review (Q-RT-3); `aggregate = "arithmetic"` and
+  `"pooled"` give the alternatives (a) and (b) below.
 
 ## Questions answered by the D6 review
 
@@ -206,10 +266,50 @@ Hitting times come from `align_data` (`align.py` 8–67); see
 Remaining points for H1: none. Q-DS-2 (one PAR-k convention for DSC and the
 summary) is applied on the DSC page.
 
+## Open questions for the D6 review
+
+- **Q-RT-3. ERT at a target over several pairs (RT-7).** W30 gives the
+  Measures window's ERT(t) on the focus pair only, because nothing was
+  defined. Options:
+  - (geometric, RT-7) the geometric mean of the per-pair ERTs, equal weight
+    per pair; scale-free in the sense above, +∞ if any pair is unsolved;
+  - (a) the arithmetic mean of the per-pair ERTs (`aggregate =
+    "arithmetic"`): in evaluations, but dominated by the pair with the largest
+    runtimes [Hansen2016pa, section 4.2];
+  - (b) one ERT over the pooled runs of all pairs (`aggregate = "pooled"`):
+    all evaluations charged (RT-1) divided by all successes. It is finite as
+    soon as any pair has a success, so it hides unsolved pairs, weighs each
+    pair by its runtimes and successes, and corresponds to no restart
+    strategy (a failed run on one pair would be "restarted" on another); on
+    one pair it is the pair's ERT.
+  - What happens on a pair without success: (i) ERT_A = +∞ with `n_solved`
+    (RT-7, consistent with RT-2); (ii) the geometric mean over the solved
+    pairs only, with `n_solved`, as cocopp's loss-ratio line leaves
+    non-finite ratios out (then two groups that solve different pairs are
+    compared on different pairs); (iii) a finite charge for unsolved pairs,
+    such as the PAR-k of RT-3 in place of their ERT (a mixed measure).
+  Recommendation: the geometric mean with (i); a website that ranks by ERT(t)
+  ranks groups with ERT_A = +∞ by `n_solved` (more first), as the rank table
+  puts +∞ last (EC-8). The pooled and arithmetic forms are available but not
+  recommended.
+
+## Implementation (I37)
+
+`metrics.get_ert_over_pairs(data, targets, by)` in `metrics/fixed_target.py`.
+`targets` is a target table (`function_id`, `dimension`, `target`; one target
+per pair for each value of its other columns, such as `relative` from
+`targets.get_relative_targets`), a value or a list of values applied to every
+pair, or None for `get_target_dt`'s target per pair (TG-4). The per-pair ERT
+is RT-1 with the cap `eval_max`; the pairs are those of EC-2 (`pairs`). Tests:
+the per-pair ERT equals `aggregate_running_time`'s, hand-computed geometric,
+arithmetic and pooled values, a pair without success, common and all pairs,
+the division by the dimension and maximisation.
+
 ## Test tolerance
 
 Counts (n, n_s) and quantiles (observed run lengths) must match exactly.
-ERT, PAR-k, mean, median and sd must agree to a relative error of 1e-12.
+ERT, PAR-k, mean, median and sd, and the ERT over several pairs, must agree to
+a relative error of 1e-12.
 Golden comparisons against IOHanalyzer use the IOHanalyzer budget rule
 (largest budget in the set) for ERT and PAR-k, and the test names RT-1 where
 the agreed value differs.
