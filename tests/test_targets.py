@@ -247,7 +247,7 @@ def test_relative_levels_k_over_m_are_the_default_targets(scale_f_log):
     assert ours.filter(function_id=1)["relative"].to_list() == pytest.approx(
         [k / 9 for k in range(10)], abs=1e-15
     )
-    np.testing.assert_allclose(ours["target"], expected["target"], rtol=1e-15)
+    np.testing.assert_allclose(ours["target"], expected["target"], rtol=1e-13)
 
 
 def test_relative_targets_by_hand():

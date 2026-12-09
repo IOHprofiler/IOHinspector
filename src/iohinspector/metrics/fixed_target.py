@@ -191,11 +191,12 @@ def _pair_runtimes(  # pylint: disable=R0913
         pl.concat(hits)
         .join(runs_of(data, sets, eval_var).drop("run_set"), on="run_id")
         .join(table, on=[*PAIR, "target"])
+        .with_columns(_success=success, _charge=charge)  # polars 1: not inside agg
         .group_by([*sets, *key])
         .agg(
             n_runs=pl.len().cast(pl.Int64),
-            n_success=success.sum().cast(pl.Int64),
-            evals=charge.sum(),
+            n_success=pl.col("_success").sum().cast(pl.Int64),
+            evals=pl.col("_charge").sum(),
         )
     )
 
