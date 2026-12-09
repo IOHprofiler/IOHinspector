@@ -119,8 +119,9 @@ def plot_robustrank_over_time(
         file_name (Optional[str], optional): Path to save the plot. If None, plot is not saved. Defaults to None.
 
     Returns:
-        tuple[np.ndarray, tuple]: Array of matplotlib axes objects and a tuple containing
-            (comparison, benchmark) data used for the robust ranking analysis.
+        tuple[np.ndarray, object, object]: The array of matplotlib axes, and the
+            comparison and benchmark objects of the robust ranking
+            (``get_robustrank_over_time``).
 
     Raises:
         ValueError: If data contains multiple functions (function_id has more than one unique value).

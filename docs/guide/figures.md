@@ -199,4 +199,5 @@ table shows. Every element of a figure has a stable id in the SVG (`p0-s-<series
   are not drawn.
 * Both leave the font to the document and keep the figure's colours, line widths, dashes, markers,
   sizes and direct labels. `pgf` needs a TeX installation (it measures text); the pgfplots export does
-  not. The [function guide](function-guide.md) lists the columns of each table.
+  not. The [`pgfplots` reference](../reference/figures.md#iohinspector.figures.pgfplots) lists the
+  columns of each table.

@@ -29,7 +29,6 @@ nav = [
     { "Plots" = "guide/plots.md" },
     { "Publication figures and Studio specs" = "guide/figures.md" },
     { "Uploading to the website" = "guide/upload.md" },
-    { "Function guide" = "guide/function-guide.md" },
     { "Dataset format" = "guide/format.md" },
   ] },
   { "Definitions" = [

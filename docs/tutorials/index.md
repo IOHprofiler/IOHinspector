@@ -11,8 +11,8 @@ current version.
 | [Multi-objective data](multi-objective.md) | hypervolume and IGD+ over time, the ECDF of indicator values, the empirical attainment function and robust rankings, on pymoo runs |
 | [Your own CSV files](custom-csv.md) | a column mapping for any CSV with one row per evaluation, from loading to a stored dataset |
 
-The images of the functions each tutorial uses, with the code that makes them, are in the
-[function guide](../guide/function-guide.md); the views the website draws, in
+Each plot function the tutorials use is shown on its own, with its code and its picture, in the
+[plots guide](../guide/plots.md); the views the website draws are in
 [publication figures](../guide/figures.md).
 
 ## Running the notebooks

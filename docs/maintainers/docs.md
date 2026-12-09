@@ -21,11 +21,11 @@ Read the Docs both build with it. The requirements are pinned, as `.readthedocs.
 |---|---|
 | `zensical.toml` | the site's settings, theme, markdown extensions, mkdocstrings options and navigation |
 | `docs/index.md`, `getting-started/`, `guide/` | the written guides |
-| `docs/definitions/` | the metric definitions; docstrings refer to them by path |
+| `docs/definitions/` | the metric definitions; docstrings refer to them by name and number |
 | `docs/reference/` | one page per module, each a `:::` directive for mkdocstrings |
 | `docs/tutorials/` | `single-objective.md` and `multi-objective.md` are generated; `custom-csv.md` is written |
 | `docs/figures/` | the figure gallery, which is also the baseline of the snapshot tests |
-| `docs/assets/` | images of the function guide (`examples/`) and of the generated tutorials (`tutorials/`) |
+| `docs/assets/` | the pictures of the plots guide (`examples/`) and of the generated tutorials (`tutorials/`) |
 | `CHANGELOG.md` | included by `docs/changelog.md` |
 
 ## Tutorials from notebooks
@@ -43,6 +43,17 @@ python scripts/build_tutorials.py --check    # fail if they are out of date
 `tests/test_docs.py` runs the check, so a notebook and its page cannot drift apart, and
 `tests/test_tutorials.py` runs every cell of the notebooks.
 
+## The plots gallery
+
+The pictures of the [plots guide](../guide/plots.md) are drawn by the code blocks above them.
+`scripts/build_plot_gallery.py` runs the blocks of the page in order, on the example data, and saves the
+figure of each block that a picture of `docs/assets/examples/` follows. After changing a plot function
+or an example, redraw them and check the alt text of each picture still describes it:
+
+```bash
+python scripts/build_plot_gallery.py
+```
+
 ## Code in the pages
 
 `tests/test_docs.py` runs the `python` code blocks of the getting-started page, the metrics, statistics,
@@ -54,5 +65,6 @@ by a page, and that no page links to a file that is not in the site.
 ## Docstrings
 
 Docstrings are in Google style: `Args:`, `Returns:`, `Raises:`. Write a docstring so that it reads well as
-markdown: a blank line before a list, backticks for code, and the definition it implements by path and
-number (``docs/definitions/ecdf.md``, EC-11).
+markdown: a blank line before a list, backticks for code, and the definition it implements by the name
+of its page and its number ("Definitions: ECDF, EC-11"), not by path, since the docstring is also read
+outside the site.
