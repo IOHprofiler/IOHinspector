@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (0.4.0)
+
+### Fixed
+
+- A null `evals_used` (a run whose B_i is unknown) is the run's last logged
+  evaluation, as when the column is missing (RT-1, EC-7), for every metric and for
+  `align_data`. Simulated restarts failed with a `UFuncTypeError` on such data.
+
 ## 0.3.0
 
 ### New
