@@ -156,7 +156,7 @@ def _group(spec, panels, fig, shared, name) -> list[str]:  # pylint: disable=too
     return out
 
 
-class _Panel:
+class _Panel:  # pylint: disable=too-many-instance-attributes
     """One panel: its axes options, its plots and its table."""
 
     def __init__(  # pylint: disable=too-many-arguments,too-many-positional-arguments
@@ -335,6 +335,7 @@ class _Panel:
         return out + _markers(self.ax, spec, plot, styles, self.curves)
 
     def _bars(self) -> list[str]:  # pylint: disable=too-many-locals
+        # #lizard forgives  (one bar plot per series, with its error bars)
         ax = self.ax
         errors = any(c.lo is not None for c in self.curves)
         if errors:
@@ -455,6 +456,7 @@ class _Panel:
         return out
 
     def _cells(self) -> list[str]:  # pylint: disable=too-many-locals
+        # #lizard forgives  (the colour map and the value of each cell)
         self.libraries.add("patchplots")
         self.columns = ["series", "cell", "x", "y", "z"]
         by_gid = {a.get_gid(): a for a in self.ax.collections}
