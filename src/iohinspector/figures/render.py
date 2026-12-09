@@ -77,10 +77,15 @@ Add = Callable[..., None]
 
 def tex_escape(text: str) -> str:
     """``text`` for LaTeX: its special characters made literal, except in
-    ``$...$`` math, which stays as it is."""
+    ``$...$`` math, which stays as it is, and the minus sign (U+2212), which
+    LaTeX does not know as text, set as math."""
     plain = re.compile("|".join(map(re.escape, TEX_SPECIAL)))
     parts = text.split("$")
-    parts[::2] = [plain.sub(lambda m: TEX_SPECIAL[m[0]], t) for t in parts[::2]]
+    parts[::2] = [
+        plain.sub(lambda m: TEX_SPECIAL[m[0]], t).replace("\u2212", "$-$")
+        for t in parts[::2]
+    ]
+    parts[1::2] = [t.replace("\u2212", "-") for t in parts[1::2]]
     return "$".join(parts)
 
 

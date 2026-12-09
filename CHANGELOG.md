@@ -57,6 +57,21 @@
   [0, 1] into a target per pair, between the bounds of its default targets,
   r = 0 the best end, for problems without a known optimum
   (`docs/definitions/targets.md`, TG-9).
+- `figures.pgfplots()` draws every figure kind (I39), where it drew one panel of
+  a line or points figure. Box plots are `boxplot prepared`, violins a filled
+  outline, bars (with error bars) `ybar`, and the cells of the heatmaps, the
+  target-by-budget map, the EAF difference and the parameter map `patch` plots
+  with the render's colour map and the values written in the cells. Bands are
+  `fill between`, and the annotations (text, arrows, reference lines, regions) are
+  drawn. A figure of several panels, such as the Atlas, is a `groupplot` with the
+  shared axes, the panel titles and the one shared legend of the render. The
+  legend of box and cell figures, the categories of the axes and an axis with the
+  first group on top are drawn as in the render. The numbers are CSV: `name.csv`,
+  or `name-p0.csv`, `name-p1.csv`, ... for several panels. The first line of the
+  `.tex` names the pgfplots libraries it needs (`fillbetween`, `statistics`,
+  `patchplots`, `groupplots`). A test per mark checks that the CSV holds the
+  numbers the render plots, and the `tex.yml` workflow compiles every gallery
+  kind.
 
 ### Changed
 
@@ -69,9 +84,13 @@
   evaluation, as when the column is missing (RT-1, EC-7), for every metric and for
   `align_data`. Simulated restarts failed with a `UFuncTypeError` on such data.
 - `figures.pgfplots()` no longer fails with "fp and xp are not of the same length"
-  on box, violin, eaf_difference and target_budget figures: it says that it draws
-  line and points figures only (`render(fmt="pgf")` draws the others). Points
-  figures are drawn as markers only. The TeX grid follows each kind's default grid.
+  on box, violin, eaf_difference and target_budget figures (they are drawn now,
+  see New). Points figures are drawn as markers only. The TeX grid follows each
+  kind's default grid. A line on a log y axis no longer stops TeX with
+  "Dimension too large": each series is selected with `restrict expr to domain`
+  and no longer with a `y filter` that returns nan. The minus sign (U+2212) in
+  a label, such as "DE − GA", is set as math in both TeX exports, where LaTeX
+  stopped at it.
 - `plot_indicator_over_time` uses `plot_args["line_colors"]`.
 - `convert(overwrite=True)` builds the new dataset beside the old one and swaps it
   in at the end, so a failure leaves the existing dataset as it was.
