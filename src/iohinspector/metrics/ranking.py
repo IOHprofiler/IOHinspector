@@ -258,7 +258,9 @@ def _elo_updates(rows, n_players: int, *, k: float, init: float, first: int):
     return ratings, history
 
 
-def _run_values(data, targets, keep, *, fixed_target, maximization, **columns):  # pylint: disable=R0914
+def _run_values(  # pylint: disable=R0914
+    data, targets, keep, *, fixed_target, maximization, **columns
+):
     """Each run's runtime at each target (value at each budget) of its pair (GL-1):
     the pair columns, ``keep``, ``run_id``, ``target`` (``budget``) and ``value``,
     oriented so that smaller is better. A failure (no value) is null."""
