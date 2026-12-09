@@ -26,6 +26,19 @@
   algorithm with the lowest mean rank; `get_dsc_ranking(higher_is_better=True)`
   for values such as the AOCC; `get_rank_table(within=...)` ranks within any
   columns, such as blocks and budgets.
+- Rankings over blocks and over the budget (`docs/definitions/statistics.md`,
+  ST-12 to ST-15, open questions Q-ST-4 to Q-ST-7 for the D6 review).
+  `metrics.get_block_ratings(sample, value, by, blocks, seed=...)` plays the
+  Glicko-2 or Elo tournament on one value per run, such as
+  `get_aocc_sample`'s, on the blocks every group has: one game per round,
+  block and pair of groups, between one random run of each. Each `view`, such
+  as each budget, is a tournament of its own from the same seed, so the same
+  runs meet at every budget; Glicko-2 and Elo play the same games.
+  `get_tournament_ranking(blocks=...)` plays per block and target on raw runs.
+  `metrics.get_ranks_over_budget(sample, value, method=...)` gives each group's
+  score and rank at every budget of a grid by Glicko-2, Elo, the mean DSC rank
+  or the mean Friedman rank of the block values, with the share of its runs
+  that stopped before the budget.
 
 ### Changed
 

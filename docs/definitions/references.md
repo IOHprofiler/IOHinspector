@@ -189,6 +189,11 @@ Corrections to the starting list in `plan/iohinspector.md` are marked
 - **[PlayerRatings]** A. Stephenson, J. Sonas. PlayerRatings: Dynamic updating
   methods for player ratings estimation. R package version 1.1-0 (CRAN,
   2020-03-01). doi:10.32614/CRAN.package.PlayerRatings. Checked: CRAN.
+- **[Vargha2000]** A. Vargha, H. D. Delaney. A critique and improvement of the
+  CL common language effect size statistics of McGraw and Wong. *Journal of
+  Educational and Behavioral Statistics* 25(2):101–132, 2000.
+  doi:10.3102/10769986025002101. Checked: Crossref. Cited for the expected
+  score of a random game, an alternative in Q-ST-4 ([statistics](statistics.md)).
 - **[RVCompare]** E. Arza. RVCompare: compare real valued random variables.
   R package version 0.1.8 (CRAN, 2023-08-21); read from the source tarball.
   Reference implementation of [Arza2023]. Checked: CRAN.

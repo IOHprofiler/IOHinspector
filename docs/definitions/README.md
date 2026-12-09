@@ -40,7 +40,7 @@ checked against Crossref, arXiv, OpenAlex or the publisher.
 | EAF and EAF differences | [eaf](eaf.md) | I17 |
 | DSC | [dsc](dsc.md) (DQ-1 to DQ-21 settled from dsc-core or decided) | I18 |
 | AOCC (from the "New" row) | [ecdf](ecdf.md) | I12 |
-| Workbench statistics: per-run AOCC, blocks, Friedman, sensitivity (new) | [statistics](statistics.md) | I34 |
+| Workbench statistics: per-run AOCC, blocks, rankings, sensitivity (new) | [statistics](statistics.md) | I34, I36 |
 
 The parity matrix is the metric part of the "Gap between IOHanalyzer and
 iohinspector" table in the rebuild plan (section 8) together with the metric
@@ -198,11 +198,11 @@ golden tests name the decision there.
 | DS-13 | k = 2: one-sided Wilcoxon (`wilcoxon-signed-rank-less`), scipy defaults, t = 0 | not recorded |
 | DS-14 | n < 2: no omnibus methods, "not enough problems" | not recorded |
 
-### Workbench statistics ([statistics](statistics.md), I34)
+### Workbench statistics ([statistics](statistics.md), I34, I36)
 
 Proposed for the D6 review; new, so nothing differs from IOHanalyzer. Its
 review of IOHinspector#59 (dvermetten, 2026-12-01) answered Q-ST-1 to Q-ST-3
-(ST-9 to ST-11).
+(ST-9 to ST-11). I36 added ST-12 to ST-15, with Q-ST-4 to Q-ST-7 open.
 
 | ID | Decision |
 |---|---|
@@ -217,6 +217,10 @@ review of IOHinspector#59 (dvermetten, 2026-12-01) answered Q-ST-1 to Q-ST-3
 | ST-9 | Option: one seeded chain of simulated restarts per run (FB-6's procedure, one random stream per run) |
 | ST-10 | Incomplete grid: η² with a warning by default; option: functional ANOVA over the full grid, missing cells from a random forest |
 | ST-11 | Values that are not finite are refused by default; option: PAR-k on a log10 scale |
+| ST-12 | Tournament over blocks: GL-1 on the common blocks and the runs' values, one random run of each group per game, R rounds, seeded; each budget its own tournament from the same seed |
+| ST-13 | Elo and Glicko-2 rate the same games for the same seed |
+| ST-14 | Ranks over a grid of budgets: per budget a score (Glicko-2 or Elo rating, mean DSC rank, mean Friedman rank of the block values), ranked among the groups with ties averaged |
+| ST-15 | A set that stops early is ranked on its sample values (carried forward by default), with the share of its runs that stopped |
 
 ## IOHanalyzer defects found in this audit
 
