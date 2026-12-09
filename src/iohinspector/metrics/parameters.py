@@ -331,7 +331,7 @@ def _shares(codes: np.ndarray, y: np.ndarray, w: np.ndarray | None = None) -> li
     return shares
 
 
-def _full_grid(  # pylint: disable=too-many-arguments,too-many-locals
+def _full_grid(  # pylint: disable=too-many-arguments,too-many-locals,too-many-positional-arguments
     rows: pl.DataFrame,
     parameters: list[str],
     codes: np.ndarray,
@@ -382,7 +382,8 @@ def _features(rows: pl.DataFrame, parameters: list[str], codes, sizes):
 
 def _forest(x: np.ndarray, y: np.ndarray, at: np.ndarray, seed: int) -> np.ndarray:
     """The random forest's predictions at ``at``, fitted on ``x`` and ``y``."""
-    from sklearn.ensemble import RandomForestRegressor  # a slow import, used here only
+    # a slow import, used here only
+    from sklearn.ensemble import RandomForestRegressor  # pylint: disable=import-outside-toplevel
 
     forest = RandomForestRegressor(n_estimators=TREES, random_state=seed)
     return forest.fit(x, y).predict(at)
