@@ -5,8 +5,8 @@ answered by the D6 review (dvermetten, 2026-11-06).
 Parity-matrix rows: "ECDF and AUC as in IOHanalyzer", "Multi-function
 aggregation and ranks"; AOCC from the "New" row.
 Implemented in: I12; the fixed-budget ECDF and its AUC in I28; simulated
-restarts in every ECDF in I33; the bootstrap band (EC-11) in I37, proposed for
-the D6 review.
+restarts in every ECDF in I33; the bootstrap band (EC-11) in I37, decided by
+the user on 2026-12-09.
 Sources: [IOHanalyzer], [cocopp], [iohinspector], [Efron1979], [Efron1994],
 [Davison1997]; see [references](references.md).
 
@@ -539,15 +539,10 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
   as EC-7; the (1 − level)/2 and (1 + level)/2 quantiles (type 7) of
   `n_bootstrap` replicates at each budget. Defaults: 1000 replicates, level
   0.9, seed 0; a generator per run set seeded with the seed and the run set's
-  group and pair, runs in the order of final value and run id. Proposed for
-  the D6 review (Q-EC-5).
+  group and pair, runs in the order of final value and run id. Decided by
+  the user on 2026-12-09 (Q-EC-5).
 
-## Open questions for the user
-
-- Q-EC-1: Which data gave 0.67 and 0.90? If it can be found, I12 should add it
-  as a second golden case.
-
-## Open questions for the D6 review
+## Questions decided by the user
 
 - **Q-EC-5. The ECDF's bootstrap band (EC-11).** Choices made, with the
   alternatives:
@@ -570,10 +565,13 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
     target on one pair, a binomial interval for the success probability.
   - *Level.* 0.9, as the design draws the band; 0.95 is the other common
     choice.
-  Recommendation: as EC-11.
+  Recommendation: as EC-11. **Decided** (user, 2026-12-09): the recommendation.
 
 ## Questions answered by the user
 
+- Q-EC-1 (which data gave 0.67 and 0.90): unknown; the user does not know the
+  source (user, 2026-12-09). Not pursued: EC-1 rests on its definition and on the golden
+  cases of I03 and I12.
 - Q-EC-3 (fixed-budget ECDF): needed, with its AUC, inclusive as EC-1. See
   EC-9 and EC-10 (user, 2026-11-12).
 

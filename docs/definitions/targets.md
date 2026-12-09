@@ -4,7 +4,7 @@ Status: **proposed**, for sign-off at checkpoint H1; the open questions were
 answered by the D6 review (dvermetten, 2026-11-06).
 Parity-matrix row: "Target and budget grid generation".
 Implemented in: I10 (`iohinspector.targets`); TG-8 and the budget table in I28;
-relative targets (TG-9) in I37, proposed for the D6 review.
+relative targets (TG-9) in I37, decided by the user on 2026-12-09.
 Sources: [IOHanalyzer], [cocopp], [iohinspector], [Hansen2016pa]; see
 [references](references.md).
 
@@ -269,7 +269,7 @@ explicitly.
   relative value ρ_p(f) ≤ r. The levels k/(m − 1) are `get_ecdf_targets`'s m
   targets. The bounds come from every run passed, all groups together; the
   website passes the whole selection, so hiding a group moves no target.
-  Proposed for the D6 review (Q-TG-3).
+  Decided by the user on 2026-12-09 (Q-TG-3).
 
 ## Questions answered by the D6 review
 
@@ -284,7 +284,7 @@ the data's own range. I use the smallest positive observed value as the lower
 end and give no automatic clipping of the span (for example to 12 decades);
 the 1e-12 fallback then applies only when nothing positive was observed.
 
-## Open questions for the D6 review
+## Questions decided by the user
 
 - **Q-TG-3. Relative targets for problems without a known optimum (TG-9).**
   Options for the reference of a pair:
@@ -303,7 +303,7 @@ the 1e-12 fallback then applies only when nothing positive was observed.
   (ii) only the shown runs, so targets move whenever a line is hidden; (iii)
   frozen at first use, which the data alone cannot reproduce.
   Recommendation: (a) with (i) now; (c) once the repository keeps best-known
-  values per problem.
+  values per problem. **Decided** (user, 2026-12-09): the recommendation; (c) comes later.
 
 ## Implementation (I37)
 

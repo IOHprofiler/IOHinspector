@@ -27,7 +27,7 @@
   for values such as the AOCC; `get_rank_table(within=...)` ranks within any
   columns, such as blocks and budgets.
 - Rankings over blocks and over the budget (`docs/definitions/statistics.md`,
-  ST-12 to ST-15, open questions Q-ST-4 to Q-ST-7 for the D6 review).
+  ST-12 to ST-15; Q-ST-4 to Q-ST-7 decided by the user with the recommended defaults).
   `metrics.get_block_ratings(sample, value, by, blocks, seed=...)` plays the
   Glicko-2 or Elo tournament on one value per run, such as
   `get_aocc_sample`'s, on the blocks every group has: one game per round,
@@ -40,8 +40,8 @@
   or the mean Friedman rank of the block values, with the share of its runs
   that stopped before the budget.
 
-- Workbench measures (W30's gaps; proposed for the D6 review, with open
-  questions Q-RT-3, Q-EC-5 and Q-TG-3).
+- Workbench measures (W30's gaps; Q-RT-3, Q-EC-5 and Q-TG-3 decided by the
+  user with the recommended defaults).
   `metrics.get_ert_over_pairs(data, targets, by)` is the ERT of each group over
   its (function, dimension) pairs: the geometric mean of the per-pair ERTs at
   one target per pair, each pair with equal weight, over the pairs every group

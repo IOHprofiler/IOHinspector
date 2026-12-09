@@ -6,7 +6,7 @@ Parity-matrix rows: "ERT, PAR-k, runtime summary with quantiles"; the runtime
 half of "Runtime and value samples".
 Implemented in: I10 (hitting times), I11 (summaries:
 `iohinspector.metrics.aggregate_running_time`); the ERT over several pairs
-(RT-7) in I37 (`get_ert_over_pairs`), proposed for the D6 review.
+(RT-7) in I37 (`get_ert_over_pairs`), decided by the user on 2026-12-09.
 Sources: [IOHanalyzer], [cocopp], [iohinspector], [Hansen2016pa],
 [Fleming1986]; see [references](references.md).
 
@@ -254,7 +254,7 @@ Hitting times come from `align_data` (`align.py` 8–67); see
   optionally of the ERTs divided by the dimension. It is +∞ when the group has
   no success on some pair (RT-2), and the result gives `n_pairs`, `n_solved`,
   `n_runs`, `n_success` and `success_ratio` (the mean of the pairs' p_s).
-  Proposed for the D6 review (Q-RT-3); `aggregate = "arithmetic"` and
+  Decided by the user on 2026-12-09 (Q-RT-3); `aggregate = "arithmetic"` and
   `"pooled"` give the alternatives (a) and (b) below.
 
 ## Questions answered by the D6 review
@@ -266,7 +266,7 @@ Hitting times come from `align_data` (`align.py` 8–67); see
 Remaining points for H1: none. Q-DS-2 (one PAR-k convention for DSC and the
 summary) is applied on the DSC page.
 
-## Open questions for the D6 review
+## Questions decided by the user
 
 - **Q-RT-3. ERT at a target over several pairs (RT-7).** W30 gives the
   Measures window's ERT(t) on the focus pair only, because nothing was
@@ -291,7 +291,7 @@ summary) is applied on the DSC page.
   Recommendation: the geometric mean with (i); a website that ranks by ERT(t)
   ranks groups with ERT_A = +∞ by `n_solved` (more first), as the rank table
   puts +∞ last (EC-8). The pooled and arithmetic forms are available but not
-  recommended.
+  recommended. **Decided** (user, 2026-12-09): the recommendation.
 
 ## Implementation (I37)
 
