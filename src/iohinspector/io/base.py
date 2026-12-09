@@ -1,7 +1,7 @@
 """Parts shared by the readers in ``iohinspector.io``.
 
 A reader turns source files into the tables of dataset format v1
-(``docs/format.md``) and returns them as a ``ReadResult``, which ``write`` stores
+(``docs/guide/format.md``) and returns them as a ``ReadResult``, which ``write`` stores
 with ``iohinspector.format.write_dataset``. A reader keeps the trace of each
 source file in a temporary file (``Tables``), so memory holds one source file at
 a time, and the writer streams them.
@@ -29,7 +29,7 @@ from ..format.schema import (
 )
 
 #: A number token: decimal, optionally with an exponent, or inf / nan in any
-#: letter case, each with an optional sign (``docs/format.md``, "Value rules").
+#: letter case, each with an optional sign (``docs/guide/format.md``, "Value rules").
 NUMBER_PATTERN = (
     r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
     r"|[+-]?(?:[iI][nN][fF]|[nN][aA][nN])"
@@ -249,7 +249,7 @@ def input_root(
 
 
 def source_path(file: Path, root: Path) -> str:
-    """The path of ``file`` relative to ``root``, in the syntax of ``docs/format.md``."""
+    """The path of ``file`` relative to ``root``, in the syntax of ``docs/guide/format.md``."""
     try:
         rel = file.resolve().relative_to(root.resolve())
     except ValueError as exc:

@@ -8,12 +8,15 @@
 [![Codacy Badge](https://app.codacy.com/project/badge/Coverage/10ed9f762ecb450ab2c4e407dcb59caf)](https://app.codacy.com/gh/IOHprofiler/IOHinspector/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_coverage)
 ![PyPI - Version](https://img.shields.io/pypi/v/iohinspector)
 ![PyPI - Downloads](https://img.shields.io/pypi/dm/iohinspector)
+[![Documentation](https://img.shields.io/readthedocs/iohinspector)](https://iohinspector.readthedocs.io/)
 
 
 
 **IOHinspector** is a Python package designed for processing, analyzing, and visualizing benchmark data from iterative optimization heuristics (IOHs). Whether you're working with single-objective or multi-objective optimization problems, IOHinspector provides a collection of tools to gain insights into algorithm performance. 
 
 IOHinspector is a work-in-progress, and as such some features might be incomplete or have their call signatures changed or expanded when new updates release. As part of the IOHprofiler framework, our aim is to achieve feature parity with the [IOHanalyzer web-version](https://iohanalyzer.liacs.nl/). Additionally, this package serves as the basis for large-scale data processing, which is currently unspported on the web version.
+
+**Documentation: <https://iohinspector.readthedocs.io/>**: getting started, user guide, metric definitions, tutorials and the API reference. The sources are in `docs/`; see [building the docs](docs/maintainers/docs.md).
 
 ## Features
 
@@ -49,11 +52,11 @@ df = selection.load(monotonic=True, include_meta_data=True)
 plot_ecdf(df, by=["algorithm_name"])
 ```
 
-`add_folder` takes a file, a folder or an archive in any supported format. Your own CSV files work too, with a column mapping: `manager.add_folder("results.csv", mapping="mapping.json")`; see [the CSV example](docs/readers-csv.md#custom-csv). Every metric and plot groups its results with `by`, a list of columns: any column of `manager.overview`, such as `algorithm_name`, `function_id` or a descriptor of the runs. Results are polars DataFrames; call `.to_pandas()` if you prefer pandas.
+`add_folder` takes a file, a folder or an archive in any supported format. Your own CSV files work too, with a column mapping: `manager.add_folder("results.csv", mapping="mapping.json")`; see [the CSV example](docs/guide/readers-csv.md#custom-csv). Every metric and plot groups its results with `by`, a list of columns: any column of `manager.overview`, such as `algorithm_name`, `function_id` or a descriptor of the runs. Results are polars DataFrames; call `.to_pandas()` if you prefer pandas.
 
 Upgrading from 0.0.x? See [CHANGELOG.md](CHANGELOG.md): `free_vars` is now `by`, `return_as_pandas` is gone, and runs are identified by `run_id`.
 
-![ecdf](image.png)
+![ecdf](docs/figures/ecdf-generic-single.png)
 
 ## Uploading to the website
 
@@ -70,11 +73,13 @@ chunks (a folder is zipped to `my_experiment.zip` first), and the server convert
 them again. If the upload is interrupted, run the same command to continue. The
 website is `https://coaxium.liacs.nl` unless `--url` or `IOH_URL` says otherwise.
 
-## Tutorials
+## Documentation and tutorials
 
-To highlight the usage of IOHinspector, we have created two tutorials in the form of jupyter notebooks:
-* [Single Objective Tutorial](examples/SO_Examples.ipynb)
-* [Multi Objective Tutorial](examples/MO_Examples.ipynb)
+The [documentation](https://iohinspector.readthedocs.io/) has the [user guide](https://iohinspector.readthedocs.io/en/latest/guide/data-model/), the written [definitions](https://iohinspector.readthedocs.io/en/latest/definitions/) of every metric and the [API reference](https://iohinspector.readthedocs.io/en/latest/reference/). Two tutorials are notebooks in `examples/`, rendered in the docs:
+
+- [Single Objective Tutorial](https://iohinspector.readthedocs.io/en/latest/tutorials/single-objective/) ([notebook](examples/SO_Examples.ipynb))
+- [Multi Objective Tutorial](https://iohinspector.readthedocs.io/en/latest/tutorials/multi-objective/) ([notebook](examples/MO_Examples.ipynb))
+- [Your own CSV files](https://iohinspector.readthedocs.io/en/latest/tutorials/custom-csv/) (`examples/custom_csv`)
 
 ## License
 

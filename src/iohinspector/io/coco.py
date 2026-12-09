@@ -4,7 +4,7 @@ and ``.rdat`` data files, as in the COCO data archive.
 Covers the suites ``bbob``, ``bbob-noisy``, ``bbob-largescale`` and
 ``bbob-boxed`` and every logger version in the archive (2009 to today). The
 input is a folder or an ``.info`` file; one input may hold many algorithms
-(``iohinspector.io.read`` opens archives first). ``docs/readers-coco.md``
+(``iohinspector.io.read`` opens archives first). ``docs/guide/readers-coco.md``
 describes the mapping to format v1 in full.
 
 In short:

@@ -1,6 +1,6 @@
-# IOHinspector Function Reference
+# Function guide
 
-This document provides a comprehensive reference of all functions available in the IOHinspector package, organized by module.
+Every function of the package with a worked example, organized by module. The signatures and parameters of the API are in the [reference](../reference/index.md), generated from the docstrings; this page shows how the functions are used and what their plots look like.
 
 ## Table of Contents
 - [Loading data: DataManager](#loading-data-datamanager)
@@ -13,7 +13,8 @@ This document provides a comprehensive reference of all functions available in t
   - [Fixed Target](#fixed-target)
   - [Multi-Objective](#multi-objective)
   - [Parameters, positions and penalties](#parameters-positions-and-penalties)
-  - [Portfolio and cumulative difference](#portfolio-and-cumulative-difference)
+  - [Shapley values of portfolios](#shapley-values-of-portfolios)
+  - [Cumulative difference plot](#cumulative-difference-plot)
   - [Ranking](#ranking)
   - [Statistical comparisons](#statistical-comparisons)
   - [Single Run](#single-run)
@@ -30,7 +31,7 @@ This document provides a comprehensive reference of all functions available in t
   - [Multi-Objective Plots](#multi-objective-plots)
   - [Ranking Plots](#ranking-plots)
   - [Single Run Plots](#single-run-plots)
-  - [Plot Utils](#plot-utils)
+
 - [Publication figures](#publication-figures)
 
 ---
@@ -586,7 +587,6 @@ from iohinspector import (
 )
 import os
 
-os.makedirs("example_plots", exist_ok=True)
 
 manager = DataManager()
 manager.add_folder("SO_Data")
@@ -596,13 +596,13 @@ ax, (nodes_df, edges_df) = plot_attractor_network(
     df,
     coord_vars=["x0", "x1"],
     fval_var="raw_y",
-    file_name="example_plots/attractor_network.png"
+    file_name="attractor_network.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/attractor_network.png" alt="Attractor Network Plot" style="max-width:100%;height:auto;width:600px;" />
+![Attractor Network Plot](../assets/examples/attractor_network.png){ width="600" }
 
 *Example attractor network visualization showing nodes (attractors) and edges (transitions) with node sizes representing visit frequency and colors indicating fitness values.*
 
@@ -643,7 +643,6 @@ from iohinspector import (
 )
 import os
 
-os.makedirs("example_plots", exist_ok=True)
 
 manager = DataManager()
 manager.add_folder("SO_Data")
@@ -651,15 +650,19 @@ manager.add_folder("SO_Data")
 df = manager.select(function_ids=[1]).load(True, True)
 ax, data = plot_ecdf(
     df,
-    file_name="example_plots/ecdf.png"
+    file_name="ecdf.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/ecdf.png" alt="ECDF Plot" style="max-width:100%;height:auto;width:600px;" />
+![ECDF Plot](../assets/examples/ecdf.png){ width="600" }
 
 *Example ECDF plot showing cumulative distribution of performance across different algorithms at various evaluation budgets.*
+
+The same plot for the two algorithms of the [single-objective tutorial](../tutorials/single-objective.md), one line per algorithm:
+
+![ECDF of two algorithms](../assets/examples/ecdf_comparison.png){ width="600" }
 
 ---
 
@@ -693,7 +696,6 @@ from iohinspector import (
 )
 import os
 
-os.makedirs("example_plots", exist_ok=True)
 
 manager = DataManager()
 manager.add_folder("SO_Data")
@@ -701,13 +703,13 @@ manager.add_folder("SO_Data")
 df = manager.select(function_ids=[1], algorithms=['HillClimber']).load(True, True)
 ax, data = plot_eaf_single_objective(
     df,
-    file_name="example_plots/eaf_single_objective.png"
+    file_name="eaf_single_objective.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/eaf_single_objective.png" alt="EAF Single Objective Plot" style="max-width:100%;height:auto;width:600px;" />
+![EAF Single Objective Plot](../assets/examples/eaf_single_objective.png){ width="600" }
 
 *Example EAF heatmap showing probability of attaining different function values at various evaluation budgets.*
 
@@ -736,7 +738,6 @@ from iohinspector import (
 )
 import os
 
-os.makedirs("example_plots", exist_ok=True)
 
 manager = DataManager()
 manager.add_folder("MO_Data")
@@ -748,13 +749,13 @@ ax, data = plot_eaf_pareto(
     df,
     obj1_var="obj1",
     obj2_var="obj2",
-    file_name="example_plots/eaf_pareto.png"
+    file_name="eaf_pareto.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/eaf_pareto.png" alt="EAF Pareto Plot" style="max-width:100%;height:auto;width:600px;" />
+![EAF Pareto Plot](../assets/examples/eaf_pareto.png){ width="600" }
 
 *Example EAF plot in Pareto space showing attainment probabilities for multi-objective optimization.*
 
@@ -784,7 +785,6 @@ from iohinspector import (
 )
 import os
 
-os.makedirs("example_plots", exist_ok=True)
 
 manager = DataManager()
 manager.add_folder("MO_Data")
@@ -800,13 +800,13 @@ ax, data = plot_eaf_diffs(
     df2,
     obj1_var="obj1",
     obj2_var="obj2",
-    file_name="example_plots/eaf_diffs.png"
+    file_name="eaf_diffs.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/eaf_diffs.png" alt="EAF Differences Plot" style="max-width:100%;height:auto;width:600px;" />
+![EAF Differences Plot](../assets/examples/eaf_diffs.png){ width="600" }
 
 *Example EAF differences plot showing statistical significance of performance differences between two algorithms in objective space.*
 
@@ -843,7 +843,6 @@ from iohinspector import (
 )
 import os
 
-os.makedirs("example_plots", exist_ok=True)
 
 manager = DataManager()
 manager.add_folder("SO_Data")
@@ -851,13 +850,13 @@ manager.add_folder("SO_Data")
 df = manager.select(function_ids=[1]).load(True, True)
 ax, data = plot_single_function_fixed_budget(
     df,
-    file_name="example_plots/fixed_budget.png"
+    file_name="fixed_budget.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/fixed_budget.png" alt="Fixed Budget Plot" style="max-width:100%;height:auto;width:600px;" />
+![Fixed Budget Plot](../assets/examples/fixed_budget.png){ width="600" }
 
 *Example fixed-budget convergence plot showing algorithm performance over evaluation budgets with geometric mean and median measures.*
 
@@ -896,7 +895,6 @@ from iohinspector import (
 )
 import os
 
-os.makedirs("example_plots", exist_ok=True)
 
 manager = DataManager()
 manager.add_folder("SO_Data")
@@ -904,13 +902,13 @@ manager.add_folder("SO_Data")
 df = manager.select(function_ids=[1]).load(True, True)
 ax, data = plot_single_function_fixed_target(
     df,
-    file_name="example_plots/fixed_target.png"
+    file_name="fixed_target.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/fixed_target.png" alt="Fixed Target Plot" style="max-width:100%;height:auto;width:600px;" />
+![Fixed Target Plot](../assets/examples/fixed_target.png){ width="600" }
 
 *Example fixed-target ERT plot showing expected running time to reach different performance targets for multiple algorithms.*
 
@@ -943,7 +941,6 @@ from iohinspector import (
 )
 import os
 
-os.makedirs("example_plots", exist_ok=True)
 
 manager = DataManager()
 manager.add_folder("MO_Data")
@@ -954,13 +951,13 @@ ax, data = plot_paretofronts_2d(
     df,
     obj1_var="raw_y",
     obj2_var="F2",
-    file_name="example_plots/pareto_fronts.png"
+    file_name="pareto_fronts.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/pareto_fronts.png" alt="Pareto Fronts 2D Plot" style="max-width:100%;height:auto;width:600px;" />
+![Pareto Fronts 2D Plot](../assets/examples/pareto_fronts.png){ width="600" }
 
 *Example 2D Pareto fronts visualization showing non-dominated solutions achieved by different algorithms in objective space.*
 
@@ -1007,13 +1004,13 @@ igdp_indicator = IGDPlus(reference_set = ref_set)
 ax, data = plot_indicator_over_time(
     df, ['obj1', 'obj2'], igdp_indicator, 
     eval_min=10, eval_max=2000, eval_steps=50, by=['algorithm_name'],
-    file_name="example_plots/indicator_over_time.png"
+    file_name="indicator_over_time.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/indicator_over_time.png" alt="Indicator Over Time Plot" style="max-width:100%;height:auto;width:600px;" />
+![Indicator Over Time Plot](../assets/examples/indicator_over_time.png){ width="600" }
 
 *Example plot showing hypervolume indicator evolution over evaluation time for multiple multi-objective algorithms.*
 
@@ -1053,13 +1050,13 @@ manager.add_folder("SO_Data")
 df = manager.select(function_ids=[1]).load(True, True)
 ax, data = plot_tournament_ranking(
     df,
-    file_name="example_plots/tournament_rankings.png"
+    file_name="tournament_rankings.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/tournament_rankings.png" alt="Tournament Ranking Plot" style="max-width:100%;height:auto;width:600px;" />
+![Tournament Ranking Plot](../assets/examples/tournament_rankings.png){ width="600" }
 
 *Example tournament ranking plot showing ELO ratings with error bars for algorithms competing across multiple benchmark functions.*
 
@@ -1103,13 +1100,13 @@ ax, (comparison, benchmark) = plot_robustrank_over_time(
     obj_vars=['obj1', 'obj2'],
     evals=evals,
     indicator=igdp_indicator,
-    file_name="example_plots/robustrank_over_time.png"
+    file_name="robustrank_over_time.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/robustrank_over_time.png" alt="Robust Rank Over Time Plot" style="max-width:100%;height:auto;width:600px;" />
+![Robust Rank Over Time Plot](../assets/examples/robustrank_over_time.png){ width="600" }
 
 *Example robust ranking analysis showing confidence intervals for algorithm performance at different evaluation timesteps.*
 
@@ -1154,13 +1151,13 @@ ax, comparison = plot_robustrank_changes(
     obj_vars=['obj1', 'obj2'],
     evals=evals,
     indicator=igdp_indicator,
-    file_name="example_plots/robustrank_changes.png"
+    file_name="robustrank_changes.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/robustrank_changes.png" alt="Robust Rank Changes Plot" style="max-width:100%;height:auto;width:600px;" />
+![Robust Rank Changes Plot](../assets/examples/robustrank_changes.png){ width="600" }
 
 *Example ranking changes plot showing how algorithm rankings evolve over evaluation time with connected line trajectories.*
 
@@ -1204,13 +1201,13 @@ ax, data = plot_heatmap_single_run(
     vars = ["x0","x1"],
     var_mins=[-5,-5],
     var_maxs=[5,5],
-    file_name="example_plots/heatmap_single_run.png"
+    file_name="heatmap_single_run.png"
 )
 ```
 
 **Generated Plot:**
 <br>
-<img src="example_plots/heatmap_single_run.png" alt="Heatmap Single Run Plot" style="max-width:100%;height:auto;width:600px;" />
+![Heatmap Single Run Plot](../assets/examples/heatmap_single_run.png){ width="600" }
 
 *Example search space exploration heatmap showing algorithm evaluation density across decision variables and evaluation timesteps.*
 
@@ -1256,7 +1253,7 @@ spec = FigureSpec(venue="ieee", span="single", formats=["pdf"])
 Path("ecdf.pdf").write_bytes(render(spec, data))
 ```
 
-<img src="docs/figures/ecdf-ieee-single.png" alt="BBOB-style ECDF, IEEE single column" style="max-width:100%;height:auto;width:400px;" />
+![BBOB-style ECDF, IEEE single column](../figures/ecdf-ieee-single.png){ width="400" }
 
 ---
 
@@ -1266,4 +1263,4 @@ Path("ecdf.pdf").write_bytes(render(spec, data))
 - Plot functions return both the matplotlib axes object and the processed data
 - All plotting functions support customizable styling through plot_args parameters
 
-For more detailed usage examples and tutorials, see the examples directory in the repository.
+More worked examples are in the [tutorials](../tutorials/index.md).

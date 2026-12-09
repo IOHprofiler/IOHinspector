@@ -1,4 +1,4 @@
-"""Reading, writing and checking ``manifest.json`` (``docs/format.md``, "manifest.json")."""
+"""Reading, writing and checking ``manifest.json`` (``docs/guide/format.md``, "manifest.json")."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from .schema import (
     MANIFEST_FILE,
 )
 
-#: The normative JSON Schema of the manifest, identical to the one in docs/format.md.
+#: The normative JSON Schema of the manifest, identical to the one in docs/guide/format.md.
 MANIFEST_SCHEMA: dict[str, Any] = json.loads(
     r"""
 {

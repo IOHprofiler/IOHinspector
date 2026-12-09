@@ -4,14 +4,14 @@ They stay as they are. ``iohinspector.figures`` draws the same views as figure
 kinds, from one ``FigureSpec`` for publication and the website
 (``render(FigureSpec(panels=[Panel(kind)]), data)``):
 
-=====================================  =========================================
-``plot_ecdf``                          ``"ecdf"``
-``plot_single_function_fixed_budget``  ``"convergence"``, ``"fixed_budget"``
-``plot_single_function_fixed_target``  ``"ert"`` (across dimensions)
-``plot_eaf_single_objective``          ``"eaf"``
-``plot_eaf_diffs``                     ``"eaf_difference"``
-``plot_tournament_ranking``            ``"win_fractions"``, ``"pairwise_tests"``
-=====================================  =========================================
+| plot | figure kind |
+|---|---|
+| `plot_ecdf` | ``"ecdf"`` |
+| `plot_single_function_fixed_budget` | ``"convergence"``, ``"fixed_budget"`` |
+| `plot_single_function_fixed_target` | ``"ert"`` (across dimensions) |
+| `plot_eaf_single_objective` | ``"eaf"`` |
+| `plot_eaf_diffs` | ``"eaf_difference"`` |
+| `plot_tournament_ranking` | ``"win_fractions"``, ``"pairwise_tests"`` |
 """
 
 from .attractor_network import plot_attractor_network

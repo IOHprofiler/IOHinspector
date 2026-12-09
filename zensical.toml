@@ -1,0 +1,153 @@
+# The documentation site, built with Zensical (https://zensical.org): zensical build --strict
+# The API reference (mkdocstrings) is read from the source by static analysis, so the package
+# and its dependencies are not installed to build the site.
+
+[project]
+site_name = "IOHinspector"
+site_description = "Load, convert and analyse benchmark data of iterative optimization heuristics."
+site_url = "https://iohinspector.readthedocs.io/en/latest/"
+repo_url = "https://github.com/IOHprofiler/iohinspector"
+repo_name = "IOHprofiler/iohinspector"
+edit_uri = "edit/main/docs/"
+copyright = "Copyright &copy; the IOHinspector authors"
+extra_javascript = ["https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"]
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = [
+    { "Installation" = "getting-started/installation.md" },
+    { "Quickstart" = "getting-started/quickstart.md" },
+    { "Converting data" = "getting-started/converting-data.md" },
+  ] },
+  { "User guide" = [
+    { "The data model" = "guide/data-model.md" },
+    { "Readers" = "guide/readers.md" },
+    { "COCO reader" = "guide/readers-coco.md" },
+    { "CSV readers" = "guide/readers-csv.md" },
+    { "Convert and verify" = "guide/convert-verify.md" },
+    { "Metrics" = "guide/metrics.md" },
+    { "Statistics and rankings" = "guide/statistics.md" },
+    { "Plots" = "guide/plots.md" },
+    { "Publication figures and Studio specs" = "guide/figures.md" },
+    { "Uploading to the website" = "guide/upload.md" },
+    { "Function guide" = "guide/function-guide.md" },
+    { "Dataset format" = "guide/format.md" },
+  ] },
+  { "Definitions" = [
+    "definitions/index.md",
+    { "Alignment" = "definitions/alignment.md" },
+    { "Targets and budgets" = "definitions/targets.md" },
+    { "Runtime" = "definitions/runtime.md" },
+    { "Fixed budget" = "definitions/fixed-budget.md" },
+    { "ECDF, AUC and AOCC" = "definitions/ecdf.md" },
+    { "Distributions" = "definitions/distributions.md" },
+    { "Parameters" = "definitions/parameters.md" },
+    { "EAF" = "definitions/eaf.md" },
+    { "Comparisons" = "definitions/comparisons.md" },
+    { "Glicko-2" = "definitions/glicko2.md" },
+    { "Deep Statistical Comparison" = "definitions/dsc.md" },
+    { "Portfolios" = "definitions/portfolio.md" },
+    { "Cumulative difference" = "definitions/cdp.md" },
+    { "Workbench statistics" = "definitions/statistics.md" },
+    { "References" = "definitions/references.md" },
+  ] },
+  { "Deep dives" = [
+    "deep-dives/index.md",
+    { "Simulated restarts" = "deep-dives/simulated-restarts.md" },
+  ] },
+  { "Tutorials" = [
+    "tutorials/index.md",
+    { "Single-objective data" = "tutorials/single-objective.md" },
+    { "Multi-objective data" = "tutorials/multi-objective.md" },
+    { "Your own CSV files" = "tutorials/custom-csv.md" },
+  ] },
+  { "Reference" = [
+    { "API" = "reference/index.md" },
+    { "DataManager" = "reference/manager.md" },
+    { "align" = "reference/align.md" },
+    { "targets" = "reference/targets.md" },
+    { "metrics" = "reference/metrics.md" },
+    { "indicators" = "reference/indicators.md" },
+    { "plots" = "reference/plots.md" },
+    { "figures" = "reference/figures.md" },
+    { "io" = "reference/io.md" },
+    { "format" = "reference/format.md" },
+    { "convert, verify, upload" = "reference/tools.md" },
+    { "Command line" = "reference/cli.md" },
+  ] },
+  { "Performance" = "performance.md" },
+  { "Migrating" = "migration.md" },
+  { "Changelog" = "changelog.md" },
+  { "Citing" = "citing.md" },
+  { "Contributing" = "contributing.md" },
+  { "Maintainers" = [
+    "maintainers/index.md",
+    { "Building the docs" = "maintainers/docs.md" },
+    { "The test tiers" = "maintainers/testing.md" },
+    { "CI and the release" = "maintainers/ci-release.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.code.annotate",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "indigo"
+accent = "amber"
+toggle.icon = "lucide/moon"
+toggle.name = "Dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "indigo"
+accent = "amber"
+toggle.icon = "lucide/sun"
+toggle.name = "Light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+footnotes = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.arithmatex.generic = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true
+pymdownx.superfences.custom_fences = [{ name = "mermaid", class = "mermaid" }]
+pymdownx.tabbed.alternate_style = true
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+allow_inspection = false
+docstring_style = "google"
+docstring_options = { returns_named_value = false, warn_unknown_params = false }
+show_root_heading = true
+show_root_full_path = false
+show_source = false
+show_signature_annotations = true
+separate_signature = true
+signature_crossrefs = true
+members_order = "source"
+filters = ["!^_"]
+show_if_no_docstring = false
+heading_level = 2

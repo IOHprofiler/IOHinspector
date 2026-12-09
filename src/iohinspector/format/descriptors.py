@@ -2,7 +2,7 @@
 
 ``descriptors.parquet`` has one row per run and key. The value is kept exactly: its
 type in ``type``, canonical text in ``value``, and a typed copy in ``value_int``,
-``value_float`` or ``value_bool``. See ``docs/format.md``, "descriptors.parquet".
+``value_float`` or ``value_bool``. See ``docs/guide/format.md``, "descriptors.parquet".
 """
 
 from __future__ import annotations

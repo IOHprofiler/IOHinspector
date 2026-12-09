@@ -20,7 +20,7 @@ from iohinspector.format import (
 )
 from iohinspector.format.ids import source_path_problem
 
-FORMAT_MD = Path(__file__).resolve().parents[2] / "docs" / "format.md"
+FORMAT_MD = Path(__file__).resolve().parents[2] / "docs" / "guide" / "format.md"
 
 
 def _manifest(**kw):
