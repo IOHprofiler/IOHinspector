@@ -61,8 +61,8 @@ DataFrames; call `.to_pandas()` for pandas.
 
 ### AOCC
 
-#### `get_aocc_sample(data, budgets, targets=None, by=["algorithm_name"], *, b_lo=1, scale_eval_log=False, scale_f_log=True, maximization=False, divide_by_dimension=False, fval_var="raw_y", eval_var="evaluations")`
-Each run's AOCC up to each budget of `budgets` (`docs/definitions/statistics.md`, ST-1 to ST-3): the normalised area under its quality of the continuum ECDF (EC-5) over [`b_lo`, b], exact, in one pass over a grid of budgets. A run that stopped before b keeps its final quality and is flagged. Its mean over a run set is `get_ecdf_auc(continuous=True, stopped="carry_forward")`.
+#### `get_aocc_sample(data, budgets, targets=None, by=["algorithm_name"], *, b_lo=1, scale_eval_log=False, scale_f_log=True, maximization=False, divide_by_dimension=False, fval_var="raw_y", eval_var="evaluations", stopped="carry_forward", seed=0)`
+Each run's AOCC up to each budget of `budgets` (`docs/definitions/statistics.md`, ST-1 to ST-3): the normalised area under its quality of the continuum ECDF (EC-5) over [`b_lo`, b], exact, in one pass over a grid of budgets. A run that stopped before b is flagged and keeps its final quality (`stopped="carry_forward"`, ST-2), or with `stopped="restart"` is continued by its own chain of simulated restarts (ST-9): runs drawn uniformly from its group of `by` on its pair, a run with the best final quality ending the chain, from the random stream `default_rng([seed, run_id])`, so the chain is the same in every process and for every grid. Its mean over a run set is `get_ecdf_auc(continuous=True, stopped="carry_forward")`.
 
 **Returns:** `pl.DataFrame` with `run_id`, `by`, `function_id`, `dimension`, `budget`, `aocc` and `stopped`.
 
@@ -297,8 +297,8 @@ The raw rows where every one of `columns` has a value: two columns for a correla
 #### `apply_penalty(data, method="relative", *, factor=1.0, exponent=1.0, feasible="zero", maximization=False, violation="violation", fval_var="raw_y")`
 Replaces each function value of an infeasible row by its penalised value: `relative` f + c·|v|^p, `absolute` f + c, `value` c, or `ignore`. A penalty always makes a value worse (subtracted when maximising). `feasible` is `"zero"` (v = 0 is feasible), `"nonpositive"` or a function of the violation expression. Metrics on the result compute best-so-far values from the penalised rows.
 
-#### `get_sensitivity(configurations, value, parameters)`
-The share of the variance of `value` (one finite value per configuration) that each parameter's main effect explains, on a balanced full grid of the `parameters` (`docs/definitions/statistics.md`, ST-8); 1 minus their sum is the share of the interactions. Incomplete grids raise (open question Q-ST-2). **Returns:** `pl.DataFrame` with `parameter` and `share` (null when every value is equal).
+#### `get_sensitivity(configurations, value, parameters, *, incomplete="eta2", fallback=None, seed=0)`
+The share of the variance of `value` (one value per configuration) that each parameter's main effect explains, on a balanced full grid of the `parameters` (`docs/definitions/statistics.md`, ST-8); 1 minus their sum is the share of the interactions. On any other grid (ST-10), `incomplete="eta2"` gives the same correlation ratios with a warning that the main effects are confounded (they can add up to more than 1), and `incomplete="forest"` decomposes the full grid of the observed values, each missing cell predicted by a random forest (scikit-learn, `TREES` = 100 trees, `seed`; at most `MAX_CELLS` cells). Values that are not finite raise, unless `fallback` names a column of finite positive values, such as PAR-k: its log10 is used instead, with a warning (ST-11). **Returns:** `pl.DataFrame` with `parameter` and `share` (null when every value is equal).
 
 ---
 

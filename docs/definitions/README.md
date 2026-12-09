@@ -200,18 +200,23 @@ golden tests name the decision there.
 
 ### Workbench statistics ([statistics](statistics.md), I34)
 
-Proposed for the D6 review; new, so nothing differs from IOHanalyzer.
+Proposed for the D6 review; new, so nothing differs from IOHanalyzer. Its
+review of IOHinspector#59 (dvermetten, 2026-12-01) answered Q-ST-1 to Q-ST-3
+(ST-9 to ST-11).
 
 | ID | Decision |
 |---|---|
 | ST-1 | Each run's AOCC up to b: EC-5's normalised area under its own quality over [b_lo, b]; its mean over a run set is the AOCC with `carry_forward` |
-| ST-2 | A run that stopped before b carries its final quality forward, flagged `stopped` (Q-ST-1) |
+| ST-2 | A run that stopped before b carries its final quality forward by default, flagged `stopped` |
 | ST-3 | Cumulative AOCC over a grid of budgets, exact at each |
 | ST-4 | Blocks: Scope variables not Groups, not One value, not Instance while Pooled; block value the mean of its runs; only blocks every group has |
 | ST-5 | Share of blocks significantly better: one-sided KS per block, Holm per block, α = 0.01 |
 | ST-6 | Win fractions over blocks: block means, ties half |
 | ST-7 | Friedman on DSC ranks per block, post-hoc against the best (lowest mean rank), Holm over k − 1 |
-| ST-8 | Sensitivity: share of variance explained by each parameter's main effect on a balanced full grid (Q-ST-2, Q-ST-3) |
+| ST-8 | Sensitivity: share of variance explained by each parameter's main effect on a balanced full grid |
+| ST-9 | Option: one seeded chain of simulated restarts per run (FB-6's procedure, one random stream per run) |
+| ST-10 | Incomplete grid: η² with a warning by default; option: functional ANOVA over the full grid, missing cells from a random forest |
+| ST-11 | Values that are not finite are refused by default; option: PAR-k on a log10 scale |
 
 ## IOHanalyzer defects found in this audit
 
@@ -249,9 +254,6 @@ file:line, on the page named.
 | ID | Question | Page |
 |---|---|---|
 | Q-EC-1 | Which data gave 0.67 and 0.90? | [ecdf](ecdf.md) |
-| Q-ST-1 | Restart runs that stopped before b in the per-run AOCC? (for the D6 review) | [statistics](statistics.md) |
-| Q-ST-2 | Sensitivity on an incomplete grid? (for the D6 review) | [statistics](statistics.md) |
-| Q-ST-3 | Infinite measures (ERT without success) in the sensitivity? (for the D6 review) | [statistics](statistics.md) |
 
 DSC has no open questions. Q-DS-1 (answered): the DSCTool paper (2020) and
 the v1.5 documentation were supplied; the 2017 and 2019 papers were not, and
@@ -284,6 +286,9 @@ Decided by the D6 review (dvermetten, 2026-11-06, IOHinspector#16).
 | Q-CD-1 | Subsample by default, shown to the user | CD-3 | [cdp](cdp.md) |
 | Q-EA-1 | BBOB bounds 1e2 and 1e-8; precise and discretised modes | EA-3, EA-5 | [eaf](eaf.md) |
 | Q-DS-2 | PAR-k conventions unified, user-customisable; default k = 10 | DS-3 | [dsc](dsc.md) |
+| Q-ST-1 | Carry forward by default; one seeded restart chain per run as an option (2026-12-01, #59) | ST-2, ST-9 | [statistics](statistics.md) |
+| Q-ST-2 | η² on an incomplete grid by default; functional ANOVA with a random forest as an option (2026-12-01, #59) | ST-10 | [statistics](statistics.md) |
+| Q-ST-3 | Refuse infinite values by default; fall back to PAR-k on a log10 scale as an option (2026-12-01, #59) | ST-11 | [statistics](statistics.md) |
 
 ## Points to confirm at H1
 

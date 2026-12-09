@@ -1,8 +1,9 @@
 # Workbench statistics: per-run AOCC, blocks, Friedman, sensitivity
 
-Status: **proposed**, for the D6 review (dvermetten). Written for I34, from
-the website plan of 2026-11-20 and the Workbench design (ioh-web,
-`design/w19/bench/README.md`, sections 5, 7 and 12).
+Status: **proposed**. The D6 review of IOHinspector#59 (dvermetten,
+2026-12-01) answered Q-ST-1 to Q-ST-3 (ST-9 to ST-11); the rest goes to its
+second round. Written for I34, from the website plan of 2026-11-20 and the
+Workbench design (ioh-web, `design/w19/bench/README.md`, sections 5, 7 and 12).
 Parity-matrix rows: none; these are new (the Workbench's Statistics view,
 its Measures and Statistics windows, and Study parameters).
 Implemented in: I34 (`get_aocc_sample`, `get_blocks`, `get_block_tests`,
@@ -49,6 +50,26 @@ dimension (`divide_by_dimension`), as in `get_ecdf_auc`.
 AOCC_i(b) ∈ [0, 1]. The mean over the n runs of a run set is the AOCC of the
 set (EC-5) up to b, and the mean over a group's pairs with equal weight is
 `get_ecdf_auc(continuous=True)`, both with `stopped="carry_forward"` (ST-2).
+
+### Runs that stopped before b
+
+A run that stopped before b (B_i < b) keeps its final quality from B_i on
+(ST-2, the default), or is continued by its own **chain of simulated
+restarts** (ST-9), FB-6's procedure on the quality: after its B_i
+evaluations it is followed by runs drawn uniformly with replacement from its
+run set (the runs of its group of `by` on its pair, itself included), each
+for its own B_j evaluations, until the largest budget asked for. q along the
+chain is the best quality so far, and AOCC_i(b) is the area under it as
+above. A run whose final quality is the best of its set is not restarted, and
+a chain ends once it draws such a run: no later restart can improve it.
+
+Each chain has its own random stream: the k-th restart of run i takes the
+run at position ⌊u_k · n⌋ of its set (runs ordered by run id, n of them), with
+u_1, u_2, … the uniform doubles of numpy's default generator seeded with
+(seed, run id), seed 0 by default. So a run's chain is the same in every
+process, for every grid of budgets (ST-3 holds) and whatever other run sets
+are in the data. Unlike EC-7's expected value, which averages over the set,
+each run keeps a value of its own: one random draw of a restarted run.
 
 ### Cumulative AOCC over a grid of budgets
 
@@ -147,10 +168,31 @@ the shares add up to at most 1 and
     1 − Σ_p S_p
 
 is the share of all interactions (with repeated combinations, also the
-spread between repeats). S_p is undefined when all values are equal. The
-values must be finite: an ERT without success is +∞ (Q-ST-3).
+spread between repeats). S_p is undefined when all values are equal.
 Configurations off the grid are not part of it; the design draws them on
 their own (design section 12, "Configuration sets").
+
+On an **incomplete grid** (a subset such as the top k, missing cells, or
+unequal repeats) the main effects are confounded and the S_p can add up to
+more than 1 (ST-10). By default S_p is still η², with a warning that
+max(0, 1 − Σ_p S_p), the remainder the design prototype draws, is not the
+share of the interactions. The option is functional ANOVA over the **full
+grid** of the observed values of each parameter [Hutter2014], each cell with
+weight 1 / |grid| and the configurations of a cell equally within it, and
+each missing cell once, its value predicted by a random forest fitted on the
+configurations. With W_v the weight and m_v the weighted mean at p = v,
+
+    S_p = Σ_v W_v (m_v − ȳ)²  /  Σ_j w_j (y_j − ȳ)²,
+
+ȳ the weighted mean. This is η² on a balanced full grid, and the decomposition
+is orthogonal again, so 1 − Σ_p S_p is the share of the interactions (and of
+the spread between repeats).
+
+The values must be **finite** (ST-11): an ERT without success is +∞, and the
+variance is then undefined. By default a measure that is not finite raises;
+the option falls back to PAR-k (RT-3) on a log10 scale for every
+configuration, since ERTs of different configurations span orders of
+magnitude and the variance of the raw values is dominated by the slowest.
 
 ## How IOHanalyzer implements it
 
@@ -165,10 +207,10 @@ sensitivity.
   the first logged evaluation. Its mean over a run set is EC-5's AOCC with
   `stopped="carry_forward"`.
 - **ST-2.** A run that stopped before b (B_i < b) keeps its final quality
-  (carried forward), and the sample flags it (`stopped`), as AL-9 flags
-  fixed-budget rows. Whether it should be restarted instead is Q-ST-1; the
-  Workbench's default b is the largest budget every shown run reaches (design
-  section 12), where no run has stopped, so the choice matters only beyond it.
+  (carried forward) by default, and the sample flags it (`stopped`), as AL-9
+  flags fixed-budget rows. Restarts are the option ST-9. The Workbench's
+  default b is the largest budget every shown run reaches (design section 12),
+  where no run has stopped, so the choice matters only beyond it.
 - **ST-3.** The cumulative AOCC over a grid of budgets is the same value,
   exact at each grid budget.
 - **ST-4.** Blocks: the block variables are the Scope variables that are not
@@ -187,38 +229,49 @@ sensitivity.
   for the lowest mean rank go to the first group in name order.
 - **ST-8.** Sensitivity: S_p, the share of the variance explained by p's main
   effect, on a balanced full grid, with 1 − Σ S_p the share of interactions;
-  undefined (null) when every value is equal. Incomplete grids are Q-ST-2,
-  and `get_sensitivity` refuses them until it is answered.
+  undefined (null) when every value is equal. Other grids: ST-10; values
+  that are not finite: ST-11.
+- **ST-9.** Q-ST-1, answered by the D6 review (dvermetten, 2026-12-01): carry
+  forward (ST-2) stays the default; one seeded chain of simulated restarts
+  per run is an option (`stopped="restart"`, `seed`), FB-6's procedure with
+  one random stream per run, seeded with (seed, run id). The expected value
+  over restarts and leaving stopped runs out are not offered, since the
+  comparisons work on per-run values.
+- **ST-10.** Q-ST-2, answered by the D6 review (dvermetten, 2026-12-01): on a
+  grid that is not balanced and full, η² with a warning that the main effects
+  are confounded is the default (`incomplete="eta2"`); functional ANOVA over
+  the full grid, the missing cells predicted by a random forest
+  [Hutter2014], is the option (`incomplete="forest"`, 100 trees, `seed`). On
+  a balanced full grid both are ST-8.
+- **ST-11.** Q-ST-3, answered by the D6 review (dvermetten, 2026-12-01):
+  values that are not finite are refused by default; the option falls back
+  to PAR-k (RT-3) on a log10 scale (`fallback`, a column of PAR-k values),
+  for every configuration, with a warning.
 
-## Open questions for the D6 review
+## Questions answered by the D6 review
+
+The review of IOHinspector#59 (dvermetten, 2026-12-01) answered the three
+questions of the first proposal.
 
 - **Q-ST-1. Runs that stopped before b.** Options: (a) carry the final
-  quality forward (ST-2, implemented); (b) one seeded chain of simulated
-  restarts per run, as FB-6 does for fixed-budget values; (c) each run's
-  expected value over restarts, whose mean over the set is EC-7's AOCC; (d)
-  leave such runs out. (c) is consistent with EC-7, but it makes a run's value
-  depend on the other runs of its set, so the values are no longer independent
-  samples for the KS tests and DSC. Recommendation: (a) by default, since the
-  tests need independent values and the default b has no stopped runs; (b) as
-  an option if restarts are wanted per run.
-- **Q-ST-2. Sensitivity on an incomplete grid** (a subset such as the top k,
-  or a grid with missing cells). Then the main effects are confounded and the
-  shares can add up to more than 1. Options: (a) η² as above, with
-  interactions max(0, 1 − Σ S_p), as the design prototype draws it; (b)
-  refuse, as now; (c) functional ANOVA over the full grid with the missing
-  cells predicted by a model, such as the random forest of [Hutter2014];
-  (d) η² on the largest full sub-grid. Recommendation: (a) with a warning that
-  the remainder is not the interactions' share, because it needs no model
-  and equals the definition on a full grid.
-- **Q-ST-3. Infinite measures in the sensitivity.** An ERT without success is
-  +∞, and the variance is then undefined. Options: (a) PAR-k (RT-3) in place
-  of ERT; (b) log10 of the ERT, with failures left out; (c) refuse, as now.
-  Recommendation: (a), on a log10 scale, since ERTs of different
-  configurations span orders of magnitude and the variance of the raw values
-  is dominated by the slowest. The measure itself is the website's choice
-  (W11); iohinspector takes any finite value.
+  quality forward; (b) one seeded chain of simulated restarts per run, as
+  FB-6; (c) each run's expected value over restarts (EC-7); (d) leave such
+  runs out. Answer: (a) as the default and (b) as an option; (c) and (d) are
+  generally not needed, since the comparisons are on per-run values. See
+  ST-2, ST-9.
+- **Q-ST-2. Sensitivity on an incomplete grid.** Options: (a) η² with
+  interactions max(0, 1 − Σ S_p); (b) refuse; (c) functional ANOVA over the
+  full grid, the missing cells predicted by a model such as the random forest
+  of [Hutter2014]; (d) η² on the largest full sub-grid. Answer: (a) as the
+  default, (c) as an option. See ST-10.
+- **Q-ST-3. Infinite measures in the sensitivity.** Options: (a) PAR-k in
+  place of ERT, on a log10 scale; (b) log10 of the ERT, failures left out;
+  (c) refuse. Answer: (c) as the default, with an option to fall back to (a).
+  See ST-11.
 
-Points to confirm with the review (decided here, following the design):
+## Points to confirm with the D6 review
+
+Decided here, following the design; for the second round of the review:
 
 - Recorded parameters that are Pooled are block variables (matched, never
   combined), like every other pooled variable in Statistics except Instance.
@@ -230,10 +283,11 @@ Points to confirm with the review (decided here, following the design):
 
 ## Implementation (I34)
 
-- `get_aocc_sample(data, budgets, targets=None, by=...)` in
-  `metrics/aocc.py`: one row per run and budget with `aocc` and `stopped`,
-  for any number of budgets (ST-1 to ST-3). It reuses the quality of the
-  continuum ECDF (`ecdf._quality`).
+- `get_aocc_sample(data, budgets, targets=None, by=..., stopped=..., seed=0)`
+  in `metrics/aocc.py`: one row per run and budget with `aocc` and `stopped`,
+  for any number of budgets (ST-1 to ST-3); `stopped="restart"` for the
+  chains of ST-9. It reuses the quality of the continuum ECDF
+  (`ecdf._quality`).
 - `get_blocks(sample, value, by, blocks)`, `get_block_tests(...)` and
   `get_block_win_fractions(...)` in `metrics/stats.py` (ST-4 to ST-6). They
   take any table with one value per run, such as `get_aocc_sample`'s, and a
@@ -243,8 +297,14 @@ Points to confirm with the review (decided here, following the design):
   block values can be ranked per block and budget ("ranks over the budget").
 - `get_dsc_ranking(..., higher_is_better=True)` for the AOCC, and
   `get_dsc_posthoc(omnibus, control="best")` (ST-7).
-- `get_sensitivity(configurations, value, parameters)` in
-  `metrics/parameters.py` (ST-8).
+- `get_sensitivity(configurations, value, parameters, incomplete="eta2",
+  fallback=None, seed=0)` in `metrics/parameters.py` (ST-8, ST-10, ST-11).
+  The forest is scikit-learn's `RandomForestRegressor` (`TREES` = 100,
+  `random_state=seed`), on the configurations in one sorted order; numeric
+  and boolean parameters are numbers to it, the others one-hot categories.
+  The full grid is limited to `MAX_CELLS` (10⁶) cells. The sums run in one
+  order, so the shares are the same in every process and for every order of
+  the rows.
 
 ## Test tolerance
 
@@ -253,4 +313,11 @@ per-run AOCC, its means, win fractions, shares and sensitivity shares agree to
 a relative error of 1e-12 with independent computations: the mean of the
 per-run AOCC over a run set with `get_ecdf_auc(continuous=True,
 stopped="carry_forward")`, hand-computed areas, and the variance shares with
-an explicit two-way ANOVA on a full grid.
+an explicit two-way ANOVA on a full grid. With restarts (ST-9) the per-run
+AOCC agrees to 1e-12 with a chain simulated by hand from the same random
+streams and integrated over every evaluation; the chains are checked to be
+the same bits for any order of the runs. The full-grid decomposition (ST-10)
+agrees to 1e-12 with a hand computation on a grid whose missing cell has a
+fixed value in place of the forest's prediction; the forest itself is checked
+for reproducibility and on a case whose answer is known (a value that depends
+on one parameter only).

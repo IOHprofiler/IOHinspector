@@ -1,24 +1,36 @@
 # Changelog
 
-## Unreleased (0.3.1)
+## Unreleased (0.4.0)
 
 ### New
 
-- Workbench statistics (`docs/definitions/statistics.md`, ST-1 to ST-8,
-  proposed for the D6 review). `metrics.get_aocc_sample(data, budgets)` is each
-  run's AOCC up to each budget of a grid, in one pass; its mean over a run set
-  is `get_ecdf_auc(continuous=True, stopped="carry_forward")`.
+- Workbench statistics (`docs/definitions/statistics.md`, ST-1 to ST-11; the
+  D6 review of #59 answered Q-ST-1 to Q-ST-3). `metrics.get_aocc_sample(data,
+  budgets)` is each run's AOCC up to each budget of a grid, in one pass; its
+  mean over a run set is `get_ecdf_auc(continuous=True,
+  stopped="carry_forward")`. With `stopped="restart"` (and `seed`, 0 by
+  default) a run that stopped before b is continued by its own seeded chain
+  of simulated restarts (ST-9), the same in every process and for every grid.
   `metrics.get_blocks` gives each group's mean value per block (by default a
   (function, dimension) pair) on the blocks every group has;
   `metrics.get_block_tests` the share of blocks on which a group is
   significantly better (one-sided KS, Holm per block) and
   `metrics.get_block_win_fractions` the share of blocks on which it beats
   another, ties half. `metrics.get_sensitivity` is the share of variance each
-  configuration parameter's main effect explains on a balanced full grid.
+  configuration parameter's main effect explains on a balanced full grid. On
+  any other grid it warns that the main effects are confounded (ST-10), or,
+  with `incomplete="forest"`, decomposes the full grid with the missing cells
+  predicted by a seeded random forest. `fallback` names a column, such as
+  PAR-k, whose log10 replaces a measure that is not finite (ST-11).
 - `get_dsc_posthoc(omnibus, control="best")`: the post-hoc tests against the
   algorithm with the lowest mean rank; `get_dsc_ranking(higher_is_better=True)`
   for values such as the AOCC; `get_rank_table(within=...)` ranks within any
   columns, such as blocks and budgets.
+
+### Changed
+
+- scikit-learn is now a direct dependency (the random forest of
+  `get_sensitivity`); it was installed through skelo already.
 
 ## 0.3.0
 

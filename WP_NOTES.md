@@ -15,11 +15,11 @@ Status: in progress (step 6, the answers of the D6 review of #59)
   the missing cells predicted by a random forest. Done.
 - 6c Q-ST-3: get_sensitivity(fallback=...) for infinite values: the fallback
   column (PAR-k) on a log10 scale; refusing stays the default. Done.
-- 6d statistics.md decisions, CHANGELOG.md, FUNCTION_REFERENCE.md.
+- 6d statistics.md decisions, CHANGELOG.md, FUNCTION_REFERENCE.md. Done.
 
 ## Next step
-6d: statistics.md (Q-ST-1 to Q-ST-3 as decisions ST-9 to ST-11),
-CHANGELOG.md, FUNCTION_REFERENCE.md.
+Run the full suite through memguard and ruff; then delete WP_NOTES.md in a
+final commit (the controller pushes and re-requests the D6 review).
 
 ## Decisions
 - ST-9 (6a): FB-6's procedure (uniform draws with replacement from the run
@@ -54,6 +54,11 @@ CHANGELOG.md, FUNCTION_REFERENCE.md.
   configuration (never mixed with the measure) whenever the measure is not
   finite everywhere (inf, NaN or null), on a log10 scale, with a warning; it
   must be finite and positive.
+- The changelog heading is "Unreleased (0.4.0)", not 0.3.1 (user,
+  2026-12-09: no 0.3.1).
+- The three "points to confirm" of the first proposal (pooled parameters as
+  block variables, Friedman on DSC ranks, ties for the best) were not
+  answered by the review; they stay for its second round.
 - Default paths are checked against the branch before step 6 (169ca32) with a
   throwaway script in /home/jacob/code/ioh-work/scratch/I34 (compare.py):
   get_aocc_sample and get_sensitivity are new in I34, so origin/main has none.
