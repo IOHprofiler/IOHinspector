@@ -6,7 +6,7 @@ one dimension and lists that file's runs in order. A ``.dat`` file starts every 
 with a header line (``evaluations raw_y ...``) followed by one line per logged
 evaluation.
 
-The reader is lossless (``docs/format.md``): every data line becomes a trace row,
+The reader is lossless (``docs/guide/format.md``): every data line becomes a trace row,
 in source order, including repeated values and the final row the logger writes at
 the end of each run. Nothing is deduplicated or made monotone. Runs are split on
 header lines, never on ``evaluations == 1``. Malformed input raises

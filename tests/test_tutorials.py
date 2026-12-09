@@ -44,10 +44,13 @@ def test_notebook(notebook):
                 )
 
 
-def test_python_readme():
+def test_python_readme(tmp_path, monkeypatch):
+    """The README's python blocks run as from a clone of the repository: they read
+    ``examples/`` and write their files to the current folder (here a temporary one)."""
     fname = os.path.join(BASE_DIR, "README.md")
     assert os.path.isfile(fname)
-    os.chdir(os.path.join(BASE_DIR, "tests"))
+    (tmp_path / "examples").symlink_to(EXAMPLES_DIR, target_is_directory=True)
+    monkeypatch.chdir(tmp_path)
     with open(fname) as f:
         data = f.read().split("```")
         with io.StringIO() as buf, redirect_stdout(buf):

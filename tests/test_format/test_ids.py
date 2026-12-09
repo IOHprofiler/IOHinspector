@@ -5,7 +5,7 @@ import pytest
 
 from iohinspector.format import check_dataset_id, check_source_path, run_id, run_ids
 
-FORMAT_MD = Path(__file__).resolve().parents[2] / "docs" / "format.md"
+FORMAT_MD = Path(__file__).resolve().parents[2] / "docs" / "guide" / "format.md"
 
 
 def test_run_id_matches_the_test_vector_in_the_spec():
@@ -14,7 +14,7 @@ def test_run_id_matches_the_test_vector_in_the_spec():
         r"dataset id `([^`]+)`, source file `([^`]+)` and run index `(\d+)` give run id `(\d+)`",
         text,
     )
-    assert m, "test vector not found in docs/format.md"
+    assert m, "test vector not found in docs/guide/format.md"
     dataset_id, source_file, index, expected = m.groups()
     assert (
         run_id(dataset_id, source_file, int(index))

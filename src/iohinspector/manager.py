@@ -1,6 +1,6 @@
 """``DataManager``: the one way in for Python users.
 
-A manager holds datasets of format v1 (``docs/format.md``) and shows them as one set
+A manager holds datasets of format v1 (``docs/guide/format.md``) and shows them as one set
 of the four tables (``runs``, ``descriptors``, ``trace``, ``positions``), as polars
 LazyFrames. ``select`` narrows the runs; ``load`` builds the wide frame the metrics
 and plots take. Runs are keyed by ``run_id``, a stable hash.

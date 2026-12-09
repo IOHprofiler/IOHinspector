@@ -3,3 +3,6 @@
 # (unescaped strings, bare nan/inf), so static analysis of them is meaningless.
 exclude_paths:
   - "tests/io/fixtures/**"
+# The tutorial pages are written by scripts/build_tutorials.py from the notebooks in
+# examples/; their markdown follows the notebooks' cells.
+  - "docs/tutorials/**"

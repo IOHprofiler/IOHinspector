@@ -17,7 +17,7 @@ One row is one run with one trace row. `loss` is `raw_y`, `budget` is the evalua
 
 ## Custom CSV
 
-Any CSV with one row per logged evaluation can be read, given a *mapping*: a small JSON object that says which column holds what. The files of this example are in [`examples/custom_csv`](../examples/custom_csv).
+Any CSV with one row per logged evaluation can be read, given a *mapping*: a small JSON object that says which column holds what. The files of this example are in [`examples/custom_csv`](https://github.com/IOHprofiler/iohinspector/tree/main/examples/custom_csv), and the [tutorial](../tutorials/custom-csv.md) walks through them.
 
 `results.csv`, two algorithms on one function, three runs:
 

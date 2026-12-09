@@ -1,7 +1,7 @@
 """Line scanners for ``verify``: the data lines of each source file kind.
 
 Independent of the readers by design: everything here follows the file formats
-as ``docs/format.md`` and the reader pages describe them, not the readers' code.
+as ``docs/guide/format.md`` and the reader pages describe them, not the readers' code.
 A scanner splits a file into runs and returns, per run, the hash of its data
 lines (the ``source_rows_sha256`` rule) and its evaluations and objective values.
 

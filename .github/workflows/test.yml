@@ -28,3 +28,18 @@ jobs:
       - name: Pyright (informational)
         continue-on-error: true
         run: uv run --no-sync pyright src
+
+  docs:
+    # The docs site builds with --strict (a broken link or docstring fails), as on Read the Docs
+    runs-on: ubuntu-24.04
+    name: docs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build
+        run: |
+          python -m pip install -r docs/requirements.txt
+          python scripts/build_tutorials.py --check
+          zensical build --strict

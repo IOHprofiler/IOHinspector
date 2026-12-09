@@ -470,7 +470,7 @@ def validate_dataset(
     max_errors: int = 100,
     batch_rows: int = DEFAULT_BATCH_ROWS,
 ) -> ValidationReport:
-    """Check the dataset directory ``path`` against format v1 (``docs/format.md``).
+    """Check the dataset directory ``path`` against format v1 (``docs/guide/format.md``).
 
     Checks the manifest (JSON Schema, version, sources), the table schemas, the runs
     (run ids, uniqueness, sort order), the trace and positions (referential integrity
