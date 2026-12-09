@@ -30,8 +30,8 @@ Y_A − Y_B with a bootstrap confidence band:
   quantiles (type 7) of the bootstrap curves; α default 0.05;
 - output per p: Y_A, Y_B and their bands, and the difference with its band.
 
-Y_A and Y_B are the *quantile random variables* of [Arza2023] (checked in
-I16 against the arXiv version, 2203.07889): random variables on [0, 1] whose
+Y_A and Y_B are the *quantile random variables* of [Arza2023] (checked
+against the arXiv version, 2203.07889): random variables on [0, 1] whose
 densities are mixtures of uniform kernels, one per observation of the pooled
 sample, placed by the observation's rank, so that the two densities add up to
 2 everywhere. Tied observations share their kernels in proportion to how many
@@ -57,8 +57,8 @@ band for joint confidence 1 − α. This page follows RVCompare's code.
 - The Shiny pages call `generate_data.CDP(..., isMinimizationProblem = ...)`
   (`inst/shiny-server/server/RTPMF.R:86`, `FCEPDF.R:81`), an argument the
   function does not have and cannot absorb (no `...`), so at HEAD 20e14e4
-  these calls stop with "unused argument". I03's pinned build (`caecada^`)
-  must confirm whether this already applied there.
+  these calls stop with "unused argument". Whether this already applied at
+  the build the golden tests are pinned to (`caecada^`) is not confirmed.
 
 ## How iohinspector 0.0.8 implements it
 
@@ -73,18 +73,19 @@ No cumulative difference plot.
   without replacement to the size of the smaller one, with the caller's seed.
   The user is always told: the view and the download state both original
   sizes, the size used and which runs were dropped (`run_id`s). `subsample=False`
-  restores the error with a clear message. Decided by the D6 review (dvermetten, 2026-11-06).
+  restores the error with a clear message. Decided in review (Diederick Vermetten, 2026-11-06).
 - **CD-4.** ε defaults to 1e-80 as in IOHanalyzer.
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-CD-1 (subsample unequal run counts): yes, subsample by default, and show
   it to the user. See CD-3.
 
-Remaining points for H1: the subsample is drawn by seed from the larger set
-only (the smaller set is used whole). Confirm, or ask for repeated subsamples.
+Default chosen where the review left a detail open: the subsample is drawn
+by seed from the larger set only (the smaller set is used whole); repeated
+subsamples are not offered.
 
-## Implementation (I16)
+## Implementation
 
 `iohinspector.metrics`, in `metrics/cdp.py`:
 
@@ -112,7 +113,7 @@ Y_A, Y_B and the difference must match RVCompare to 1e-12. Bands depend on the
 random stream and are compared as distributions: the band edges from 1000
 seeded bootstraps must lie within 0.02 of RVCompare's for Y_A and Y_B, and
 within 0.04 for the difference, whose band varies about twice as much between
-seeds (up to 0.037 between two of our own seeds). The I03 fixtures have 5 runs
-per algorithm, too few for their bands to be compared across random streams,
+seeds (up to 0.037 between two of our own seeds). The golden fixtures have 5
+runs per algorithm, too few for their bands to be compared across random streams,
 so only their estimates are compared (to 1e-12); the bands are compared on
 `tests/golden/rvcompare/`, RVCompare itself on two samples of 100 values.

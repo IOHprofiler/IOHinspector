@@ -98,15 +98,14 @@ to even, as R's `round` and numpy's `round`), duplicates removed.
 ### Custom targets
 
 A user-supplied table (function, dimension, target). The website's single
-target editor (plan, section "Edit targets in one place") produces this table;
-generators only fill it.
+target editor produces this table; generators only fill it.
 
 ### Relative targets
 
-The Workbench moves one target t over every pair of its scope (W30, the `t`
-of the workspace state). With a known optimum t is a precision, the same for
-every pair (TG-8, AL-7). Without one, the design shows targets "as relative"
-(the Workbench design, "Targets and budget"): a
+The Workbench of the IOHanalyzer website moves one target t over every pair
+of its scope (the `t` of its workspace state). With a known optimum t is a
+precision, the same for every pair (TG-8, AL-7). Without one, the Workbench
+design shows targets "as relative" (its "Targets and budget" section): a
 **relative level** r ∈ [0, 1], turned into a target per pair.
 
 For a pair p, let f_lo < f_hi be the bounds of its default targets: those of
@@ -191,8 +190,8 @@ explicitly.
 - Runlength-based targets (`RunlengthBasedTargetValues`,
   `cocopp/pproc.py` 253–559): per (function, dimension) the target that a
   reference algorithm (best 2009) reaches within a given budget factor times
-  the dimension. Used in COCO's "expensive" setting. Not part of IOHanalyzer
-  and not on the parity list.
+  the dimension. Used in COCO's "expensive" setting. Not part of
+  IOHanalyzer.
 - Hitting times are computed on an internal grid of 5 levels per decade and
   a requested target is rounded to the next stricter level (see
   [alignment](alignment.md)).
@@ -222,7 +221,7 @@ explicitly.
 
 ## Differences
 
-| Item | IOHanalyzer | cocopp | iohinspector 0.0.8 | Proposed |
+| Item | IOHanalyzer | cocopp | iohinspector 0.0.8 | Decided |
 |---|---|---|---|---|
 | Default ECDF targets | 10 log-linear per pair | 51 bbob | 50 log over all data | 10 log-linear per pair |
 | Range | observed per pair | fixed | observed, global | observed per pair |
@@ -236,15 +235,15 @@ explicitly.
 ## Decisions
 
 - **TG-1.** Generators: `log-linear` (default, 10 per pair), `linear`,
-  `bbob` (51) and custom tables. This answers the plan's question: log-spaced
-  by default, per problem, with the COCO 51-target grid available.
+  `bbob` (51) and custom tables. This answers how targets are generated:
+  log-spaced by default, per problem, with the COCO 51-target grid available.
 - **TG-2.** Ranges come from the observed values of the current selection,
   per (function, dimension) pair, including both ends.
 - **TG-3.** Under log spacing the range is generated from the data so that it
   separates the smallest from the largest value sensibly: a minimum ≤ 0 is
   replaced by the smallest positive observed value, and a user-given `lower`
   takes precedence. 1e-12 is a default only when no other information is
-  available (no positive observed value and no `lower`). Decided by the D6 review (dvermetten, 2026-11-06).
+  available (no positive observed value and no `lower`). Decided in review (Diederick Vermetten, 2026-11-06).
 - **TG-4.** The default single target per pair mirrors under maximisation
   (98 % quantile, max over algorithms).
 - **TG-5.** Budget grids are rounded to the nearest integer, never truncated,
@@ -253,7 +252,7 @@ explicitly.
   "fixed_budget"` argument; IOHanalyzer's inverted `which` default and bug B1
   are not ported.
 - **TG-7.** cocopp's runlength-based targets are an enhancement to look at after
-  launch; they are not part of I10. Decided by the D6 review (dvermetten, 2026-11-06).
+  launch; they are not part of the target generators. Decided in review (Diederick Vermetten, 2026-11-06).
 - **TG-8.** Default bounds come from the suite registry where it gives both
   (BBOB and SBOX: 1e-8 to 1e2 on Δf), for the default target grid, the
   continuum ECDF and the AOCC; other suites keep the observed range; the
@@ -269,7 +268,7 @@ explicitly.
   website passes the whole selection, so hiding a group moves no target.
   Decided by the maintainers on 2026-12-09 (Q-TG-3).
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-TG-1 (floor for log-spaced targets): generate the range so that it has a
   sensible separation from smallest to largest; 1e-12 is not useful at all
@@ -277,10 +276,11 @@ explicitly.
 - Q-TG-2 (cocopp's runlength-based targets): an enhancement after launch. See
   TG-7.
 
-Remaining points for H1: the review did not say what "sensible" means beyond
-the data's own range. I use the smallest positive observed value as the lower
-end and give no automatic clipping of the span (for example to 12 decades);
-the 1e-12 fallback then applies only when nothing positive was observed.
+Default chosen where the review left a detail open: the review did not say
+what "sensible" means beyond the data's own range. The smallest positive
+observed value is the lower end, and the span is not clipped automatically
+(for example to 12 decades); the 1e-12 fallback then applies only when
+nothing positive was observed.
 
 ## Questions decided by the maintainers
 
@@ -303,7 +303,7 @@ the 1e-12 fallback then applies only when nothing positive was observed.
   Recommendation: (a) with (i) now; (c) once the repository keeps best-known
   values per problem. **Decided** (maintainers, 2026-12-09): the recommendation; (c) comes later.
 
-## Implementation (I37)
+## Implementation: relative targets
 
 `targets.get_relative_targets(data, levels, *, scale_f_log, maximization,
 lower, upper)`: per pair and level, columns `function_id`, `dimension`,

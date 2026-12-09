@@ -72,8 +72,8 @@ direction, see below).
 
 #### Constraint violations in IOHexperimenter
 
-Read from `source/iohexperimenter` at 1e44e067 (the sources; no logged data
-was needed). This answers Q-PA-1.
+Read from IOHexperimenter's source at commit 1e44e067 (no logged data was
+needed). This answers Q-PA-1.
 
 - A constraint has an enforcement `Enforced` (`include/ioh/problem/constraints.hpp`
   9–18): `NOT` (nothing computed; the logged violation is always 0), `HIDDEN`
@@ -108,8 +108,8 @@ was `HIDDEN` or `NOT`, so the post-hoc penalties here are meant for those;
 `ignore` is right for `SOFT`, `HARD` and `OVERRIDE` data. The default rule
 `feasible = "zero"` is correct for box and functional constraints; load-type
 violations (graph, pack-while-travel) need the user to give their threshold
-(a callable `feasible`). The reader (I05) must keep the signed violation
-unchanged.
+(a callable `feasible`). The IOHexperimenter reader must keep the signed
+violation unchanged.
 
 ## How IOHanalyzer implements it
 
@@ -157,7 +157,7 @@ unchanged.
   `get_FV.DataSet` and `get_RT.DataSet` (`R/DataSet.R` 1332–1373) apply it to
   the raw value matrix `FV_raw_mat` and the `violation` column, then recompute
   the running best (`cummin`/`cummax`) and the RT matrix. So the penalty is
-  applied before best-so-far, as proposed. Two defects: "Penalize Absolute"
+  applied before best-so-far, as decided (PA-4). Two defects: "Penalize Absolute"
   adds the factor to **every** row, feasible or not; and penalties are always
   added, which under maximisation makes an infeasible value better.
 
@@ -166,11 +166,11 @@ unchanged.
 No parameter, position or constraint functions. Extra logged columns are
 read but not analysed; positions are used only by the single-run heat map
 and trajectory helpers (`metrics/single_run.py`, `metrics/trajectory.py`),
-which are outside the parity list.
+which these definitions do not cover.
 
 ## Differences
 
-| Item | IOHanalyzer | iohinspector 0.0.8 | Proposed |
+| Item | IOHanalyzer | iohinspector 0.0.8 | Decided |
 |---|---|---|---|
 | Parameter at budget | next logged row (≥ b) | – | last row ≤ b, carried forward |
 | Parameter at target (JSON data) | wrong rows, counts | – | value on the hitting row |
@@ -190,7 +190,7 @@ which are outside the parity list.
   four methods above; "absolute" penalises only infeasible rows and every
   penalty makes the value worse under both directions. A row is infeasible when
   v ≠ 0 by default, so negative violations are supported (`feasible` selects
-  other rules); the penalty size uses |v|. Decided by the D6 review (dvermetten, 2026-11-06).
+  other rules); the penalty size uses |v|. Decided in review (Diederick Vermetten, 2026-11-06).
 - **PA-5.** IOHanalyzer's JSON parameter-by-target lookup is not ported; the
   golden tests name PA-1.
 - **PA-6.** The signed violation is stored and passed through as logged,
@@ -198,21 +198,22 @@ which are outside the parity list.
   types, as documented above: 0 is feasible for box and functional constraints,
   and the load-type violations of the graph and pack-while-travel problems need
   a user-given threshold. Logged y values of `SOFT`, `HARD` and `OVERRIDE`
-  constraints already contain the penalty. Decided by the D6 review (dvermetten, 2026-11-06).
+  constraints already contain the penalty. Decided in review (Diederick Vermetten, 2026-11-06).
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-PA-1 (values a constraint violation can take): IOHexperimenter's sources
   were checked, see "Constraint violations in IOHexperimenter". Negative
   values are possible (functional constraints) and are supported. See PA-4 and
   PA-6.
 
-Remaining points for H1: the default feasibility rule v ≠ 0 and the size |v|^p
-(with p = 1), which keep "a penalty never improves a value" while supporting
-negative violations; the review asked only that negative values be supported.
-Whether load-type violations need a different default is for the user to see.
+Defaults chosen where the review left a detail open: the default feasibility
+rule v ≠ 0 and the size |v|^p (with p = 1), which keep "a penalty never
+improves a value" while supporting negative violations; the review asked only
+that negative values be supported. Load-type violations keep this default and
+need a user-given threshold (PA-6).
 
-## Implementation (I14)
+## Implementation
 
 `iohinspector.metrics`, in `metrics/parameters.py`. Every function takes all
 logged rows (`DataManager.load(monotonic=False)`), not a best-so-far load.

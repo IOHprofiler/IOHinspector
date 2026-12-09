@@ -23,9 +23,9 @@ Sources: [Eftimov2020], [DSCTool2022], [dsc-core], [IOHanalyzer]; see
   them and quotes only short phrases.
 - **[dsc-core]**, the public source of DSCTool's core library (Java, GPL-3.0-or-
   later), read in full at commit 4b2f2d9 (19 August 2019, library version 1.4)
-  with the user's permission (Q-DS-3). This page states facts about the
-  algorithm in its own words. No code was copied or translated, and I18 must
-  not do so either: iohinspector is BSD-3-Clause. Where the page says "dsc-core does
+  with the maintainers' permission (Q-DS-3). This page states facts about the
+  algorithm in its own words. No code was copied or translated, and the
+  implementation must not do so either: iohinspector is BSD-3-Clause. Where the page says "dsc-core does
   X", it describes that commit, not necessarily service version 1.5.
 - **[DSCExample]**: the example requests and responses of [Eftimov2020]
   section 5 and [DSCTool2022] section 3 (3 algorithms, the 22 BBOB functions
@@ -86,8 +86,7 @@ Reconciled with the sources:
   mean rank and is the significantly better control ([Eftimov2020] p. 10).
   IOHanalyzer's sign flip under maximisation is therefore right (DQ-1).
 - **Missing values.** The documented format has no missing value, so the
-  PAR-k, ERT and Remove-na options are entirely the client's, as the plan
-  says. Nothing in the sources conflicts with them.
+  PAR-k, ERT and Remove-na options are entirely the client's. Nothing in the sources conflicts with them.
 - **Ties.** PAR-1, PAR-10 and ERT give every failed run of a set the same
   value (with equal budgets), so samples with failures contain ties. Step 2
   says how the tests treat them (DQ-2).
@@ -429,7 +428,7 @@ and marks p ≤ α (`RT_DSCinterface.R` 138–157; see DQ-19).
 
 ## How iohinspector implements it
 
-iohinspector 0.0.8 had no DSC. Since I18, `iohinspector.metrics` computes it
+iohinspector 0.0.8 had no DSC. Since 0.3.0, `iohinspector.metrics` computes it
 locally (`metrics/dsc.py`), one function per step:
 
 - `get_dsc_sample(data, *, perspective, targets, by, na, k, maximization)`:
@@ -439,7 +438,7 @@ locally (`metrics/dsc.py`), one function per step:
   monte_carlo_iterations, seed)`: step 2 and practical DSC, returning
   `DscRanking` (`ranked_matrix`, `number_algorithms`, `valid_methods`,
   `parametric_tests`, `dropped_problems`). An algorithm is a group of `by`
-  (D17); a problem is a group of `problem`, by default (function, dimension).
+  (any [descriptors](../guide/data-model.md#descriptors)); a problem is a group of `problem`, by default (function, dimension).
 - `get_dsc_omnibus(ranking, *, method, alpha)`: step 3, returning
   `DscOmnibus` (`method`, `message`, `p_value`, `t`, `algorithm_means`, `n`).
 - `get_dsc_posthoc(omnibus)`: step 4 for every algorithm as control, returning
@@ -501,8 +500,7 @@ iohinspector against the service (all deliberate):
 
 ## Decisions
 
-- **DS-1.** iohinspector implements DSC locally (no network), as the plan's
-  I18 decides.
+- **DS-1.** iohinspector implements DSC locally (no network).
 - **DS-2. Inputs.** As step 1, with the run's budget taken from run metadata
   (fixing the PAR-1/PAR-10 NA defect), fixed-budget values oriented so that
   smaller is better, and default targets from TG-4 (B1 not ported). A
@@ -520,7 +518,7 @@ iohinspector against the service (all deliberate):
   options PAR-1 and PAR-10 are the cases k = 1 and k = 10; they differ from
   IOHanalyzer's client only where budgets differ between runs of a set, because
   the client charges each run its own budget. The two PAR-k conventions are
-  unified. Decided by the D6 review (dvermetten, 2026-11-06). When no run
+  unified. Decided in review (Diederick Vermetten, 2026-11-06). When no run
   succeeds, the ERT option uses the sum of the runs' budgets, as
   IOHanalyzer's documentation states, also for JSON data.
 - **DS-4. Ranking.** Step 2 as settled: all pairs, KS or AD (default AD,
@@ -551,13 +549,12 @@ iohinspector against the service (all deliberate):
 - **DS-9 to DS-14**: the minimal decisions in steps 2 and 3 and under
   practical DSC.
 
-## Optional recordings for I18 step 2
+## Optional recordings
 
 The two rows below concern behaviour of service 1.5 that dsc-core 1.4 does
-not show. They need an account, which a person registers (a **HUMAN** step;
-agents never read IOHanalyzer's stored credentials). If the service cannot
-be reached or no account is available, I18 implements DS-13 and DS-14 as
-written and this page is the reference. A recording that disagrees changes
+not show. Recording them needs an account with the service. Without the
+recordings, iohinspector implements DS-13 and DS-14 as written and this page
+is the reference. A recording that disagrees changes
 the decision only for the point it covers, recorded on this page first.
 Each recording names the base URL and service version.
 
@@ -566,24 +563,24 @@ Each recording names the base URL and service version.
 | DQ-12, DQ-15 | Name, sidedness and p-value of the two-algorithm test (DS-13) | k = 2, n = 10 and 30, one algorithm better on most problems; compare with scipy `wilcoxon` one- and two-sided |
 | DQ-14 | Smallest n with omnibus methods (DS-14) | k = 2 and 3, n = 1, 2, 3, 5 |
 
-## Open questions for the user
+## Questions answered or decided
 
-None. Answered or decided:
+None is open.
 
-- Q-DS-1 (answered): the user supplied [Eftimov2020] and [DSCTool2022].
+- Q-DS-1 (answered): the maintainers supplied [Eftimov2020] and [DSCTool2022].
   [Eftimov2017] and [Eftimov2019] were not supplied and no open copy was
   found; dsc-core settles what they would have.
 - Q-DS-2 (answered): the two PAR-k conventions are unified, user-customisable
-  with a sensible default. Decided by the D6 review (dvermetten, 2026-11-06).
+  with a sensible default. Decided in review (Diederick Vermetten, 2026-11-06).
   The default is k = 10, matching the answer to Q-RT-1, and the definition is
-  the summary's (RT-3). See DS-3. Remaining point for H1: the shared
-  definition uses one cutoff per run set rather than each run's own budget; the
-  review did not say which of the two to keep.
-- Q-DS-3 (answered): the user allows reading [dsc-core] to settle the
+  the summary's (RT-3). See DS-3. Default chosen where the review left a
+  detail open: the shared definition uses one cutoff per run set rather than
+  each run's own budget; the review did not say which of the two to keep.
+- Q-DS-3 (answered): the maintainers allowed reading [dsc-core] to settle the
   algorithm, with no copying or translation of its code into iohinspector.
   This page describes it in its own words.
 - Q-DS-4 (decided): the example files state no licence, so they are not
-  committed. This page cites their numbers as facts. I18 tests may download
+  committed. This page cites their numbers as facts. The tests may download
   them at test time from the pinned Wayback Machine snapshots and skip when
   offline; the numbers cited here are the committed reference.
 - Q-DS-5 (decided): no. One ε per call, as the service and IOHanalyzer do.

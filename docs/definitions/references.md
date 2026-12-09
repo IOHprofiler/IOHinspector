@@ -1,15 +1,15 @@
 # References
 
 The definition pages cite these works by key, for example [Hansen2021]. Every
-entry was checked against a bibliographic database during the I02 audit
-(November 2026): Crossref (`api.crossref.org`), arXiv, OpenAlex or the
+entry was checked against a bibliographic database during the audit of the
+definitions (November 2026): Crossref (`api.crossref.org`), arXiv, OpenAlex or the
 publisher's own page. "Checked" means that the authors, title, venue, year and
 DOI below were confirmed there. Paywalled papers were not re-read for this
 audit. Where a page states what a paper defines, the statement is
 cross-checked against the reference implementation by the same authors (cocopp
 for COCO, the R packages for their methods) and the page says so.
 
-Corrections to the starting list in `plan/iohinspector.md` are marked
+Where the details first listed for a work were wrong, the entry is marked
 **Correction**.
 
 ## Runtime, ERT and COCO
@@ -56,9 +56,9 @@ Corrections to the starting list in `plan/iohinspector.md` are marked
   genetic algorithms by tuning for anytime performance. *IEEE Transactions on
   Evolutionary Computation* 26(6):1526–1538, 2022.
   doi:10.1109/TEVC.2022.3159087. Checked: Crossref.
-- **[IOHanalyzer]** IOHanalyzer R package, reference copy
-  `source/IOHanalyzer` at commit 20e14e4. Paths in the pages are relative to
-  that folder.
+- **[IOHanalyzer]** IOHanalyzer R package,
+  <https://github.com/IOHprofiler/IOHanalyzer>, at commit 20e14e4. Paths in
+  the pages are relative to the root of its source tree.
 - **[iohinspector]** iohinspector 0.0.8, commit f0c25d3. Paths in the pages
   are relative to `src/iohinspector/`.
 
@@ -174,8 +174,8 @@ Corrections to the starting list in `plan/iohinspector.md` are marked
   Using the empirical attainment function for analyzing single-objective
   black-box optimization algorithms. *IEEE Transactions on Evolutionary
   Computation* 29(5):1774–1782, 2025 (online 2024).
-  doi:10.1109/TEVC.2024.3462758. Checked: Crossref. **Correction:** the plan
-  lists it as TEVC 2024; the issue is 2025. Open preprint arXiv:2404.02031
+  doi:10.1109/TEVC.2024.3462758. Checked: Crossref. **Correction:** first
+  listed as TEVC 2024; the issue is 2025. Open preprint arXiv:2404.02031
   (v3). Its abstract states that the target-based ECDF approximates the EAF
   and that the average area over the convergence curves is an equivalent
   measure of anytime performance. Checked: Crossref, arXiv abstract.
@@ -216,8 +216,8 @@ Corrections to the starting list in `plan/iohinspector.md` are marked
   Reference implementation of [Arza2023]. Checked: CRAN.
 - **[eaf]**, **[moocore]**: the R package `eaf` (used by IOHanalyzer) and the
   Python package `moocore` (a dependency of iohinspector), both maintained by
-  M. López-Ibáñez. `eaf` 2.5 is pinned in I03; I17 checked `moocore`
-  0.1.8 and 0.3.2 against it (see [eaf](eaf.md)).
+  M. López-Ibáñez. `eaf` 2.5 is pinned in the golden test container;
+  `moocore` 0.1.8 and 0.3.2 were checked against it (see [eaf](eaf.md)).
 - **[Shapley1953]** L. S. Shapley. A value for n-person games. In H. W. Kuhn,
   A. W. Tucker (eds.), *Contributions to the Theory of Games II*, Annals of
   Mathematics Studies 28, Princeton University Press, pp. 307–318, 1953.
@@ -260,18 +260,17 @@ repository copy did not answer on 10 November 2026); they were not read.
   web-service-based framework for statistical comparison of stochastic
   optimization algorithms. *Applied Soft Computing* 87:105977, 2020 (online
   5 December 2019). doi:10.1016/j.asoc.2019.105977. Open access, CC BY-NC-ND
-  4.0. Checked: Crossref, and read in full from the supplied copy
-  (`ioh_web/dsc/paper.pdf` in the rebuild workspace, gitignored). Page
-  numbers cited in [dsc](dsc.md) are the journal's pages 1–11.
+  4.0. Checked: Crossref, and read in full from a supplied copy (not in the
+  repository). Page numbers cited in [dsc](dsc.md) are the journal's pages
+  1–11.
 - **[DSCTool2022]** T. Eftimov, G. Petelin, U. Škvorc, P. Korošec. DSCTool: a
   web-service-based framework for statistical comparison of stochastic
   optimization algorithms, version 1.5. Service documentation, 20 January
   2022, 14 pages. Note the extra author (Urban Škvorc). The v1.4 edition was
   served at `https://ws.ijs.si:8443/dsc-1.4/documentation.pdf`
-  ([Eftimov2020] p. 5). Checked: read in full from the supplied copy
-  (`ioh_web/dsc/documentation.pdf`, gitignored). Page numbers cited in
-  [dsc](dsc.md) are PDF pages. From page 2 on, the printed page number is one
-  lower. Its section 3 and [Eftimov2020] section 5 link example requests and
+  ([Eftimov2020] p. 5). Checked: read in full from a supplied copy (not in
+  the repository). Page numbers cited in [dsc](dsc.md) are PDF pages. From
+  page 2 on, the printed page number is one lower. Its section 3 and [Eftimov2020] section 5 link example requests and
   responses at `https://cs.ijs.si/dl/dsctool/` (`dsc.json`, `dsc.result`,
   `omnibus.json`, `omnibus.result`, `posthoc.json`, `posthoc.result` and
   others). These answered without credentials on 6 November 2026 and gave
@@ -281,7 +280,7 @@ repository copy did not answer on 10 November 2026); they were not read.
   named in [Eftimov2020] pp. 3 and 5. Licence GPL-3.0-or-later. Last commit
   4b2f2d9 of 19 August 2019 (Maven version 1.4), which is older than
   service version 1.5. Checked: cloned and read in full on 10 November 2026,
-  with the user's permission (Q-DS-3 in [dsc](dsc.md)); not copied. It uses
+  with the maintainers' permission (Q-DS-3 in [dsc](dsc.md)); not copied. It uses
   Apache Commons Math 3.6.1 [CommonsMath361], ELKI 0.7.1 [ELKI071],
   datumbox 0.8.1 (Levene's test) and a bundled `jsc.jar` (ranking).
 - **[DSCExample]** The DSCTool example of [Eftimov2020] section 5:

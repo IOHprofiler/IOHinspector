@@ -327,23 +327,23 @@ per pair. Nothing is ranked over a grid of budgets.
   effect, on a balanced full grid, with 1 − Σ S_p the share of interactions;
   undefined (null) when every value is equal. Other grids: ST-10; values
   that are not finite: ST-11.
-- **ST-9.** Q-ST-1, answered by the D6 review (dvermetten, 2026-12-01): carry
-  forward (ST-2) stays the default; one seeded chain of simulated restarts
+- **ST-9.** Q-ST-1, answered in review (Diederick Vermetten, 2026-12-01):
+  carry forward (ST-2) stays the default; one seeded chain of simulated restarts
   per run is an option (`stopped="restart"`, `seed`), FB-6's procedure with
   one random stream per run, seeded with (seed, run id). The expected value
   over restarts and leaving stopped runs out are not offered, since the
   comparisons work on per-run values.
-- **ST-10.** Q-ST-2, answered by the D6 review (dvermetten, 2026-12-01): on a
-  grid that is not balanced and full, η² with a warning that the main effects
+- **ST-10.** Q-ST-2, answered in review (Diederick Vermetten, 2026-12-01): on
+  a grid that is not balanced and full, η² with a warning that the main effects
   are confounded is the default (`incomplete="eta2"`); functional ANOVA over
   the full grid, the missing cells predicted by a random forest
   [Hutter2014], is the option (`incomplete="forest"`, 100 trees, `seed`). On
   a balanced full grid both are ST-8.
-- **ST-11.** Q-ST-3, answered by the D6 review (dvermetten, 2026-12-01):
+- **ST-11.** Q-ST-3, answered in review (Diederick Vermetten, 2026-12-01):
   values that are not finite are refused by default; the option falls back
   to PAR-k (RT-3) on a log10 scale (`fallback`, a column of PAR-k values),
   for every configuration, with a warning.
-- **ST-12.** Tournament over blocks (I36): GL-1 on the common blocks (ST-4)
+- **ST-12.** Tournament over blocks: GL-1 on the common blocks (ST-4)
   and the runs' values. Per round, block and unordered pair of groups, one
   game between one run of each, drawn uniformly with replacement; the better
   value wins, exact equality draws, an undefined value loses and two draw. R
@@ -353,25 +353,25 @@ per pair. Nothing is ranked over a grid of budgets.
   own from the same seed. On raw runs the target belongs to the block;
   without block variables `get_tournament_ranking` is GL-1 unchanged.
   Decided: Q-ST-4 (a) and Q-ST-5 (a) (maintainers, 2026-12-09).
-- **ST-13.** Elo next to Glicko-2 (I36): for the same values, blocks, rounds
+- **ST-13.** Elo next to Glicko-2: for the same values, blocks, rounds
   and seed both methods rate the same games; Elo's order within a round is
   drawn after the games (GL-4).
-- **ST-14.** Ranks over a grid of budgets (I36): per budget, each group's
+- **ST-14.** Ranks over a grid of budgets: per budget, each group's
   score is its Glicko-2 or Elo rating (higher is better), its mean DSC rank
   or its mean Friedman rank of the block values (lower is better), on the
   blocks every group has at that budget; its rank is the position of the
   score among the groups', 1 the best, ties the average position. Every
   budget is ranked as a separate call would rank it. Decided: Q-ST-6 (a)
   (maintainers, 2026-12-09).
-- **ST-15.** A run set that stops early (I36) is ranked on its runs' values
+- **ST-15.** A run set that stops early is ranked on its runs' values
   as the sample defines them: carried forward by default (ST-2), or its
   chains of restarts (ST-9). The ranks report the share of its runs that
   stopped before b. Decided: Q-ST-7 (a) (maintainers, 2026-12-09).
 
-## Questions answered by the D6 review
+## Questions answered in review
 
-The review of IOHinspector#59 (dvermetten, 2026-12-01) answered the three
-questions of the first proposal.
+Diederick Vermetten's review of IOHinspector#59 (2026-12-01) answered the
+first three questions.
 
 - **Q-ST-1. Runs that stopped before b.** Options: (a) carry the final
   quality forward; (b) one seeded chain of simulated restarts per run, as
@@ -389,11 +389,11 @@ questions of the first proposal.
   (c) refuse. Answer: (c) as the default, with an option to fall back to (a).
   See ST-11.
 
-## Questions decided by the maintainers (I36)
+## Questions decided by the maintainers
 
-The maintainers chose the default of each on 2026-12-09, in place of a second round
-of the D6 review; the defaults are implemented and tested, the alternatives
-are not.
+The maintainers chose the default of each on 2026-12-09, in place of a second
+round of review; the defaults are implemented and tested, the alternatives are
+not.
 
 - **Q-ST-4. Which runs meet in a game over blocks.** Options: (a) one run of
   each group, drawn at random from its runs in the block for every game
@@ -456,7 +456,7 @@ Decided here, following the design; confirmed by the maintainers on 2026-12-09:
   successor on a column of per-run values is `get_block_ratings(sample,
   value, by, blocks, method="elo", seed=...)`.
 
-## Implementation (I34)
+## Implementation: per-run AOCC, blocks and sensitivity
 
 - `get_aocc_sample(data, budgets, targets=None, by=..., stopped=..., seed=0)`
   in `metrics/aocc.py`: one row per run and budget with `aocc` and `stopped`,
@@ -481,7 +481,7 @@ Decided here, following the design; confirmed by the maintainers on 2026-12-09:
   order, so the shares are the same in every process and for every order of
   the rows.
 
-## Implementation (I36)
+## Implementation: rankings over blocks
 
 In `metrics/ranking.py`, on the tournament of `get_tournament_ranking` and the
 rating updates `glicko2` and `elo` of [glicko2](glicko2.md):
@@ -490,8 +490,8 @@ rating updates `glicko2` and `elo` of [glicko2](glicko2.md):
   that smaller is better, an undefined value as +∞, so two of them draw)
   sorted by block, group and run id, `_play`'s draws per block, and the game
   list rated by `glicko2` or `elo` (`_rate`). `get_tournament_ranking` without
-  blocks goes through it too, and gives the same bits as before I36 on the
-  test fixtures (both methods, both perspectives, one or several targets per
+  blocks goes through it too, and gives the same bits as the earlier code on
+  the test fixtures (both methods, both perspectives, one or several targets per
   pair, missing pairs, several seeds).
 - `get_block_ratings(sample, value, by, blocks, *, view=(), seed,
   method="glicko2", rounds=25, tau=0.5, higher_is_better=False)`: the
@@ -532,7 +532,7 @@ fixed value in place of the forest's prediction; the forest itself is checked
 for reproducibility and on a case whose answer is known (a value that depends
 on one parameter only).
 
-The rankings of I36 are checked exactly. The tournaments over blocks are
+The rankings over blocks and over the budget are checked exactly. The tournaments over blocks are
 compared with games played by hand from ST-12's order of draws: the game list,
 the records (games, wins, draws, losses) and the ratings, which are `glicko2`
 or `elo` on that list, Elo in the order drawn after the games (GL-4), agree

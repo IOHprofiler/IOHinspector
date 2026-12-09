@@ -1,8 +1,8 @@
 # Performance
 
 How fast iohinspector computes what the website shows, how to measure it, and
-where the limits are. The targets of the website plan, on its 64-core server
-with `POLARS_MAX_THREADS=16`, are the full ERT table in under 5 s and a
+where the limits are. The website's targets, on its 64-core server with
+`POLARS_MAX_THREADS=16`, are the full ERT table in under 5 s and a
 single-function view in under 0.3 s.
 
 ## Measuring

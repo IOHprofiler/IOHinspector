@@ -46,7 +46,7 @@ split over several files still counts once.
 
 The budget axis is evaluations, optionally divided by the dimension, which is
 cocopp's default (`divide_by_dimension = True`, `cocopp/compall/pprldmany.py:49`)
-and the BBOB-style figure's axis (I19).
+and the axis of the BBOB-style figure ([figures](../guide/figures.md)).
 
 ### Area under the ECDF (AUC)
 
@@ -172,9 +172,8 @@ improved. That is IOHanalyzer's rule.
 
 ### Bootstrap band
 
-The Workbench draws a band around each ECDF curve (ioh-web
-`design/w19/bench/README.md`, section 4, "Settings per view"; the prototype
-labels it a bootstrap 90 % band). The band shows how far the curve could move
+The Workbench of the IOHanalyzer website draws a band around each ECDF curve
+(its design labels it a bootstrap 90 % band). The band shows how far the curve could move
 with other runs of the same algorithms on the same pairs and targets. For a
 group A with run sets S_{A,p} (n_{A,p} runs on pair p ∈ P) and a budget x:
 
@@ -217,7 +216,7 @@ of the rows, and a group's band does not depend on the other groups in the
 selection, as for the sampled restarts. The default seed is 0, as FB-6's.
 
 *With restarts.* A replicate's restarts are sampled as those of the estimate
-(EC-7, I22b): `restarts.SAMPLES` draws per run set and number of failed runs,
+(EC-7): `restarts.SAMPLES` draws per run set and number of failed runs,
 from the same uniform numbers. So every replicate equals the sampled ECDF of
 its resampled runs (`get_ecdf` on them), and the band is the bootstrap of the
 estimator that is drawn. Its cost is about `n_bootstrap` times that of the
@@ -347,8 +346,7 @@ fixed number of **simulated restarts** of runtimes (`toolsstats.drawSP`,
 longer, restarted runtimes instead of counting as "not reached". Each
 (function, target) pair has equal weight. The x axis is evaluations divided by
 the dimension. The "x" markers show a budget estimate per function, not a
-data point. Simulated restarts are not part of IOHanalyzer or of the parity
-list.
+data point. Simulated restarts are not part of IOHanalyzer's ECDF.
 
 `drawSP` draws the first run of each sample from a permutation of the runs
 (derandomised) and each restart uniformly at random. A sample is the sum of
@@ -383,11 +381,13 @@ the simulated restarts themselves ([Hansen2016pa], section 3.2.1).
 
 ## Worked example: why 0.67 and 0.90 differ
 
-The plan records only the two numbers, not the input that produced them, so
-this section re-derives the gap from the definitions. Both tools' own code
-was run: IOHanalyzer's R functions sourced from `source/IOHanalyzer` (R 4.3.3,
-`align.cc` compiled with Rcpp, the package itself not installed), and
-iohinspector 0.0.8 from the worktree under polars 1.44.2.
+An earlier comparison of iohinspector 0.0.8 with IOHanalyzer found ECDF
+values of 0.67 and 0.90 on the same data, but recorded only the two numbers,
+not the input that produced them, so this section re-derives the gap from the
+definitions. Both tools' own code was run: IOHanalyzer's R functions sourced
+from its source tree (R 4.3.3, `align.cc` compiled with Rcpp, the package
+itself not installed), and iohinspector 0.0.8 from source under polars
+1.44.2.
 
 **Data.** One algorithm, one function, minimisation, three runs, each logged
 in IOHexperimenter format with evaluations 1, 10 and 100 and budget 100:
@@ -447,13 +447,13 @@ iohinspector's value unstable:
 5. *Weighting:* IOHanalyzer weights pairs equally, iohinspector weights runs
    equally across all functions in the frame.
 
-I12's golden test encodes the three-run example: 0.70 for the IOHanalyzer
+A golden test encodes the three-run example: 0.70 for the IOHanalyzer
 definition, 0.733 for the agreed target ECDF (EC-1) and 0.75 for the
 continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
 
 ## Differences
 
-| Item | IOHanalyzer | cocopp | iohinspector 0.0.8 | Proposed |
+| Item | IOHanalyzer | cocopp | iohinspector 0.0.8 | Decided |
 |---|---|---|---|---|
 | ECDF kind | 10 targets per pair | 51 targets, simulated restarts | continuum of targets | targets (EC-1); continuum kept as AOCC/EAF view |
 | Hit rule | strict | ≤ | ≤ | ≤ |
@@ -476,8 +476,9 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
   each target and each run within the pair. When the compared algorithms do not
   all have the same pairs, only the common pairs are used and a clear warning
   says which pairs were dropped. A parameter (`pairs = "all"`) averages over
-  each algorithm's own pairs; it still raises the warning. This answers the
-  plan's question. Decided by the D6 review (dvermetten, 2026-11-06).
+  each algorithm's own pairs; it still raises the warning. This answers
+  whether an aggregated ECDF weights each pair or each target equally.
+  Decided in review (Diederick Vermetten, 2026-11-06).
 - **EC-3.** The ECDF is computed exactly at the hitting times; display grids
   only sample it.
 - **EC-4.** The AUC is the exact normalised integral over [b_lo, b_hi] on the
@@ -498,8 +499,8 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
   restarts are sampled (1000 draws per run set and F, a fixed seed), so every
   call gives the same result; `stopped = "restart_exact"` computes their
   expected value E_t exactly, at a cost that grows with the horizon. Sampling
-  is the default since 2026-11-23 (the user's decision), after I22 measured
-  the exact computation at 167 s for the 20-D COCO set up to 10⁷·D.
+  is the default since 2026-11-23 (the maintainers' decision), after the
+  exact computation was measured at 167 s for the 20-D COCO set up to 10⁷·D.
   A run that reached a target is not restarted for it. `stopped =
   "carry_forward"` gives the ECDF without restarts. The default differs from
   IOHanalyzer, which carries forward, and from FB-6's default for the
@@ -513,9 +514,9 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
   the maintainers, 2026-11-20. The EAF keeps carrying forward by default and
   restarts on request (EA-6, [eaf](eaf.md)), so the defaults of the AOCC and
   of the EAF differ. The deprecated `get_aocc` and `get_data_ecdf` keep no
-  restarts (the maintainers, 2026-11-20). Decided by the D6 reviews of #42
-  (fixed-budget ECDF) and #48 (the target ECDFs, Q-EC-4, and computing rather
-  than simulating), dvermetten, 2026-11-19.
+  restarts (the maintainers, 2026-11-20). Decided in the reviews of
+  IOHinspector#42 (fixed-budget ECDF) and #48 (the target ECDFs, Q-EC-4, and
+  computing rather than simulating), Diederick Vermetten, 2026-11-19.
 - **EC-8.** Rank tables rank per pair with average ties and missing values
   last.
 - **EC-9.** The fixed-budget ECDF counts (run, budget) pairs with
@@ -537,7 +538,7 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
   `n_bootstrap` replicates at each budget. Defaults: 1000 replicates, level
   0.9, seed 0; a generator per run set seeded with the seed and the run set's
   group and pair, runs in the order of final value and run id. Decided by
-  the user on 2026-12-09 (Q-EC-5).
+  the maintainers on 2026-12-09 (Q-EC-5).
 
 ## Questions decided by the maintainers
 
@@ -566,13 +567,13 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
 
 ## Questions answered by the maintainers
 
-- Q-EC-1 (which data gave 0.67 and 0.90): unknown; the user does not know the
-  source (maintainers, 2026-12-09). Not pursued: EC-1 rests on its definition and on the golden
-  cases of I03 and I12.
+- Q-EC-1 (which data gave 0.67 and 0.90): unknown; the maintainers do not
+  know the source (2026-12-09). Not pursued: EC-1 rests on its definition and
+  on the golden test cases.
 - Q-EC-3 (fixed-budget ECDF): needed, with its AUC, inclusive as EC-1. See
   EC-9 and EC-10 (maintainers, 2026-11-12).
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-EC-2 (algorithms with different pairs): use only the common pairs, with a
   clear warning, and a parameter that averages everything but still warns. See
@@ -581,14 +582,15 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
   ECDF, matching COCO's procedure, with the same option and default as the
   fixed-budget ECDF; a run that reached a target needs no restart for it, and
   the ECDF calculation is adapted directly where that gives the same result
-  instead of simulating restarts (dvermetten, review of #48, 2026-11-19). See
+  instead of simulating restarts (Diederick Vermetten, review of
+  IOHinspector#48, 2026-11-19). See
   EC-7.
 
-Remaining points for H1: none. EC-5's bounds follow the EAF answer (Q-EA-1);
+EC-5's bounds follow the EAF answer (Q-EA-1);
 that is a consequence of AOCC and the continuum ECDF being equal, not a
 separate review answer.
 
-## Implementation (I12)
+## Implementation: ECDF, AUC and ranks
 
 `iohinspector.metrics`, in `metrics/ecdf.py`:
 
@@ -624,9 +626,9 @@ those. AUC and AOCC must agree to a relative error of 1e-12.
 Comparisons with IOHanalyzer's sampled ECDF and trapezoid AUC are made on
 IOHanalyzer's 50-point grid. With simulated restarts the comparison with
 cocopp's sampled ECDF is statistical, within 5 of cocopp's standard errors
-(Implementation (I33)).
+(see [Implementation: simulated restarts](#implementation-simulated-restarts)).
 
-## Implementation (I28)
+## Implementation: fixed-budget ECDF
 
 In `metrics/ecdf.py`, next to `get_ecdf`:
 
@@ -645,7 +647,7 @@ default target ECDF, the continuum ECDF and the AOCC use them. Its `lower` and
 The golden tests compare with IOHanalyzer's `ECDF_by_FV` exactly, with each
 budget b replaced by b − 1, and reproduce `AUC_by_FV` from the same values.
 
-## Implementation (I33)
+## Implementation: simulated restarts
 
 `metrics/restarts.py` holds the one computation of EC-7 (E_t), used by
 every ECDF: `get_ecdf` and `get_ecdf_auc` (targets and continuum, so the
@@ -706,9 +708,9 @@ fixed-budget ECDF over all ten budgets differs from the mean of cocopp's
 cells by at most 0.0005 (2-D) and 0.0006 (3-D), the test bound being 0.005;
 carrying forward instead differs by up to 0.071 and 0.099.
 
-Cost: `docs/notes/simulated-restarts.md`.
+Cost: the deep dive [Simulated restarts](../deep-dives/simulated-restarts.md).
 
-## Implementation (I22b)
+## Implementation: sampled restarts
 
 `restarts.continued` and `restarts.gained` sample by default and run the
 exact renewal pass with `stopped = "restart_exact"`. `_draws` draws the
@@ -727,7 +729,7 @@ without another group; both modes match cocopp (the sampled one within 5
 standard errors of both samples); chunking changes neither mode. The tests
 of E_t by its definition use `"restart_exact"`.
 
-## Implementation (I37)
+## Implementation: bootstrap band
 
 `metrics.get_ecdf_band(data, targets, by, x_values=..., n_bootstrap=1000,
 level=0.9, seed=0, **options)` in `metrics/bootstrap.py`: the ECDF of

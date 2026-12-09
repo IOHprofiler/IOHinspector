@@ -25,8 +25,9 @@ Under maximisation f is negated before and after.
 
 The k-th attainment surface is the boundary of { (b, y) : α(b, y) ≥ k/n }.
 IOHanalyzer shows the surfaces at the percentages 0, 10, …, 100 (11 levels)
-by default, as computed by `eaf::eafs(..., percentiles = ...)`; I17 must check
-that `moocore` maps percentages to levels in the same way before using it.
+by default, as computed by `eaf::eafs(..., percentiles = ...)`. `moocore`
+maps percentages to levels in the same way (checked under Implementation
+below).
 
 ### Two modes: precise and discretised
 
@@ -131,7 +132,7 @@ error that suggests the discretised mode or `"carry_forward"`.
   pointwise maximum over the other algorithms.
 - Shiny: the multi-function EAF page passes `xmax = input$EAF.Multi.Min`
   (`inst/shiny-server/server/EAF_plots.R:168`), so its upper budget is the
-  lower one ("the multi-function EAF uses xmax = Min" in the rebuild plan).
+  lower one.
 
 ## How iohinspector 0.0.8 implements it
 
@@ -149,7 +150,7 @@ error that suggests the discretised mode or `"carry_forward"`.
 
 ## Differences
 
-| Item | IOHanalyzer | iohinspector 0.0.8 | Proposed |
+| Item | IOHanalyzer | iohinspector 0.0.8 | Decided |
 |---|---|---|---|
 | Quantity | raw f | normalised log quality | raw f per pair; q across pairs |
 | Best-so-far | yes | not in `turbo_align` | always |
@@ -162,47 +163,48 @@ error that suggests the discretised mode or `"carry_forward"`.
 
 - **EA-1.** α(b, y) on best-so-far values, with levels at 0, 10, …, 100 % by
   default, computed with `moocore` once its level convention is checked
-  against `eaf` (I17).
+  against `eaf`.
 - **EA-2.** The EAF difference is of exactly two groups, in the two modes of
   EA-5 (rectangles, and the discretised matrix with a 50 × 50 log grid by
   default). More than two groups are compared by the EAF margin, each against
-  the pointwise maximum of the others, discretised only. Decided by the review
-  of #45 (dvermetten, 2026-11-19): the multi-group comparison is not a
-  difference of EAFs and is a separate function with a clearer name.
+  the pointwise maximum of the others, discretised only. Decided in the review
+  of IOHinspector#45 (Diederick Vermetten, 2026-11-19): the multi-group
+  comparison is not a difference of EAFs and is a separate function with a
+  clearer name.
 - **EA-3.** Multi-function EAFs use the normalised quality q with fixed
   bounds per pair. For BBOB data the default bounds are 10² (upper) and 10⁻⁸
-  (lower) on Δf; otherwise the observed range per pair. Decided by the D6 review (dvermetten, 2026-11-06).
+  (lower) on Δf; otherwise the observed range per pair. Decided in review (Diederick Vermetten, 2026-11-06).
 - **EA-4.** The Shiny `xmax = Min` bug is not ported.
 - **EA-5.** Two modes, for both the EAF and the EAF difference. *Precise*: the
   true EAF as `moocore` returns it, at any budget. *Discretised*: evaluation
   and target axes are both discretised so the EAF is a matrix; default 50
-  log-spaced budgets × 50 log-spaced values, both axes adjustable. Decided by the D6 review (dvermetten, 2026-11-06).
+  log-spaced budgets × 50 log-spaced values, both axes adjustable. Decided in review (Diederick Vermetten, 2026-11-06).
 - **EA-6.** A multi-function EAF weighs each pair equally by default, so
   its volume is the AOCC, and each run equally on request (pooled runs). A
   clear warning is given when the pairs of a group do not all have the same
-  number of runs. The option was asked for by the review of #45 (dvermetten,
-  2026-11-19); the user made pairs the default (2026-11-19). Every EAF
-  function carries a run that stopped forward by default and, in the
-  discretised mode, continues it by simulated restarts with
+  number of runs. The option was asked for in the review of IOHinspector#45
+  (Diederick Vermetten, 2026-11-19); the maintainers made pairs the default
+  (2026-11-19). Every EAF function carries a run that stopped forward by
+  default and, in the discretised mode, continues it by simulated restarts with
   `stopped = "restart"` (EC-7); then the volume under the pair-weighted EAF is
   the AOCC with restarts. The defaults differ from the AOCC, which restarts.
-  The maintainers, 2026-11-20 (review round of #48).
+  The maintainers, 2026-11-20 (review round of IOHinspector#48).
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-EA-1 (default bounds for the multi-function EAF): for BBOB data 10² and
   10⁻⁸. See EA-3.
 - Added requirement: precise and discretised modes, for the EAF and the EAF
   difference. See EA-5.
 
-Remaining points for H1: the default 50 × 50 grid for the discretised mode is
-IOHanalyzer's difference grid, chosen because the review named no size; the
+Defaults chosen where the review left a detail open: the default 50 × 50 grid
+for the discretised mode is IOHanalyzer's difference grid, chosen because the review named no size; the
 review did not say how BBOB data is recognised; TG-8 of [targets](targets.md)
 settles it (the suite name in the run metadata, matched against the
 IOHexperimenter suite registry). The same bounds apply to AOCC through EC-5 (see
 [ecdf](ecdf.md)).
 
-## Implementation (I17)
+## Implementation
 
 `iohinspector.metrics`, in `metrics/eaf.py`:
 

@@ -36,7 +36,8 @@ Over the defined runs:
 
 Function values are continuous, so an interpolating quantile is appropriate;
 runtimes are integers and use type 3 instead (see [runtime](runtime.md)).
-Together these answer the plan's question on quantile types.
+Together these answer which quantile type to use for runtimes and for
+function values.
 
 ### Stopped runs: carry forward or simulated restarts
 
@@ -133,7 +134,7 @@ positive value for the log axis. Runs are not instance-balanced in this plot
 
 ## Differences
 
-| Item | IOHanalyzer | iohinspector 0.0.8 | Proposed |
+| Item | IOHanalyzer | iohinspector 0.0.8 | Decided |
 |---|---|---|---|
 | Value before a run's first row | the run's minimum (wrong for minimisation) | `inf` | null, excluded, counted |
 | Stopped runs | carried forward | carried forward | carried forward, `n_active` reported |
@@ -146,8 +147,8 @@ positive value for the log axis. Runs are not instance-balanced in this plot
 
 - **FB-1.** At budget b, statistics are over runs that have started
   (b ≥ e_i1). Runs that stopped before b are included with their carried-
-  forward final value, and the table shows `n_active`. This answers the plan's
-  question on runs that stopped early: the last value, not missing.
+  forward final value, and the table shows `n_active`. This answers what the
+  value of a run that stopped early is: the last value, not missing.
 - **FB-2.** Function-value quantiles are Hyndman–Fan type 7 at the nine
   IOHanalyzer probabilities. Runtime quantiles stay type 3 (RT-5).
 - **FB-3.** The geometric mean is reported only when every value is strictly
@@ -160,24 +161,24 @@ positive value for the log axis. Runs are not instance-balanced in this plot
   options: carry the final value forward (default, FB-1) or perform simulated
   restarts as defined above. A run that stopped is distinguished from a run
   that merely did not improve, using the `stopped` flag that alignment sets
-  from `evals_used` (AL-9). Excluding stopped runs is not offered. Decided by
-  the D6 review (dvermetten, 2026-11-06); mechanics: flag column `stopped`
+  from `evals_used` (AL-9). Excluding stopped runs is not offered. Decided in
+  review (Diederick Vermetten, 2026-11-06); mechanics: flag column `stopped`
   from evals_used plus `is_final` on the last logged row in monotonic load
   (maintainers, 2026-11-12).
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-FB-1 (exclude stopped runs, or carry forward): two options, carry forward
   or simulated restarts, with the run stopping told apart from the run not
   improving; alignment keeps the last evaluation at all times (AL-9). See FB-6.
 
 The restart procedure (draw uniformly with replacement from the run set, one
-chain per run, seeded) was signed off as built (maintainers, 2026-11-12); the review
-named the option but not the procedure. The default stays carry forward for
-the summary. Every ECDF restarts by default with the same procedure,
-computing its expected value (EC-7 in [ecdf](ecdf.md), the D6 reviews of #42
-and #48, dvermetten, 2026-11-19), and the seed is fixed by default (review
-of #48).
+chain per run, seeded) was signed off as built (maintainers, 2026-11-12); the
+review named the option but not the procedure. The default stays carry forward
+for the summary. Every ECDF restarts by default with the same procedure,
+estimating its expected value (EC-7 in [ecdf](ecdf.md); the reviews of
+IOHinspector#42 and #48 by Diederick Vermetten, 2026-11-19), and the seed is
+fixed by default (review of #48).
 
 ## Test tolerance
 

@@ -79,7 +79,7 @@ There are no histogram, PMF or violin functions in 0.0.8.
 
 ## Differences
 
-| Item | IOHanalyzer | iohinspector 0.0.8 | Proposed |
+| Item | IOHanalyzer | iohinspector 0.0.8 | Decided |
 |---|---|---|---|
 | Histogram breaks | `nclass.FD` + `pretty`, right-closed, per algorithm | none | same as R, ported; pooled over algorithms by default |
 | Violin density | plotly.js, Silverman; ggplot: SJ | none | Silverman, as plotly.js |
@@ -88,8 +88,8 @@ There are no histogram, PMF or violin functions in 0.0.8.
 ## Decisions
 
 - **DI-1.** Histogram breaks follow R exactly: `nclass.FD` (R 4.3.3), then
-  `pretty`, right-closed bins. I13 ports `pretty` (R's C routine) rather than
-  using numpy's `"fd"` bins, whose edges differ. Golden tests compare edges and
+  `pretty`, right-closed bins. iohinspector ports `pretty` (R's C routine)
+  rather than using numpy's `"fd"` bins, whose edges differ. Golden tests compare edges and
   counts.
 - **DI-2.** Violin data: Gaussian KDE with Silverman's rule, hard span, as
   plotly.js does; Sheather–Jones is not offered.
@@ -98,14 +98,12 @@ There are no histogram, PMF or violin functions in 0.0.8.
 - **DI-4.** Equal bins are the default whenever two or more algorithms are
   compared: one set of breaks from the pooled sample of the view, so bins can
   be compared one by one. One algorithm uses its own breaks; per-algorithm
-  breaks stay available as an option. Decided by the D6 review (dvermetten, 2026-11-06).
+  breaks stay available as an option. Decided in review (Diederick Vermetten, 2026-11-06).
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-DI-1 (per-algorithm or equal bins): equal bins by default when two or more
   algorithms are compared. See DI-4.
-
-Remaining points for H1: none.
 
 ## Test tolerance
 
