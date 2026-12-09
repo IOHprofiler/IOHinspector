@@ -191,8 +191,12 @@ table shows. Every element of a figure has a stable id in the SVG (`p0-s-<series
 
 * `to_python(spec, data)` writes the figure as matplotlib code, with `rcParams` and a `STYLE` table, to
   continue by hand.
-* `render(spec, data, fmt="pgf")` writes a PGF picture to `\input` in a LaTeX document, and
-  `figures.pgfplots(spec, data, name)` a pgfplots `name.tex` plus `name.csv` of the curves. Both leave
-  the font to the document and keep the figure's colours, line widths, dashes, markers, sizes and direct
-  labels. `pgf` needs a TeX installation (it measures text); the pgfplots export does not, and draws
-  line and points figures only.
+* `render(spec, data, fmt="pgf")` writes a PGF picture to `\input` in a LaTeX document.
+* `figures.pgfplots(spec, data, name)` writes the figure as pgfplots, to edit in LaTeX: `name.tex` and
+  the tables it reads (`name.csv`, or one per panel). It draws every figure kind: lines and bands,
+  points, bars with error bars, box plots, violins, cells with their values, annotations and panels.
+  The first line of `name.tex` names the pgfplots libraries to load. Dark and transparent backgrounds
+  are not drawn.
+* Both leave the font to the document and keep the figure's colours, line widths, dashes, markers,
+  sizes and direct labels. `pgf` needs a TeX installation (it measures text); the pgfplots export does
+  not. The [function guide](function-guide.md) lists the columns of each table.

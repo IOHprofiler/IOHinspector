@@ -96,7 +96,7 @@ def pgfplots(
             for i, (plot, ax) in enumerate(zip(plots, fig.axes))
         ]
         if len(panels) == 1:
-            opts = ",\n    ".join([*_common(spec, panels[0]), *panels[0].options()])
+            opts = ",\n    ".join([*_common(panels[0]), *panels[0].options()])
             body = [f"\\begin{{axis}}[{opts}]", *panels[0].lines(), "\\end{axis}"]
         else:
             body = _group(spec, panels, fig, shared, name)
@@ -126,7 +126,7 @@ def _shared_legend(spec: FigureSpec, plots, styles):
     return None
 
 
-def _group(spec, panels, fig, shared, name) -> list[str]:
+def _group(spec, panels, fig, shared, name) -> list[str]:  # pylint: disable=too-many-locals
     """The panels in a ``groupplot``, with the gaps of the render, and the legend
     they share."""
     n = len(panels)
@@ -139,9 +139,7 @@ def _group(spec, panels, fig, shared, name) -> list[str]:
         group.append(f"horizontal sep={_bp((pos[1].x0 - pos[0].x1) * width)}")
     if rows > 1:
         group.append(f"vertical sep={_bp((pos[0].y0 - pos[columns].y1) * height)}")
-    opts = ",\n    ".join(
-        [f"group style={{{', '.join(group)}}}", *_common(spec, panels[0])]
-    )
+    opts = ",\n    ".join([f"group style={{{', '.join(group)}}}", *_common(panels[0])])
     out = [f"\\begin{{groupplot}}[{opts}]"]
     for i, panel in enumerate(panels):
         extra = [f"legend to name={name}-legend"] if shared and i == 0 else []
@@ -161,7 +159,9 @@ def _group(spec, panels, fig, shared, name) -> list[str]:
 class _Panel:
     """One panel: its axes options, its plots and its table."""
 
-    def __init__(self, spec, i, plot, styles, ax, name, shared):
+    def __init__(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        self, spec, i, plot, styles, ax, name, shared
+    ):
         self.spec, self.i, self.plot, self.styles, self.ax = spec, i, plot, styles, ax
         self.panel, self.shared = spec.panels[i], shared
         self.csv_name = f"{name}.csv" if len(spec.panels) == 1 else f"{name}-p{i}.csv"
@@ -191,35 +191,11 @@ class _Panel:
     def options(self) -> list[str]:
         """The axes options of this panel: limits, scales, labels, grid, ticks,
         title and legend."""
-        spec, panel, plot, ax = self.spec, self.panel, self.plot, self.ax
-        opts = []
-        for which, own, defaults in (("x", panel.x, plot.x), ("y", panel.y, plot.y)):
-            settings = axis_settings(own, defaults)  # the spec's, else the kind's
-            lo, hi = getattr(ax, f"get_{which}lim")()
-            if lo > hi:  # e.g. the first group on top
-                opts.append(f"{which} dir=reverse")
-                lo, hi = hi, lo
-            opts += [
-                f"{which}min={lo:.10g}",
-                f"{which}max={hi:.10g}",
-                f"{which}label={{{tex_escape(getattr(ax, f'get_{which}label')())}}}",
-            ]
-            if getattr(ax, f"get_{which}scale")() == "log":
-                opts.append(f"{which}mode=log")
-                if settings["ticks"] in TICKS:
-                    opts.append(f"{which}ticklabel={{{TICKS[settings['ticks']]}}}")
-            if settings["names"]:  # categories at 0, 1, ...
-                names = ",".join(f"{{{tex_escape(str(v))}}}" for v in settings["names"])
-                ticks = ",".join(map(str, range(len(settings["names"]))))
-                opts += [f"{which}tick={{{ticks}}}", f"{which}ticklabels={{{names}}}"]
-            if not getattr(ax, f"{which}axis").get_tick_params()[
-                "labelbottom" if which == "x" else "labelleft"
-            ]:
-                opts.append(f"{which}ticklabels={{}}")  # shared with a neighbour
-            if settings["grid"] != "none":
-                opts.append(f"{which}majorgrids")
-            if settings["grid"] == "both":
-                opts.append(f"{which}minorgrids")
+        spec, panel, plot = self.spec, self.panel, self.plot
+        opts = [
+            *self._axis_options("x", panel.x, plot.x),
+            *self._axis_options("y", panel.y, plot.y),
+        ]
         title = panel_title(spec, panel, self.i)
         if title:
             opts.append(f"title={{{tex_escape(title)}}}")
@@ -228,6 +204,36 @@ class _Panel:
         if plot.mark == "cells":
             opts.append("axis on top")  # the cells do not hide the frame
         return opts + self._legend_options()
+
+    def _axis_options(self, which: str, own, defaults) -> list[str]:
+        """The options of one axis, ``x`` or ``y``."""
+        ax, opts = self.ax, []
+        settings = axis_settings(own, defaults)  # the spec's, else the kind's
+        lo, hi = getattr(ax, f"get_{which}lim")()
+        if lo > hi:  # e.g. the first group on top
+            opts.append(f"{which} dir=reverse")
+            lo, hi = hi, lo
+        opts += [
+            f"{which}min={lo:.10g}",
+            f"{which}max={hi:.10g}",
+            f"{which}label={{{tex_escape(getattr(ax, f'get_{which}label')())}}}",
+        ]
+        if getattr(ax, f"get_{which}scale")() == "log":
+            opts.append(f"{which}mode=log")
+            if settings["ticks"] in TICKS:
+                opts.append(f"{which}ticklabel={{{TICKS[settings['ticks']]}}}")
+        if settings["names"]:  # categories at 0, 1, ...
+            names = ",".join(f"{{{tex_escape(str(v))}}}" for v in settings["names"])
+            ticks = ",".join(map(str, range(len(settings["names"]))))
+            opts += [f"{which}tick={{{ticks}}}", f"{which}ticklabels={{{names}}}"]
+        shown = "labelbottom" if which == "x" else "labelleft"
+        if not getattr(ax, f"{which}axis").get_tick_params()[shown]:
+            opts.append(f"{which}ticklabels={{}}")  # shared with a neighbour
+        if settings["grid"] != "none":
+            opts.append(f"{which}majorgrids")
+        if settings["grid"] == "both":
+            opts.append(f"{which}minorgrids")
+        return opts
 
     def _legend_options(self) -> list[str]:
         spec, rc = self.spec, mpl.rcParams
@@ -245,8 +251,11 @@ class _Panel:
             opts = [f"legend pos={pos or 'south east'}"]  # best
         if spec.legend.columns != 1:
             opts.append(f"legend columns={spec.legend.columns}")
-        style = f"{_font(rc['legend.fontsize'])}, draw={_color(rc['legend.edgecolor'])}, legend cell align=left"
-        return [*opts, f"legend style={{{style}}}"]
+        box = (
+            f"{_font(rc['legend.fontsize'])}, draw={_color(rc['legend.edgecolor'])}, "
+            "legend cell align=left"
+        )
+        return [*opts, f"legend style={{{box}}}"]
 
     # plots ----------------------------------------------------------------
 
@@ -280,7 +289,7 @@ class _Panel:
     def _table(self, columns: str) -> str:
         return f"table[col sep=comma, {columns}] {{{self.csv_name}}}"
 
-    def _line_plot(self) -> list[str]:
+    def _line_plot(self) -> list[str]:  # pylint: disable=too-many-locals
         spec, plot, styles = self.spec, self.plot, self.styles
         banded = any(self.bands)
         if banded:
@@ -294,13 +303,14 @@ class _Panel:
                 paths = [f"p{self.i}b{i}lo", f"p{self.i}b{i}hi"]
                 for path, column in zip(paths, ("lo", "hi")):
                     out.append(
-                        f"\\addplot[name path={path}, draw=none, forget plot{step}, {self._keep(i)}] "
-                        f"{self._table(f'x=x, y={column}')};"
+                        f"\\addplot[name path={path}, draw=none, forget plot{step}, "
+                        f"{self._keep(i)}] {self._table(f'x=x, y={column}')};"
                     )
                 opacity = f"{look['band_opacity']:g}"
                 out.append(
-                    f"\\addplot[forget plot, fill={_color(look['color'])}, fill opacity={opacity}, "
-                    f"draw=none] fill between[of={paths[0]} and {paths[1]}];"
+                    f"\\addplot[forget plot, fill={_color(look['color'])}, "
+                    f"fill opacity={opacity}, draw=none] "
+                    f"fill between[of={paths[0]} and {paths[1]}];"
                 )
             n = len(curve.x)
             nan = np.full(n, np.nan)
@@ -324,7 +334,7 @@ class _Panel:
                 out.append(f"\\addlegendentry{{{tex_escape(look['name'])}}}")
         return out + _markers(self.ax, spec, plot, styles, self.curves)
 
-    def _bars(self) -> list[str]:
+    def _bars(self) -> list[str]:  # pylint: disable=too-many-locals
         ax = self.ax
         errors = any(c.lo is not None for c in self.curves)
         if errors:
@@ -361,14 +371,18 @@ class _Panel:
             columns = "x=x, y=y"
             if has:
                 c = _color(ink.pop(0)) if ink else _color("C0")
+                pen = f"color={c}, line width=0.6bp"
                 options += [
                     "error bars/y dir=both",
                     "error bars/y explicit",
-                    f"error bars/error bar style={{color={c}, line width=0.6bp}}",
+                    f"error bars/error bar style={{{pen}}}",
                     "error bars/error mark=-",
-                    f"error bars/error mark options={{rotate=90, mark size=2bp, color={c}, line width=0.6bp}}",
+                    f"error bars/error mark options={{rotate=90, mark size=2bp, {pen}}}",
                 ]
-                columns += r", y error plus expr=\thisrow{hi}-\thisrow{y}, y error minus expr=\thisrow{y}-\thisrow{lo}"
+                columns += (
+                    r", y error plus expr=\thisrow{hi}-\thisrow{y}"
+                    r", y error minus expr=\thisrow{y}-\thisrow{lo}"
+                )
             out.append(f"\\addplot[{', '.join(options)}] {self._table(columns)};")
         return out
 
@@ -399,13 +413,16 @@ class _Panel:
                 ]
             )
             out.append(
-                f"\\addplot+[forget plot, solid, mark=none, color={color}, line width={_bp(look['linewidth'])}, "
-                f"fill={color}, fill opacity=0.4, boxplot prepared={{{prepared}}}] coordinates {{}};"
+                f"\\addplot+[forget plot, solid, mark=none, color={color}, "
+                f"line width={_bp(look['linewidth'])}, fill={color}, fill opacity=0.4, "
+                f"boxplot prepared={{{prepared}}}] coordinates {{}};"
             )
-            outliers = f"(\\thisrow{{y}}<{_plain(s['whislo'])} || \\thisrow{{y}}>{_plain(s['whishi'])})"
+            low, high = _plain(s["whislo"]), _plain(s["whishi"])
+            outliers = f"(\\thisrow{{y}}<{low} || \\thisrow{{y}}>{high})"
             out.append(
-                f"\\addplot[only marks, forget plot, color={color}, mark={mark}, mark size={_bp(1.25)}, "
-                f"mark options={{solid, fill=none}}, {self._keep(i, outliers)}] "
+                f"\\addplot[only marks, forget plot, color={color}, mark={mark}, "
+                f"mark size={_bp(1.25)}, mark options={{solid, fill=none}}, "
+                f"{self._keep(i, outliers)}] "
                 f"{self._table('x=x, y=y')};"
             )
         return out
@@ -417,7 +434,8 @@ class _Panel:
             look = self.styles[curve.label]
             mid = float("nan") if curve.mid is None else float(curve.mid)
             x = float(curve.x[0])
-            y, lo, hi = (v.tolist() for v in (curve.y, curve.lo, curve.hi))  # type: ignore[union-attr]
+            arrays = (curve.y, curve.lo, curve.hi)
+            y, lo, hi = (v.tolist() for v in arrays)  # type: ignore[union-attr]
             self.rows += [
                 f"{i},{x!r},{a!r},{b!r},{c!r},{mid!r}" for a, b, c in zip(y, lo, hi)
             ]
@@ -436,7 +454,7 @@ class _Panel:
                 )
         return out
 
-    def _cells(self) -> list[str]:
+    def _cells(self) -> list[str]:  # pylint: disable=too-many-locals
         self.libraries.add("patchplots")
         self.columns = ["series", "cell", "x", "y", "z"]
         by_gid = {a.get_gid(): a for a in self.ax.collections}
@@ -458,7 +476,7 @@ class _Panel:
                 mesh.cmap(v) for v in ((0.0, 0.5, 1.0) if diverging else (0.0, 1.0))
             ]
             colormap = " ".join(
-                "rgb255=({},{},{})".format(*(round(255 * u) for u in c[:3]))
+                f"rgb255=({round(255 * c[0])},{round(255 * c[1])},{round(255 * c[2])})"
                 for c in ramp
             )
             options = [
@@ -481,8 +499,10 @@ class _Panel:
                 if (text.get_gid() or "").startswith(f"{sid}-values"):
                     x, y = text.get_position()
                     out.append(
-                        f"\\node[text={_color(text.get_color())}, {_font(text.get_fontsize())}] "
-                        f"at (axis cs:{float(x)!r},{float(y)!r}) {{{tex_escape(text.get_text())}}};"
+                        f"\\node[text={_color(text.get_color())}, "
+                        f"{_font(text.get_fontsize())}] "
+                        f"at (axis cs:{float(x)!r},{float(y)!r}) "
+                        f"{{{tex_escape(text.get_text())}}};"
                     )
         return out
 
@@ -493,7 +513,8 @@ class _Panel:
             mark, _, extra = MARKS.get(look["marker"], "*").partition(", ")
             c = _color(look["color"])
             out.append(
-                f"\\addlegendimage{{{_line(look)}, mark={mark}, mark size={_bp(look['marker_size'] / 2)}, "
+                f"\\addlegendimage{{{_line(look)}, mark={mark}, "
+                f"mark size={_bp(look['marker_size'] / 2)}, "
                 f"mark options={{solid, fill={c}{', ' + extra if extra else ''}}}}}"
             )
             out.append(f"\\addlegendentry{{{tex_escape(look['name'])}}}")
@@ -513,14 +534,16 @@ class _Panel:
         return ",".join(self.columns) + "\n" + "".join(r + "\n" for r in self.rows)
 
 
-def _note(note, x, y, anchor: str, color: str, size: float) -> str:
+def _note(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    note, x, y, anchor: str, color: str, size: float
+) -> str:
     return (
         f"\\node[anchor={anchor}, text={color}, {_font(size)}] at "
         f"(axis cs:{float(x)!r},{float(y)!r}) {{{tex_escape(note.text)}}};"
     )
 
 
-def _annotation(ax, note, color: str, size: float) -> list[str]:
+def _annotation(ax, note, color: str, size: float) -> list[str]:  # pylint: disable=too-many-locals
     """One annotation (``spec.Annotation``) as ``render`` draws it. Lines and
     regions are cut to the axes, which pgfplots does not do for a ``\\draw``."""
     if note.kind == "text":
@@ -587,7 +610,7 @@ def _color(value) -> str:
     return f"{{rgb,255:red,{r};green,{g};blue,{b}}}"
 
 
-def _common(spec: FigureSpec, panel) -> list[str]:
+def _common(panel) -> list[str]:
     """The axes options that every panel shares: size, line widths, fonts."""
     rc, ax = mpl.rcParams, panel.ax
     width, height = (v * 72 / ax.figure.dpi for v in (ax.bbox.width, ax.bbox.height))
