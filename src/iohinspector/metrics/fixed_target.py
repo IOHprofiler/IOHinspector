@@ -124,7 +124,7 @@ def aggregate_running_time(  # pylint: disable=R0913,R0914,R0917
     return name_run_sets(summary, runs, by, fval_var)
 
 
-def _target_table(data, targets, by, maximization, fval_var, eval_var):
+def _target_table(data: pl.DataFrame, targets, by, maximization, fval_var, eval_var):
     """One target per pair for each value of the key columns, and the key columns:
     the table's columns besides the pair and ``target``, or ``target`` for values
     applied to every pair; none for ``get_target_dt``'s target per pair (TG-4)."""
@@ -149,7 +149,9 @@ def _target_table(data, targets, by, maximization, fval_var, eval_var):
             .join(pl.DataFrame({"target": values}), how="cross")
         )
         key = ["target"]
-    table = table.cast({**{c: data.schema[c] for c in PAIR}, "target": pl.Float64})
+    table = table.cast({c: data.schema[c] for c in PAIR}).with_columns(
+        pl.col("target").cast(pl.Float64)
+    )
     if table.group_by([*PAIR, *key]).len()["len"].max() != 1:
         raise ValueError(
             "targets: one target per (function_id, dimension) for each value of "

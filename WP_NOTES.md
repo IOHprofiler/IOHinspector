@@ -17,10 +17,14 @@ Status: in progress
 
 - step 4: `targets.get_relative_targets` (TG-9), tests in tests/test_targets.py.
 
+- step 5: CHANGELOG (Unreleased), FUNCTION_REFERENCE (get_ert_over_pairs,
+  get_ecdf_band, a Targets section with get_relative_targets); comparison with
+  origin/main (scratch/I37/compare_main.py, compare_tol.py): non-float columns
+  identical, floats within 2.1e-15, only in outputs that also differ between two
+  runs of main itself (continuum ECDF, get_data_ecdf); full suite 1464 passed.
+
 ## Next step
-Step 5/5: CHANGELOG ("Unreleased"), FUNCTION_REFERENCE, comparison of the
-touched public functions against origin/main (scratch/I37/compare_main.py with a
-worktree of main under scratch/I37/main), full suite under memguard.
+Delete WP_NOTES.md in a final commit and report.
 
 ## Plan of commits
 1. Definitions (RT-7, EC-11, TG-9, open questions Q-RT-3, Q-EC-5, Q-TG-3).

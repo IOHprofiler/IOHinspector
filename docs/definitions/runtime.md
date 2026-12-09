@@ -113,7 +113,7 @@ equal weight. A pair on which A never reaches t_p has ERT_{A,p} = +∞ (RT-2), s
 ERT_A = +∞ when A fails on any pair; the result says on how many pairs A
 succeeded. With `divide_by_dimension` each ERT_{A,p} is divided by the pair's
 dimension first, which divides ERT_A by the geometric mean of the dimensions
-and leaves the comparison of groups unchanged.
+and leaves the comparison of groups on the same pairs unchanged.
 
 Why the geometric mean: ERTs on different functions differ by orders of
 magnitude, so their arithmetic mean is close to the ERT of the hardest pair.

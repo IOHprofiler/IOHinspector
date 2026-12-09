@@ -15,7 +15,7 @@ made of the drawn copies, in batches of replicates.
 import hashlib
 import warnings
 from collections.abc import Iterable, Sequence
-from typing import NamedTuple
+from typing import NamedTuple, cast
 
 import numpy as np
 import polars as pl
@@ -86,11 +86,11 @@ def _counts(keys: list[tuple], sizes: np.ndarray, n_bootstrap: int, seed: int):
 def _grid(data: pl.DataFrame, eval_var: str, divide_by_dimension: bool) -> np.ndarray:
     """The default budgets: ``GRID`` log-spaced from the smallest positive to the
     largest x of ``data``, rounded on an axis of evaluations (TG-5)."""
-    x = data.select(_x(eval_var, divide_by_dimension).alias("x"))["x"]
-    lo, hi = x.filter(x > 0).min(), x.max()
+    x = data.select(_x(eval_var, divide_by_dimension).alias("x"))["x"].to_numpy()
+    lo, hi = float(x[x > 0].min()), float(x.max())
     if divide_by_dimension:
         return spaced(lo, hi, GRID, log=True)
-    return seq_rt([lo, hi], GRID, log=True).astype(float)
+    return seq_rt([round(lo), round(hi)], GRID, log=True).astype(float)
 
 
 def _steps(steps: pl.DataFrame, order: pl.DataFrame, x: np.ndarray, x_expr: pl.Expr):
@@ -214,7 +214,7 @@ def _resampled_restarts(  # pylint: disable=R0913,R0914
     at = rows.select(key).unique().join(grid, how="cross")
     at = at.select(*key, _last_at(divide_by_dimension).alias(eval_var))
     at = at.filter(pl.col(eval_var) >= 0)
-    extra = continued(rows, table, key, eval_var, at)
+    extra = cast(pl.DataFrame, continued(rows, table, key, eval_var, at))
     column = np.searchsorted(
         x, extra.select(_x(eval_var, divide_by_dimension))[eval_var].to_numpy(), "left"
     )
