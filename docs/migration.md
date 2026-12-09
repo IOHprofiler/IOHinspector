@@ -9,7 +9,7 @@ its definition is followed, and each [definition](definitions/index.md) names th
 
 | IOHanalyzer | iohinspector |
 |---|---|
-| `DataSetList` of `DataSet`s (`read_dir`) | `DataManager.add_folder(path)`, then `select(...)` and `load(...)`: one polars DataFrame of rows |
+| `DataSetList(path)`: a list of `DataSet`s | `DataManager.add_folder(path)`, then `select(...)` and `load(...)`: one polars DataFrame of rows |
 | `get_RT_summary(dsl, ftarget)`, `get_RT_overview` | `metrics.aggregate_running_time(runs, targets=...)`, `metrics.get_overview` |
 | `get_FV_summary(dsl, runtime)`, `get_FV_overview` | `metrics.aggregate_convergence(runs, budgets=...)`, `metrics.get_overview` |
 | `get_RT_sample`, `get_FV_sample`, `get_PAR_summary`, `get_PAR_sample` | `metrics.get_runtime_sample`, `get_value_sample`, `get_parameter_summary`, `get_parameter_sample` |

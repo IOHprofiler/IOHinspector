@@ -4,7 +4,7 @@ If you use IOHinspector in your research, please cite the repository and the ver
 
 > IOHinspector. IOHprofiler, https://github.com/IOHprofiler/iohinspector (version 0.4.0).
 
-`iohinspector.__version__` gives the version. A paper describing the package is in preparation.
+`iohinspector.__version__` gives the version. Citation information for a paper will follow.
 
 IOHinspector is part of the IOHprofiler framework, and implements the analyses of IOHanalyzer. When you
 use those, please also cite IOHanalyzer:
