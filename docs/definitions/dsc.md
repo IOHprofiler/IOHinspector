@@ -26,7 +26,7 @@ Sources: [Eftimov2020], [DSCTool2022], [dsc-core], [IOHanalyzer]; see
   later), read in full at commit 4b2f2d9 (19 August 2019, library version 1.4)
   with the user's permission (Q-DS-3). This page states facts about the
   algorithm in its own words. No code was copied or translated, and I18 must
-  not do so either: iohinspector is MIT. Where the page says "dsc-core does
+  not do so either: iohinspector is BSD-3-Clause. Where the page says "dsc-core does
   X", it describes that commit, not necessarily service version 1.5.
 - **[DSCExample]**: the example requests and responses of [Eftimov2020]
   section 5 and [DSCTool2022] section 3 (3 algorithms, the 22 BBOB functions

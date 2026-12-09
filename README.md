@@ -142,4 +142,5 @@ Preuß, Jacob de Nobel, Carola Doerr, Manuel López-Ibáñez, Heike Trautmann an
 
 ## License
 
-This project is licensed under a standard BSD-3 clause License. See the LICENSE file for details.
+IOHinspector is released under the BSD 3-Clause license; see
+[LICENSE](https://github.com/IOHprofiler/IOHinspector/blob/main/LICENSE).
