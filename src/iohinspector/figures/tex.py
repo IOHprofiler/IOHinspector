@@ -139,6 +139,7 @@ def _axis_options(spec: FigureSpec, plot, ax) -> str:
         f"title style={{{_font(rc['axes.titlesize'])}}}",
     ]
     for which, own, defaults in (("x", panel.x, plot.x), ("y", panel.y, plot.y)):
+        settings = axis_settings(own, defaults)  # the spec's, else the kind's
         lo, hi = getattr(ax, f"get_{which}lim")()
         opts += [
             f"{which}min={lo:.10g}",
@@ -147,12 +148,11 @@ def _axis_options(spec: FigureSpec, plot, ax) -> str:
         ]
         if getattr(ax, f"get_{which}scale")() == "log":
             opts.append(f"{which}mode=log")
-            ticks = axis_settings(own, defaults)["ticks"]
-            if ticks in TICKS:
-                opts.append(f"{which}ticklabel={{{TICKS[ticks]}}}")
-        if own.grid != "none":
+            if settings["ticks"] in TICKS:
+                opts.append(f"{which}ticklabel={{{TICKS[settings['ticks']]}}}")
+        if settings["grid"] != "none":
             opts.append(f"{which}majorgrids")
-        if own.grid == "both":
+        if settings["grid"] == "both":
             opts.append(f"{which}minorgrids")
     title = panel_title(spec, panel, 0)
     if title:
