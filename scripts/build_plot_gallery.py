@@ -60,6 +60,7 @@ def run(page: Path) -> None:
 
 
 def main() -> int:
+    """Draw the pictures of both pages in a temporary folder with the example data."""
     plt.rcParams["font.size"] = 16
     here = Path.cwd()
     with tempfile.TemporaryDirectory() as folder:
