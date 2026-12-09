@@ -23,9 +23,13 @@ Status: in progress
   multi-objective; ks tests are Holm only; deep dive gets an afterword (restarts
   are now sampled by default); custom CSV keys complete, mapping reference
   section; public constants documented (format schemas, READERS, DEFAULT_URL).
+- step 3b: the metrics reference is sectioned by topic (15 sections, each with
+  its definitions page; DSC result classes rendered); format reference hides
+  attribute values (the manifest schema was a 160-line signature). CHANGELOG
+  0.4.0 does not mention the function guide, so it is unchanged.
 
 ## Next step
-Step 3b: check the reference pages render well (spot-check metrics page), CHANGELOG docs entry, then step 4 (finish: full suite under memguard, delete WP_NOTES).
+Step 4: ruff on touched files, full suite under memguard, then delete WP_NOTES.md in a final commit.
 
 ## Decisions
 - The function guide's "Notes" claim that every function takes pandas frames is
