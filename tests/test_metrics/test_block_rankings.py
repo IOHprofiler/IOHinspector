@@ -16,6 +16,8 @@ from iohinspector.metrics import (
     elo,
     get_aocc_sample,
     get_block_ratings,
+    get_dsc_ranking,
+    get_ranks_over_budget,
     get_tournament_ranking,
     glicko2,
 )
@@ -345,3 +347,198 @@ def test_tournament_without_games_says_so():
     alone = RUNS.filter(pl.col("algorithm_name") == "A")
     with pytest.raises(ValueError, match="no games"):
         get_tournament_ranking(alone, TARGETS, seed=0)
+
+
+# ---- ranks over the budget (ST-14, ST-15)
+
+# budget 10, block means: f1 A 0.75, B 0.75, C 0.5; f2 A 0.25, B 0.5, C 0.125;
+# budget 20: every value 0.5
+RANKED = pl.concat(
+    [
+        _sample(
+            {
+                ("A", 1): [1.0, 0.5],
+                ("B", 1): [0.75],
+                ("C", 1): [0.25, 0.5, 0.75],
+                ("A", 2): [0.25],
+                ("B", 2): [0.25, 0.75],
+                ("C", 2): [0.125],
+            }
+        ).with_columns(budget=10.0),
+        _sample(
+            {
+                ("A", 1): [0.5, 0.5],
+                ("B", 1): [0.5],
+                ("C", 1): [0.5] * 3,
+                ("A", 2): [0.5],
+                ("B", 2): [0.5] * 2,
+                ("C", 2): [0.5],
+            }
+        ).with_columns(budget=20.0),
+    ]
+)
+
+
+def _scores(out: pl.DataFrame, column: str) -> dict:
+    return {
+        (b, g): v for b, g, v in out.select("budget", "algorithm_name", column).rows()
+    }
+
+
+@pytest.mark.parametrize("higher", [True, False])
+def test_friedman_ranks_over_the_budget_by_hand(higher):
+    out = get_ranks_over_budget(
+        RANKED,
+        "aocc",
+        blocks=["function_id"],
+        method="friedman",
+        higher_is_better=higher,
+    )
+    assert out.columns == ["budget", "algorithm_name", "score", "rank", "n_blocks"]
+    if higher:  # f1: A 1.5, B 1.5, C 3; f2: A 2, B 1, C 3
+        score = {"A": 1.75, "B": 1.25, "C": 3.0}
+        rank = {"A": 2.0, "B": 1.0, "C": 3.0}
+    else:  # f1: A 2.5, B 2.5, C 1; f2: A 2, B 3, C 1
+        score = {"A": 2.25, "B": 2.75, "C": 1.0}
+        rank = {"A": 2.0, "B": 3.0, "C": 1.0}
+    assert _scores(out, "score") == {
+        **{(10.0, g): v for g, v in score.items()},
+        **{(20.0, g): 2.0 for g in "ABC"},  # all equal: every rank 2
+    }
+    assert _scores(out, "rank") == {
+        **{(10.0, g): v for g, v in rank.items()},
+        **{(20.0, g): 2.0 for g in "ABC"},  # equal scores: the average position
+    }
+    assert (out["n_blocks"] == 2).all()
+
+
+def test_dsc_ranks_over_the_budget():
+    # two runs each: DSC cannot tell A from B on either block, Friedman can
+    sample = _sample(
+        {
+            ("A", 1): [0.5, 0.75],
+            ("B", 1): [0.5, 0.875],
+            ("A", 2): [0.25, 0.375],
+            ("B", 2): [0.25, 0.5],
+        }
+    ).with_columns(budget=5.0)
+    options = {"blocks": ["function_id"], "higher_is_better": True}
+    dsc = get_ranks_over_budget(sample, "aocc", method="dsc", **options)
+    assert dsc["score"].to_list() == [1.5, 1.5]
+    assert dsc["rank"].to_list() == [1.5, 1.5]
+    friedman = get_ranks_over_budget(sample, "aocc", method="friedman", **options)
+    assert friedman["score"].to_list() == [2.0, 1.0]
+    assert friedman["rank"].to_list() == [2.0, 1.0]
+    # separated runs: the DSC ranks are the Friedman ranks, per budget the mean
+    # rank of get_dsc_ranking on that budget alone
+    rng = np.random.default_rng(0)
+    runs = {
+        (g, f): list(rng.random(12) + shift)
+        for g, shift in zip("ABC", (2, 0, 1))
+        for f in (1, 2, 3)
+    }
+    wide = pl.concat(
+        [
+            _sample(runs).with_columns(budget=b, aocc=pl.col("aocc") * b)
+            for b in (1.0, 2.0)
+        ]
+    )
+    dsc = get_ranks_over_budget(wide, "aocc", method="dsc", **options)
+    friedman = get_ranks_over_budget(wide, "aocc", method="friedman", **options)
+    assert dsc.equals(friedman)
+    assert dsc.filter(pl.col("budget") == 1.0)["score"].to_list() == [1.0, 3.0, 2.0]
+    for b in (1.0, 2.0):
+        ranking = get_dsc_ranking(
+            wide.filter(pl.col("budget") == b),
+            problem=["function_id"],
+            value="aocc",
+            higher_is_better=True,
+        )
+        means = ranking.ranked_matrix.group_by("algorithm_name").agg(
+            pl.col("rank").mean()
+        )
+        assert (
+            means.sort("algorithm_name")["rank"].to_list()
+            == dsc.filter(pl.col("budget") == b)["score"].to_list()
+        )
+
+
+@pytest.mark.parametrize("method", ["glicko2", "elo"])
+def test_tournament_ranks_over_the_budget(method):
+    options = {"blocks": ["function_id"], "seed": 3, "higher_is_better": True}
+    out = get_ranks_over_budget(RANKED, "aocc", method=method, **options)
+    ratings = get_block_ratings(
+        RANKED, "aocc", view=["budget"], method=method, **options
+    )
+    expected = ratings.sort("budget", "algorithm_name")
+    assert out["score"].to_list() == expected["rating"].to_list()
+    assert out["n_blocks"].to_list() == expected["n_blocks"].to_list()
+    for b in (10.0, 20.0):  # the rank orders the ratings, the highest first
+        at = out.filter(pl.col("budget") == b)
+        order = at.sort("score", descending=True)["algorithm_name"].to_list()
+        assert at.sort("rank")["algorithm_name"].to_list() == order
+    # budget 20: every game a draw between equal values, so equal ratings
+    level = out.filter(pl.col("budget") == 20.0)
+    assert level["rank"].to_list() == [2.0, 2.0, 2.0]
+    with pytest.raises(ValueError, match="seed"):
+        get_ranks_over_budget(RANKED, "aocc", blocks=["function_id"], method=method)
+
+
+def test_ranks_over_the_budget_report_stopped_runs():
+    stopped = RANKED.with_columns(
+        stopped=(pl.col("budget") == 20.0) & pl.col("run_id").is_in(["C1-0", "A2-0"])
+    )
+    out = get_ranks_over_budget(
+        stopped,
+        "aocc",
+        blocks=["function_id"],
+        method="friedman",
+        higher_is_better=True,
+    )
+    # at budget 20: C has 1 of its 4 runs stopped, A 1 of 3, B none
+    assert _scores(out, "stopped") == {
+        **{(10.0, g): 0.0 for g in "ABC"},
+        (20.0, "A"): 1 / 3,
+        (20.0, "B"): 0.0,
+        (20.0, "C"): 0.25,
+    }
+    # the values decide the ranks, not the flags
+    plain = get_ranks_over_budget(
+        RANKED, "aocc", blocks=["function_id"], method="friedman", higher_is_better=True
+    )
+    assert out.drop("stopped").equals(plain)
+
+
+def test_ranks_over_the_budget_checks():
+    with pytest.raises(ValueError, match="method"):
+        get_ranks_over_budget(RANKED, "aocc", blocks=["function_id"], method="borda")
+
+
+def test_ranks_over_the_budget_on_aocc_sample():
+    data = logged("ioh040_min")
+    budgets = [10, 100, 1000, 10000]
+    sample = get_aocc_sample(data, budgets, scale_eval_log=True)
+    for method in ("glicko2", "elo", "dsc", "friedman"):
+        out = get_ranks_over_budget(
+            sample, "aocc", method=method, seed=1, higher_is_better=True
+        )
+        assert out.columns == [
+            "budget",
+            "algorithm_name",
+            "score",
+            "rank",
+            "n_blocks",
+            "stopped",
+        ]
+        assert out["budget"].unique().sort().to_list() == budgets
+        assert (out.group_by("budget").agg(pl.col("rank").sum())["rank"] == 6).all()
+        # each budget as a call on its rows alone
+        b = float(budgets[2])
+        alone = get_ranks_over_budget(
+            sample.filter(pl.col("budget") == b),
+            "aocc",
+            method=method,
+            seed=1,
+            higher_is_better=True,
+        )
+        assert out.filter(pl.col("budget") == b).equals(alone)

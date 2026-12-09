@@ -17,10 +17,16 @@ from .._upgrade import upgrade_hints
 from ..indicators import add_indicator
 from ..targets import PAIR, targets_per_pair
 from .distributions import get_runtime_sample, get_value_sample
-from .stats import _matched, per_pair
+from .dsc import get_dsc_ranking
+from .ecdf import get_rank_table
+from .stats import _matched, get_blocks, per_pair
+from .utils import common_blocks
 
 #: The rating methods of the tournaments (GL-4).
 METHODS = ("glicko2", "elo")
+#: The methods of the ranks over the budget (ST-14): whether a larger score is
+#: better (a rating) or a smaller one (a mean rank).
+RANK_METHODS = {"glicko2": True, "elo": True, "dsc": False, "friedman": False}
 
 #: Glicko-2 scale: rating points per Glicko-2 unit is 1 / Q.
 Q = math.log(10) / 400
@@ -493,6 +499,130 @@ def get_block_ratings(  # pylint: disable=too-many-arguments
             .sort("rating", descending=True, maintain_order=True)
         )
     return pl.concat(out)
+
+
+def get_ranks_over_budget(  # pylint: disable=too-many-arguments
+    sample: pl.DataFrame,
+    value: str,
+    by: Sequence[str] = ("algorithm_name",),
+    blocks: Sequence[str] = tuple(PAIR),
+    *,
+    method: str = "glicko2",
+    budget: str = "budget",
+    seed: int | None = None,
+    rounds: int = 25,
+    tau: float = 0.5,
+    test: str = "AD",
+    alpha: float = 0.05,
+    higher_is_better: bool = False,
+) -> pl.DataFrame:
+    """Each group's score and rank at every budget of a grid, by one ranking
+    method over blocks (``docs/definitions/statistics.md``, ST-14 and ST-15).
+
+    At each budget, on the blocks every group has there (ST-4), the score of a
+    group is, by ``method``:
+
+    - ``"glicko2"``, ``"elo"``: its rating from the tournament over blocks
+      (``get_block_ratings``, ST-12, ST-13), a tournament of its own per budget
+      from ``seed``; higher is better.
+    - ``"dsc"``: its mean DSC rank over the blocks (``get_dsc_ranking`` with the
+      blocks as problems, ``test`` and ``alpha``, ST-7); lower is better. DSC
+      needs at least two runs per group and block.
+    - ``"friedman"``: its mean over the blocks of the rank of its block value
+      (``get_blocks``) among the groups' in that block, ties the average rank,
+      an undefined value after the others (``get_rank_table``); lower is better.
+
+    Its ``rank`` is the position of its score among the groups' at that budget:
+    1 the best, equal scores the average position. Every budget is ranked as a
+    separate call on its rows would rank it, so a view reads the ranks at b
+    from one grid, such as ``get_aocc_sample``'s, without recomputing. A run that
+    stopped before the budget keeps the value the sample gives it (ST-15); with
+    a ``stopped`` column the result has the share of each group's runs that
+    stopped.
+
+    Args:
+        sample: one value per run and budget, such as ``get_aocc_sample``'s,
+            with ``run_id`` (for the tournaments) and the ``by``, ``blocks`` and
+            ``budget`` columns.
+        value: the column of values.
+        by: the columns that make a group.
+        blocks: the columns that make a block.
+        method: ``"glicko2"`` (default), ``"elo"``, ``"dsc"`` or ``"friedman"``.
+        budget: the column of the budgets, or of any other grid.
+        seed: the seed of the tournaments; needed for ``"glicko2"`` and
+            ``"elo"`` (GL-3).
+        rounds, tau: the tournaments' rounds and Glicko-2's τ.
+        test, alpha: DSC's test (``"AD"`` or ``"KS"``) and level.
+        higher_is_better: larger values are better, such as the AOCC.
+
+    Returns:
+        pl.DataFrame: per budget and group: ``budget``, the ``by`` columns,
+            ``score``, ``rank``, ``n_blocks`` and, when the sample has it,
+            ``stopped`` (the share of the group's runs in the blocks).
+    """
+    if method not in RANK_METHODS:
+        raise ValueError(f"method {method!r}: one of {list(RANK_METHODS)}")
+    by, blocks = list(by), list(blocks)
+    keys = [budget, *blocks]
+    if method in METHODS:
+        if seed is None:
+            raise ValueError(f"method {method!r} needs a seed (GL-3)")
+        ratings = get_block_ratings(
+            sample,
+            value,
+            by,
+            blocks,
+            view=[budget],
+            seed=seed,
+            method=method,
+            rounds=rounds,
+            tau=tau,
+            higher_is_better=higher_is_better,
+        )
+        scores = ratings.select(budget, *by, "n_blocks", score="rating")
+    elif method == "friedman":
+        means = get_blocks(sample, value, by, blocks, view=[budget])
+        ranks = get_rank_table(
+            means, value, higher_is_better=higher_is_better, within=keys
+        )
+        scores = _mean_ranks(ranks, [budget, *by])
+    else:
+        kept = _matched(sample, by, keys)
+        options = {"test": test, "alpha": alpha, "higher_is_better": higher_is_better}
+        scores = _dsc_scores(kept, value, by, blocks, budget, **options)
+    s = pl.col("score")
+    out = scores.with_columns(
+        rank=(-s if RANK_METHODS[method] else s).rank("average").over(budget)
+    )
+    columns = [budget, *by, "score", "rank", "n_blocks"]
+    if "stopped" in sample.columns:
+        kept, _ = common_blocks(sample, by, keys)
+        stopped = kept.group_by(budget, *by).agg(
+            stopped=pl.col("stopped").cast(pl.Float64).mean()
+        )
+        out = out.join(stopped, on=[budget, *by], nulls_equal=True)
+        columns.append("stopped")
+    return out.select(columns).sort(budget, *by)
+
+
+def _mean_ranks(ranks: pl.DataFrame, keys: list[str]) -> pl.DataFrame:
+    """The mean ``rank`` per ``keys`` as ``score``, with the blocks it averages."""
+    return ranks.group_by(keys).agg(
+        score=pl.col("rank").mean(), n_blocks=pl.len().cast(pl.Int64)
+    )
+
+
+def _dsc_scores(kept, value, by, blocks, budget, **options) -> pl.DataFrame:
+    """The mean DSC rank of each group per budget of ``kept``, the blocks as
+    problems (ST-14)."""
+    parts = []
+    for part in kept.sort(budget, maintain_order=True).partition_by(
+        budget, maintain_order=True
+    ):
+        ranking = get_dsc_ranking(part, by=by, problem=blocks, value=value, **options)
+        means = _mean_ranks(ranking.ranked_matrix, by)
+        parts.append(part.select(budget).head(1).join(means, how="cross"))
+    return pl.concat(parts)
 
 
 @upgrade_hints

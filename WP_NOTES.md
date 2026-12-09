@@ -11,13 +11,17 @@ Status: in progress
   games). Comparison vs aaa027c (scratch/I36/compare.py): all 405 outputs of
   get_tournament_ranking/get_tournament_ratings bit-identical; the no-games
   errors are still ValueError with a clearer message.
+- step 3: `get_ranks_over_budget` (glicko2, elo, dsc, friedman; score, rank,
+  n_blocks, stopped share); tests by hand (Friedman ranks with ties, DSC
+  equal vs Friedman, stopped share), per-budget calls equal the grid.
+  Timing (scratch/I36/bench.py, 10 algorithms x 120 pairs x 15 runs x 20
+  budgets): friedman 0.1 s, glicko2 3.3 s, elo 3.7 s, dsc 16.3 s.
 
 ## Next step
-Step 3: `get_ranks_over_budget(sample, value, by, blocks, *, method, budget,
-seed, rounds, tau, test, alpha, higher_is_better)` in metrics/ranking.py:
-glicko2/elo via get_block_ratings(view=[budget]); dsc via get_dsc_ranking per
-budget on _matched rows; friedman via get_blocks + get_rank_table(within);
-score, rank (average ties), n_blocks, stopped share; tests.
+Step 4: statistics.md (test tolerance, implementation notes), CHANGELOG
+"Unreleased (0.4.0)", FUNCTION_REFERENCE.md (Ranking section), final
+comparison vs aaa027c (scratch/I36/compare.py), full suite under memguard,
+ruff. Then delete WP_NOTES.md and write the report + PR-body draft.
 
 ## Plan
 1. Definitions in statistics.md (+ references, cross-link from glicko2.md).
