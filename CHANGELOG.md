@@ -4,7 +4,7 @@
 
 ### New
 
-- Workbench statistics (`docs/definitions/statistics.md`, ST-1 to ST-11; the
+- Workbench statistics (the Workbench statistics definitions, ST-1 to ST-11; the
   review of #59 answered Q-ST-1 to Q-ST-3). `metrics.get_aocc_sample(data,
   budgets)` is each run's AOCC up to each budget of a grid, in one pass; its
   mean over a run set is `get_ecdf_auc(continuous=True,
@@ -26,8 +26,8 @@
   algorithm with the lowest mean rank; `get_dsc_ranking(higher_is_better=True)`
   for values such as the AOCC; `get_rank_table(within=...)` ranks within any
   columns, such as blocks and budgets.
-- Rankings over blocks and over the budget (`docs/definitions/statistics.md`,
-  ST-12 to ST-15; Q-ST-4 to Q-ST-7 decided by the maintainers with the recommended defaults).
+- Rankings over blocks and over the budget (the Workbench statistics
+  definitions, ST-12 to ST-15; Q-ST-4 to Q-ST-7 decided by the maintainers with the recommended defaults).
   `metrics.get_block_ratings(sample, value, by, blocks, seed=...)` plays the
   Glicko-2 or Elo tournament on one value per run, such as
   `get_aocc_sample`'s, on the blocks every group has: one game per round,
@@ -46,17 +46,17 @@
   its (function, dimension) pairs: the geometric mean of the per-pair ERTs at
   one target per pair, each pair with equal weight, over the pairs every group
   has; +inf when a group has no success on some pair, with `n_solved`
-  (`docs/definitions/runtime.md`, RT-7). `aggregate="arithmetic"` and
+  (the runtime definitions, RT-7). `aggregate="arithmetic"` and
   `"pooled"` give the alternatives.
   `metrics.get_ecdf_band(data, targets, by, x_values=...)` is `get_ecdf` with a
   pointwise percentile bootstrap band (`lower`, `upper`): the runs of each run
   set resampled with replacement, each replicate the ECDF of the resampled runs
   with restarts drawn from them; `n_bootstrap` (1000), `level` (0.9) and `seed`
-  (0), reproducible across processes (`docs/definitions/ecdf.md`, EC-11).
+  (0), reproducible across processes (the ECDF definitions, EC-11).
   `targets.get_relative_targets(data, levels)` turns relative levels r in
   [0, 1] into a target per pair, between the bounds of its default targets,
   r = 0 the best end, for problems without a known optimum
-  (`docs/definitions/targets.md`, TG-9).
+  (the definitions of targets and budgets, TG-9).
 - `figures.pgfplots()` draws every figure kind, where it drew one panel of
   a line or points figure. Box plots are `boxplot prepared`, violins a filled
   outline, bars (with error bars) `ybar`, and the cells of the heatmaps, the
