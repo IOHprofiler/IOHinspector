@@ -1,6 +1,6 @@
 """Dataset storage format v1: schemas, writing, scanning, manifests, run ids and validation.
 
-The specification is ``docs/guide/format.md``.
+The specification is the page "Dataset format" of the user guide.
 """
 
 from ._frames import FormatError

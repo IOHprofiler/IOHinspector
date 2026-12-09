@@ -1,6 +1,6 @@
 # CSV readers
 
-Two readers turn CSV files into datasets of the [storage format](format.md). Both live in `iohinspector.io`, are listed in `READERS`, and read every data line (no deduplication, no repair of values).
+Two readers turn CSV files into datasets of the [dataset format](format.md). Both live in `iohinspector.io`, are listed in `READERS`, and read every data line (no deduplication, no repair of values).
 
 | Reader | Function | Source |
 |---|---|---|
@@ -58,6 +58,11 @@ RandomSearch,sphere,5,1,100,5.1,
 - `fields` fills the run's fields, from a column or as `{"constant": ...}`. `algorithm_name`, `dimension` and `maximization` are required. Without `function_id`, the function names get ids 1, 2, ... in sorted order.
 - `descriptors` keeps columns as run descriptors (here `seed`), so you can select and group by them. `"rest"` keeps every column not used otherwise.
 - `trace_columns` keeps columns per evaluation (here `sigma`; an empty cell is null).
+- `positions` names the columns of the evaluated point, `x0`, `x1`, ..., one per dimension.
+- `delimiter` is one character, `,` by default.
+
+A column whose name the format reserves (such as `budget` or `row`) is kept with the suffix `_src` and
+listed in `manifest.renamed_columns`.
 
 In Python, give the mapping as a path or as a dict:
 
@@ -82,4 +87,4 @@ manager = DataManager()
 manager.add_dataset("results-dataset")
 ```
 
-Every mapping key, with its rules, is documented in the module docstring of `iohinspector.io.custom_csv`. A mapping that is not valid, or names a column the file lacks, fails with the reason and, for a misspelt name, a suggestion. `validate_mapping(mapping, columns)` checks a mapping, and optionally the column names of a file, without reading data; the website uses it while a user builds the mapping. The mapping is stored in `manifest.reader.options.mapping`.
+Every mapping key, with its rules, is in the [custom CSV reference](../reference/io.md#custom-csv-mappings). A mapping that is not valid, or names a column the file lacks, fails with the reason and, for a misspelt name, a suggestion. `validate_mapping(mapping, columns)` checks a mapping, and optionally the column names of a file, without reading data; the website uses it while a user builds the mapping. The mapping is stored in `manifest.reader.options.mapping`.

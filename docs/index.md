@@ -5,8 +5,8 @@ logs of iterative optimization heuristics (IOHexperimenter, COCO, Nevergrad, or 
 files), stores them in one open dataset format, and computes the quantities that
 [IOHanalyzer](https://iohanalyzer.liacs.nl/) shows: running times, fixed-budget values, ECDFs,
 attainment functions, rankings and statistical comparisons, for single- and multi-objective runs.
-It is the analysis engine of the new IOHanalyzer website, and a Python library for notebooks and
-large-scale processing.
+It is the analysis engine of the new IOHanalyzer website, and a Python library for notebooks and for
+data too large for a website.
 
 ```python
 from iohinspector import DataManager, metrics, targets
@@ -32,17 +32,26 @@ pip install iohinspector
 
     ---
 
-    Four tables (runs, descriptors, trace and positions) hold any benchmark log, losslessly, and
-    can be stored as Parquet. A converter and a verifier check the result against the original
-    files. [The data model →](guide/data-model.md)
+    Readers for IOHexperimenter, COCO, Nevergrad and CSV files put any benchmark log into four
+    tables (runs, descriptors, trace and positions), losslessly, stored as Parquet. A converter and
+    a verifier check the result against the original files. [The data model →](guide/data-model.md)
 
 - **Defined, not just implemented**
 
     ---
 
-    Every metric has a written definition with numbered decisions, tested against IOHanalyzer,
-    COCO's `cocopp` and the published DSCTool example where they exist.
+    Running times, fixed-budget values, ECDFs with their AUC and AOCC, attainment functions and
+    multi-objective indicators. Every metric has a written definition with numbered decisions,
+    tested against IOHanalyzer, COCO's `cocopp` and the published DSCTool example where they exist.
     [Definitions →](definitions/index.md)
+
+- **Statistics and rankings**
+
+    ---
+
+    Deep Statistical Comparison, Glicko-2 and Elo tournaments, win fractions and significance
+    tests over problems, ranks over the budget, and the sensitivity to an algorithm's parameters.
+    [Statistics →](guide/statistics.md)
 
 - **Fast on large data**
 
@@ -56,8 +65,15 @@ pip install iohinspector
     ---
 
     Plots for exploration, and a `FigureSpec` that draws publication figures for LNCS, IEEE, ACM
-    and Elsevier from the same description the website's Studio edits.
-    [Figures →](guide/figures.md)
+    and Elsevier, as PDF, SVG, PNG, PGF or editable pgfplots, from the same description the
+    website's Studio edits. [Plots →](guide/plots.md) · [Figures →](guide/figures.md)
+
+- **To the website**
+
+    ---
+
+    `iohinspector upload` checks your data locally and sends it to the IOHanalyzer website, where
+    the same metrics and figures are computed. [Uploading →](guide/upload.md)
 
 </div>
 
@@ -66,8 +82,8 @@ pip install iohinspector
 - [Installation](getting-started/installation.md) and the [quickstart](getting-started/quickstart.md).
 - [Converting data](getting-started/converting-data.md) from logs to a dataset, and checking it.
 - The [user guide](guide/data-model.md): readers, [metrics](guide/metrics.md),
-  [statistics and rankings](guide/statistics.md), [plots](guide/plots.md) and
-  [figures](guide/figures.md).
+  [statistics and rankings](guide/statistics.md), the [plot gallery](guide/plots.md) and
+  [publication figures](guide/figures.md).
 - [Tutorials](tutorials/index.md): single-objective data, multi-objective data and your own CSV files.
 - The [API reference](reference/index.md), written from the docstrings.
 - Coming from IOHanalyzer or from iohinspector 0.0.x? See [migrating](migration.md).

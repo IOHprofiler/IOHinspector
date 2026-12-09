@@ -1,4 +1,4 @@
-"""Readers that turn benchmark logs into dataset format v1 (``docs/guide/format.md``).
+"""Readers that turn benchmark logs into dataset format v1.
 
 Every reader is a line of ``READERS``: ``read(path, dataset_id, **options)``
 returns a ``ReadResult``, written with ``ReadResult.write``. ``detect_format``
@@ -17,8 +17,6 @@ from .custom_csv import read_custom_csv
 from .ioh import detect_ioh, read_ioh
 from .nevergrad import is_nevergrad_csv, read_nevergrad
 
-#: The readers, in the order ``detect_format`` tries them. Custom CSV needs a
-#: column mapping (option ``mapping``), so it is never detected.
 READERS: dict[str, Reader] = {
     r.name: r
     for r in (
@@ -35,6 +33,8 @@ READERS: dict[str, Reader] = {
         ),
     )
 }
+"""The readers by name, in the order ``detect_format`` tries them. Custom CSV needs
+a column mapping (option ``mapping``), so it is never detected."""
 
 
 def detect_format(path: str | os.PathLike[str]) -> str:

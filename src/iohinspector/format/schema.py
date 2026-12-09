@@ -15,6 +15,7 @@ FORMAT_NAME = "iohinspector-dataset"
 FORMAT_MAJOR = 1
 FORMAT_MINOR = 0
 FORMAT_VERSION = f"{FORMAT_MAJOR}.{FORMAT_MINOR}"
+"""The format version the writer stores in the manifest, ``"MAJOR.MINOR"``."""
 
 MANIFEST_FILE = "manifest.json"
 RUNS_FILE = "runs.parquet"
@@ -83,8 +84,6 @@ RUNS_DEFAULTS: dict[str, str | int | None] = {
     "source_rows_sha256": None,
 }
 
-#: Sort order of runs.parquet; the trace follows it. No descriptor is a sort key
-#: (D17), so editing descriptors never reorders the trace.
 RUNS_SORT_KEYS = (
     "suite",
     "function_id",
@@ -92,6 +91,8 @@ RUNS_SORT_KEYS = (
     "source_file",
     "source_run_index",
 )
+"""The sort order of runs.parquet; the trace follows it. No descriptor is a sort
+key, so editing descriptors never reorders the trace."""
 
 #: Row groups of the trace preferably start where these change.
 ROW_GROUP_KEYS = ("suite", "function_id", "dimension")
@@ -122,10 +123,13 @@ EXTRA_COLUMN_DTYPES: tuple[pl.DataType, ...] = (
 )
 
 RUNS_SCHEMA: dict[str, pl.DataType] = {c.name: c.dtype for c in RUNS_COLUMNS}
+"""The polars schema of runs.parquet: column name to type."""
 TRACE_SCHEMA: dict[str, pl.DataType] = {c.name: c.dtype for c in TRACE_COLUMNS}
+"""The polars schema of the fixed columns of trace.parquet."""
 POSITIONS_KEY_SCHEMA: dict[str, pl.DataType] = {
     c.name: c.dtype for c in POSITIONS_KEY_COLUMNS
 }
+"""The polars schema of the key columns of positions.parquet, before ``x0`` ..."""
 
 DESCRIPTOR_COLUMNS: tuple[Column, ...] = (
     Column("run_id", pl.Int64(), False),
@@ -140,6 +144,7 @@ DESCRIPTOR_COLUMNS: tuple[Column, ...] = (
 DESCRIPTORS_SCHEMA: dict[str, pl.DataType] = {
     c.name: c.dtype for c in DESCRIPTOR_COLUMNS
 }
+"""The polars schema of descriptors.parquet: column name to type."""
 DESCRIPTOR_ORIGINS = ("algorithm", "experiment", "path", "run", "user")
 DESCRIPTOR_TYPES = ("bool", "float", "int", "string")
 #: The typed column each type uses (``int`` only when the value fits in int64).

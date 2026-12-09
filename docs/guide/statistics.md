@@ -106,8 +106,8 @@ print(omnibus.method, omnibus.p_value)
 
 ## Pairwise comparisons on runs
 
-`ks_test`, `get_ks_tests` (every ordered pair of groups on a runtime or value sample, Holm- or
-Hochberg-corrected) and `get_win_fractions` (the share of targets on which one group beats another by a
+`ks_test`, `get_ks_tests` (every ordered pair of groups on a runtime or value sample, Holm-corrected
+per view; `holm` and `hochberg` adjust any p-values) and `get_win_fractions` (the share of targets on which one group beats another by a
 chosen measure, `metrics.MEASURES`) work on raw runs, as IOHanalyzer's heat map and dominance graph do
 ([comparisons](../definitions/comparisons.md)). `get_tournament_ranking` rates the groups from seeded
 random games on every function, dimension and target ([Glicko-2](../definitions/glicko2.md)).

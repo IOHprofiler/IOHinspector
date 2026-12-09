@@ -1,6 +1,6 @@
 # Readers
 
-A reader turns one kind of benchmark log into a dataset of the [storage format](format.md).
+A reader turns one kind of benchmark log into a dataset of the [dataset format](format.md).
 `DataManager.add_folder` and `iohinspector convert` choose the reader from the files
 (`iohinspector.io.detect_format`), or from `--format`.
 
@@ -12,7 +12,7 @@ A reader turns one kind of benchmark log into a dataset of the [storage format](
 | custom CSV | `read_custom_csv` | any CSV with one row per evaluation, given a mapping from your columns to the model. [Details](readers-csv.md#custom-csv) |
 
 Archives (zip, tar and compressed tar, also nested) are opened first, and every file gets its
-source path in the syntax of the [storage format](format.md#source-paths), such as
+source path in the syntax of the [dataset format](format.md#source-paths), such as
 `algA.tgz/algA/data_f1/bbobexp_f1_DIM2.dat`.
 
 ```python

@@ -63,9 +63,15 @@ median final values).
 
 `get_ecdf` is the target ECDF: the share of (run, target) pairs reached within x evaluations,
 exact at its steps or sampled at `x_values`. `get_ecdf_auc` is the area under it; on the continuum
-ECDF it is the AOCC. `get_fixed_budget_ecdf` and its AUC are the same view over values.
-`get_portfolio_ecdf` and `get_shapley_values` give the virtual best of a portfolio and each
-algorithm's Shapley share of it.
+ECDF it is the AOCC. `get_fixed_budget_ecdf` and `get_fixed_budget_ecdf_auc` are the same view over
+values. `get_portfolio_ecdf` and `get_shapley_values` give the virtual best of a portfolio and each
+algorithm's Shapley share of it ([Portfolios](../definitions/portfolio.md)). `get_rank_table` ranks the
+groups per (function, dimension) pair on any summary, such as the ERT.
+
+The simulated restarts of the ECDFs are sampled by default; `stopped="restart_exact"` computes their
+expected value, which can take long on large data. `get_restart_cost` estimates that time beforehand, and
+the ECDFs warn with a `RestartCostWarning` when it is large
+([simulated restarts](../deep-dives/simulated-restarts.md)).
 
 The **ECDF band** `get_ecdf_band(runs, targets, by, x_values=...)` is `get_ecdf` with a pointwise
 percentile bootstrap band (`lower`, `upper`): the runs of each group are resampled with
@@ -96,7 +102,15 @@ print(sample.head(3))
 
 `get_eaf`, `get_eaf_difference` and `get_eaf_margin` for single-objective runs;
 `get_eaf_pareto_data` and `get_eaf_diff_data` for two objectives. See
-[EAF](../definitions/eaf.md).
+[EAF](../definitions/eaf.md). `get_eaf_data` and `get_discritized_eaf_single_objective` are the data of
+the older [EAF plot](plots.md#plot_eaf_single_objective).
+
+## Two groups in detail
+
+`get_cumulative_difference` compares the runtimes (at a target) or the values (at a budget) of exactly
+two groups on one (function, dimension) pair: RVCompare's cumulative difference plot, with bootstrap
+bands, as a `CumulativeDifference` with the curves and the runs used. `cumulative_difference` does the
+same for any two samples ([Cumulative difference](../definitions/cdp.md)).
 
 ## Parameters
 
@@ -106,12 +120,22 @@ infeasible rows. `get_sensitivity` is in [statistics](statistics.md#sensitivity-
 
 ## Multi-objective
 
-`iohinspector.indicators` has hypervolume, IGD+, R2 and epsilon (`add_indicator`,
-`get_reference_set`); `metrics.add_normalized_objectives` and `get_attractor_network` complete them.
-See the [multi-objective tutorial](../tutorials/multi-objective.md).
+`iohinspector.indicators` has the indicators over time `HyperVolume`, `IGDPlus`, `R2` and `Epsilon`,
+`NonDominated` for the final nondominated points, `get_reference_set` for the reference set of IGD+, and
+`add_indicator` to apply an indicator to every run. `add_normalized_objectives` and
+`normalize_objectives` scale the objectives to [0, 1]. `get_robustrank_over_time` and
+`get_robustrank_changes` rank the algorithms on an indicator at a few budgets, with the `robustranking`
+package. The [plots guide](plots.md#multi-objective-runs) draws them, and the
+[multi-objective tutorial](../tutorials/multi-objective.md) uses them on pymoo runs.
 
 ## Single runs and trajectories
 
 `get_trajectory`, `get_heatmap_single_run_data` and `get_attractor_network` describe what one run
 (or a few) did: the trajectory of a run, a density of its positions over time, and the attractor
 network of its positions.
+
+## Helpers
+
+`group_label` is a polars expression that labels each group from a template such as `"{algorithm_name} ({sigma})"`;
+`get_sequence` makes evenly or log-spaced budgets or targets; `transform_fval` scales function values to
+a quality in [0, 1] between two bounds, the input of the deprecated `get_aocc`.

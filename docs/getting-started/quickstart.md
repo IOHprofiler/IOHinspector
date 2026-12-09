@@ -1,7 +1,8 @@
 # Quickstart
 
 The examples on this page use the data of the tutorials, in `examples/` of the repository: two
-algorithms (a hill climber and random search) on two BBOB functions.
+algorithms (a hill climber and random search) on two BBOB functions. The paths are relative to that
+folder, so run the code from `examples/`, or write `examples/SO_Data` from the root of the repository.
 
 ## Load data
 

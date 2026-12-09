@@ -15,9 +15,17 @@ Status: in progress
   venue table, README; scripts/build_tutorials.py writes the tutorial alt text
   from the cell's plot call (function, algorithms, indicator). Built site: no
   skipped heading levels, no image without alt, no "here" links.
+- step 3a: read home, getting started, guide, deep dive, performance, migration,
+  citing, contributing, maintainers. Fixed: home page matches README (6 cards);
+  quickstart says where to run; "storage format" -> "dataset format";
+  plan-internal ids (H2, S05, E04, I22, list C, WP I33) out of the guide pages;
+  data-model include_columns; metrics guide covers CDP, restart cost, helpers,
+  multi-objective; ks tests are Holm only; deep dive gets an afterword (restarts
+  are now sampled by default); custom CSV keys complete, mapping reference
+  section; public constants documented (format schemas, READERS, DEFAULT_URL).
 
 ## Next step
-Step 3: read the site in nav order (home, getting started, guide, definitions index, tutorials, reference, migration, citing, contributing) and fix; check every public name is in the reference; README vs home page.
+Step 3b: check the reference pages render well (spot-check metrics page), CHANGELOG docs entry, then step 4 (finish: full suite under memguard, delete WP_NOTES).
 
 ## Decisions
 - The function guide's "Notes" claim that every function takes pandas frames is
@@ -29,4 +37,5 @@ Step 3: read the site in nav order (home, getting started, guide, definitions in
   (Codacy evidently does not apply it: the base has 1000+ MD013 hits).
 
 ## Open questions / Blocked
-- none
+- docs/definitions/index.md still reads as the plan's sign-off page (H1, WP ids,
+  "restarts computed exactly"); left alone: definitions are reviewed specs.

@@ -25,6 +25,8 @@ from .convert import convert
 from .verify import verify
 
 DEFAULT_URL = "https://coaxium.liacs.nl"
+"""The website ``upload`` sends to by default; the command line takes ``--url``,
+else ``$IOH_URL``, else this."""
 _API = "/api/internal/uploads"
 _WORKING = ("queued", "processing", "storing")
 

@@ -2,7 +2,7 @@
 
 `iohinspector.io.read_coco(source, dataset_id)` reads the data that COCO's single-objective loggers write, as it appears in the [COCO data archive](https://numbbo.github.io/data-archive): the suites `bbob`, `bbob-noisy`, `bbob-largescale` and `bbob-boxed`, from the 2009 logger to today's. Its name in `READERS` is `coco`. `source` is a folder (searched recursively) or an `.info` file; `iohinspector convert` also opens archives (below). It returns the tables of [format v1](format.md), which `ReadResult.write` stores.
 
-COCO's bi-objective, constrained and mixed-integer suites are out of scope (list C of the plan).
+COCO's bi-objective, constrained and mixed-integer suites are not read.
 
 ## Files
 
@@ -35,7 +35,7 @@ Up to three data files share a stem, each with its own trigger:
 
 ## Inventory of the archive
 
-`scripts/coco_archive.py` downloads the smallest archive of every year folder of the four suites (24 archives, about 190 MB) from the archive's index, `coco_archive_definition.txt`, and checks their sha256. The plan named `data-archive.json`; the archive publishes no such file, and its index (also what cocopp reads) is that definition file. A second scan read the `.info` files and data headers of all 92 archives of `bbob` 2009 and 2010 and `bbob-noisy` 2009 and 2010. The variants found:
+`scripts/coco_archive.py` downloads the smallest archive of every year folder of the four suites (24 archives, about 190 MB) from the archive's index, `coco_archive_definition.txt` (the file cocopp reads too), and checks their sha256. A second scan read the `.info` files and data headers of all 92 archives of `bbob` 2009 and 2010 and `bbob-noisy` 2009 and 2010. The variants found:
 
 | Logger, years | `.info` header | Data header | Data files | Seen in |
 |---|---|---|---|---|
@@ -75,7 +75,7 @@ Quirks in the sample and the scan, each covered by a test:
 | data columns 4 and 5 (5 and 6 with `bbob-new`) | `measured_f`, `best_measured_f` (the measured value includes the noise on `bbob-noisy`) |
 | `x1 … xD` | `positions.parquet`, `x0 … x(D-1)`, for the rows that have them |
 
-`raw_y` holds Δf = f − Fopt, the value COCO's targets apply to (`docs/definitions/alignment.md`, AL-7) and the column cocopp and IOHanalyzer read. Raw f is `raw_y + optimum`; the logger wrote Δf with ten significant digits, which the measured value (`%+10.9e` of f itself) cannot give for small Δf. `best_y` is null: the `.info` value is rounded to two digits and, for old loggers, relative to the final target, so it is kept as the descriptor `final_delta_f` instead.
+`raw_y` holds Δf = f − Fopt, the value COCO's targets apply to ([Alignment](../definitions/alignment.md), AL-7) and the column cocopp and IOHanalyzer read. Raw f is `raw_y + optimum`; the logger wrote Δf with ten significant digits, which the measured value (`%+10.9e` of f itself) cannot give for small Δf. `best_y` is null: the `.info` value is rounded to two digits and, for old loggers, relative to the final target, so it is kept as the descriptor `final_delta_f` instead.
 
 Header keys that clash with reserved names are renamed (`instance_experiment`) and listed in `manifest.renamed_columns`.
 

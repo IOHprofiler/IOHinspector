@@ -1,7 +1,7 @@
 # Converting data
 
 Reading the logs of a large experiment takes time. `iohinspector convert` reads them once and
-writes a dataset of the [storage format](../guide/format.md): Parquet tables that
+writes a dataset in the [dataset format](../guide/format.md): Parquet tables that
 `DataManager.add_folder` opens in a fraction of the time, and that the IOHanalyzer website
 stores.
 

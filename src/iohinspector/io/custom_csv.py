@@ -1,7 +1,7 @@
 """Reader for custom CSV files with a declared column mapping.
 
 The mapping is a JSON object. Names of columns are strings; a constant is written
-``{"constant": value}``. Example for a file with one row per logged evaluation::
+``{"constant": value}``. Example for a file with one row per logged evaluation:
 
     {
       "version": 1,
@@ -19,37 +19,31 @@ The mapping is a JSON object. Names of columns are strings; a constant is writte
       "trace_columns": ["sigma"]
     }
 
-Keys:
+The keys:
 
-``evaluations``, ``value`` (required)
-    Columns with the evaluation count (an integer) and the objective value (a
-    number, ``inf`` and ``nan`` included). They become ``evaluations`` and
-    ``raw_y`` of the trace.
-``fields`` (``algorithm_name``, ``dimension`` and ``maximization`` are required)
-    Per-run values: ``algorithm_name``, ``algorithm_info``, ``suite``,
-    ``function_id`` (integer), ``function_name``, ``instance`` (integer),
-    ``dimension`` (integer), ``maximization`` (true or false), ``optimum``
-    (number), ``budget`` and ``evals_used`` (integers). Without ``function_id``,
-    the functions named in ``function_name`` get ids 1, 2, ... in the order of
-    their sorted names; without both, the function id is 1.
-``run_by``
-    Columns that identify a run. Rows with the same values form one run, in the
-    order of the file, and may be interleaved with other runs. Without ``run_by``
-    every row is a run of its own. Columns that describe a run (those in
-    ``fields`` and ``descriptors``) must not change within it.
-``descriptors``
-    A list of columns kept as descriptors (origin ``run``), or ``"rest"`` for every
-    column not used for anything else. Default: none. The type of a descriptor is
-    that of its whole column: bool, int, float or string; an empty cell gives no
-    descriptor.
-``trace_columns``
-    Columns kept per evaluation as extra trace columns, of the same inferred types;
-    an empty cell is null.
-``positions``
-    Columns ``x0``, ``x1``, ... of the evaluated point, one per dimension; the
-    number must equal the dimension of every run.
-``delimiter``
-    One character, default ``,``.
+- ``evaluations``, ``value`` (required): the columns with the evaluation count
+  (an integer) and the objective value (a number, ``inf`` and ``nan``
+  included). They become ``evaluations`` and ``raw_y`` of the trace.
+- ``fields`` (``algorithm_name``, ``dimension`` and ``maximization`` are
+  required): per-run values: ``algorithm_name``, ``algorithm_info``, ``suite``,
+  ``function_id`` (integer), ``function_name``, ``instance`` (integer),
+  ``dimension`` (integer), ``maximization`` (true or false), ``optimum``
+  (number), ``budget`` and ``evals_used`` (integers). Without ``function_id``,
+  the functions named in ``function_name`` get ids 1, 2, ... in the order of
+  their sorted names; without both, the function id is 1.
+- ``run_by``: the columns that identify a run. Rows with the same values form
+  one run, in the order of the file, and may be interleaved with other runs.
+  Without ``run_by`` every row is a run of its own. Columns that describe a run
+  (those in ``fields`` and ``descriptors``) must not change within it.
+- ``descriptors``: a list of columns kept as descriptors (origin ``run``), or
+  ``"rest"`` for every column not used for anything else. Default: none. The
+  type of a descriptor is that of its whole column: bool, int, float or string;
+  an empty cell gives no descriptor.
+- ``trace_columns``: columns kept per evaluation as extra trace columns, of the
+  same inferred types; an empty cell is null.
+- ``positions``: the columns ``x0``, ``x1``, ... of the evaluated point, one per
+  dimension; the number must equal the dimension of every run.
+- ``delimiter``: one character, default ``,``.
 
 A column name that the format reserves (``budget``, ``dimension``, ``row``, ...)
 is renamed with the suffix ``_src`` when it is kept as a descriptor or trace column,

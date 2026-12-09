@@ -1,6 +1,6 @@
 # The data model
 
-Every reader writes the same model: a dataset of four tables. The [storage
+Every reader writes the same model: a dataset of four tables. The [dataset
 format](format.md) specifies them; this page is the short version.
 
 | table | one row per | holds |
@@ -29,7 +29,7 @@ plus the columns you ask for:
 |---|---|
 | `monotonic=True` | only the rows where the run improved, i.e. its best-so-far trace; the last row of each run is marked `is_final` |
 | `include_meta_data=True` | the overview columns on every row |
-| `include_columns=[...]` | named columns of the trace or of the descriptors, such as `evals_used` or a parameter |
+| `include_columns=[...]` | only the named overview columns on every row, such as `evals_used` or a parameter |
 | `x_values=[...]` | the value at given budgets, aligned for each run (adds `stopped`) |
 
 Metrics take this frame as `data` and group it with `by`. They never modify it.
@@ -49,6 +49,6 @@ manager.select(suite=["BBOB"])           # any overview column
 
 Parameters and other per-run values are descriptors. `manager.descriptor_keys` lists them, and
 they are columns of the overview, so you can group by them (`by=["algorithm_name", "sigma"]`),
-label by them ([`group_label`](../reference/metrics.md)) and, for the
+label by them ([`group_label`](../reference/metrics.md#iohinspector.metrics.group_label)) and, for the
 [sensitivity](statistics.md#sensitivity-to-parameters) of a configuration, use them as the
 parameters.

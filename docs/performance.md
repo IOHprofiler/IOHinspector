@@ -33,7 +33,7 @@ synthetic set with 80 algorithms already peaks at 4.5 GB.
 Measured on an Apple M5 laptop (10 threads, polars 2.1.0), in seconds.
 
 Synthetic data, 20 algorithms (`syn20`), before and after the performance
-pass (I22):
+pass:
 
 | case | before | after |
 |---|---:|---:|
@@ -69,7 +69,7 @@ of f24 d2).
 
 ## What the pass changed
 
-- **Simulated restarts** (EC-7, [definitions](definitions/ecdf.md)). The
+- **Simulated restarts** (EC-7, [ECDF definitions](definitions/ecdf.md)). The
   renewal pass that computes the restarts' increments runs in windows of
   `restarts.CHUNK` evaluations and keeps only as much history as the largest
   failing budget, so memory no longer grows with the horizon. A sampled ECDF
@@ -92,7 +92,7 @@ of f24 d2).
 - **Exact restarts over long horizons.** The exact restarts
   (`stopped="restart_exact"`) cost time in proportion to the horizon (in
   evaluations) times the number of distinct budgets of the failing runs, for
-  each curve. The default samples them instead (I22b), whose cost does not
+  each curve. The default samples them instead, whose cost does not
   grow with the horizon. All 24 COCO functions in dimension 20 (13
   algorithms, 50 samples; the AUC on a log axis from 1):
 

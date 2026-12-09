@@ -31,7 +31,7 @@ annotations (text, arrow, reference line, shaded region).
 
 * **Venues** (`VENUES`): `lncs`, `ieee`, `acm`, `elsevier` and `generic` set the single-column and
   double-column widths and the fonts of the venue's LaTeX class. `span` is `"single"` or `"double"`;
-  `width_cm`, `height_cm` and `aspect` override the size.
+  `width` and `height` (in `unit`: `cm`, `in` or `pt`) and `aspect` override the size.
 * **Palettes** (`PALETTES`): `okabe-ito`, `tol-bright` and `grey` are colour-blind safe, and every series
   also has its own line style and marker; `highlight` shows yours against the others and `family` colours
   related algorithms alike. `series` overrides the look of one series.
