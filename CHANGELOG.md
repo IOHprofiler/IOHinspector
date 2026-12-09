@@ -7,6 +7,18 @@
 - A null `evals_used` (a run whose B_i is unknown) is the run's last logged
   evaluation, as when the column is missing (RT-1, EC-7), for every metric and for
   `align_data`. Simulated restarts failed with a `UFuncTypeError` on such data.
+- `figures.pgfplots()` no longer fails with "fp and xp are not of the same length"
+  on box, violin, eaf_difference and target_budget figures: it says that it draws
+  line and points figures only (`render(fmt="pgf")` draws the others). Points
+  figures are drawn as markers only. The TeX grid follows each kind's default grid.
+- `plot_indicator_over_time` uses `plot_args["line_colors"]`.
+- `convert(overwrite=True)` builds the new dataset beside the old one and swaps it
+  in at the end, so a failure leaves the existing dataset as it was.
+- `targets.targets_per_pair` (default targets, e.g. `get_tournament_ranking`) no
+  longer raises a `DuplicateError` when `by` contains `dimension` or `function_id`.
+- Tests that the plots leave matplotlib's global settings alone (issue #12) and that
+  `load(include_meta_data=True)` has the experiment and run attributes, also without
+  `experiment_attributes` in the JSON (issues #3 and #2).
 
 ## 0.3.0
 
