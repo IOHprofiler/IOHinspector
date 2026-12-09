@@ -257,7 +257,8 @@ def get_ert_over_pairs(  # pylint: disable=too-many-arguments
         raise ValueError(f"aggregate {aggregate!r}: one of {AGGREGATES}")
     data, by = _one_group(data, by)
     table, key = _target_table(data, targets, by, maximization, fval_var, eval_var)
-    data = data.join(table.select(PAIR).unique(), on=PAIR, how="semi")
+    pairs_with_targets = table.select(PAIR).unique()
+    data = data.join(pairs_with_targets, on=PAIR, how="semi", maintain_order="left")
     data = _weights(data, by, pairs, stacklevel=5).drop("weight")
     sets = list(dict.fromkeys([*by, *PAIR]))
     per_pair = _pair_runtimes(

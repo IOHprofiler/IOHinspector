@@ -96,7 +96,8 @@ def _grid(data: pl.DataFrame, eval_var: str, divide_by_dimension: bool) -> np.nd
 def _steps(steps: pl.DataFrame, order: pl.DataFrame, x: np.ndarray, x_expr: pl.Expr):
     """Per run (rows of ``order``) its share of the ECDF at the budgets ``x``: the
     sum of its weighted increments ``inc`` at or before each."""
-    rows = steps.join(order, on="run_id").select("_position", x=x_expr, inc="inc")
+    rows = steps.join(order, on="run_id", maintain_order="left")
+    rows = rows.select("_position", x=x_expr, inc="inc")
     column = np.searchsorted(x, rows["x"].to_numpy(), "left")
     keep = column < x.size
     shares = np.zeros((order.height, x.size))
@@ -292,7 +293,9 @@ def _replicates(  # pylint: disable=R0913,R0914
     if restart:  # each increment at the first budget at or after it, cumulated
         added = np.zeros_like(result)
         hits = hits.join(
-            runs.select("run_id", "_position", "_set", "_start"), on="run_id"
+            runs.select("run_id", "_position", "_set", "_start"),
+            on="run_id",
+            maintain_order="left",
         ).with_columns(horizon=_evaluations(float(x[-1]), divide_by_dimension))
         size = max(1, BATCH // max(1, hits.height))
         for first in range(0, n_bootstrap, size):
@@ -307,7 +310,12 @@ def _replicates(  # pylint: disable=R0913,R0914
                 divide_by_dimension=divide_by_dimension,
                 eval_var=eval_var,
             )
-            extra = extra.join(groups.select(*by, "_group"), on=by, nulls_equal=True)
+            extra = extra.join(
+                groups.select(*by, "_group"),
+                on=by,
+                nulls_equal=True,
+                maintain_order="left",
+            )
             np.add.at(
                 added,
                 (
@@ -397,10 +405,16 @@ def get_ecdf_band(  # pylint: disable=too-many-arguments
     )
     quantiles = [(1 - level) / 2, (1 + level) / 2]
     lower, upper = np.quantile(replicates.values, quantiles, axis=0)
-    band = replicates.groups.join(pl.DataFrame({eval_var: x}), how="cross")
-    band = band.with_columns(
-        lower=pl.Series(lower.ravel()), upper=pl.Series(upper.ravel())
-    ).drop(ALL, strict=False)
+    rows = np.repeat(np.arange(replicates.groups.height), x.size)
+    band = (
+        replicates.groups[rows]
+        .with_columns(
+            pl.Series(eval_var, np.tile(x, replicates.groups.height)),
+            lower=pl.Series(lower.ravel()),
+            upper=pl.Series(upper.ravel()),
+        )
+        .drop(ALL, strict=False)
+    )
     keys = [*[c for c in groups if c != ALL], eval_var]
     ecdf = ecdf.join(band, on=keys, how="left", nulls_equal=True, maintain_order="left")
     return ecdf.select(
