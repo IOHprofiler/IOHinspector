@@ -152,7 +152,8 @@ def plot_indicator_over_time(
             x="evaluations",
             y=indicator.var_name,
             hue=_hue(pdf, by),
-            palette=sbs.color_palette(n_colors=data.select(by).n_unique()),
+            palette=plot_args.line_colors
+            or sbs.color_palette(n_colors=data.select(by).n_unique()),
             ax=ax,
         )
     return ax, df
