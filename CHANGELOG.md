@@ -40,6 +40,24 @@
   or the mean Friedman rank of the block values, with the share of its runs
   that stopped before the budget.
 
+- Workbench measures (W30's gaps; proposed for the D6 review, with open
+  questions Q-RT-3, Q-EC-5 and Q-TG-3).
+  `metrics.get_ert_over_pairs(data, targets, by)` is the ERT of each group over
+  its (function, dimension) pairs: the geometric mean of the per-pair ERTs at
+  one target per pair, each pair with equal weight, over the pairs every group
+  has; +inf when a group has no success on some pair, with `n_solved`
+  (`docs/definitions/runtime.md`, RT-7). `aggregate="arithmetic"` and
+  `"pooled"` give the alternatives.
+  `metrics.get_ecdf_band(data, targets, by, x_values=...)` is `get_ecdf` with a
+  pointwise percentile bootstrap band (`lower`, `upper`): the runs of each run
+  set resampled with replacement, each replicate the ECDF of the resampled runs
+  with restarts drawn from them; `n_bootstrap` (1000), `level` (0.9) and `seed`
+  (0), reproducible across processes (`docs/definitions/ecdf.md`, EC-11).
+  `targets.get_relative_targets(data, levels)` turns relative levels r in
+  [0, 1] into a target per pair, between the bounds of its default targets,
+  r = 0 the best end, for problems without a known optimum
+  (`docs/definitions/targets.md`, TG-9).
+
 ### Changed
 
 - scikit-learn is now a direct dependency (the random forest of

@@ -3,8 +3,10 @@
 Status: **proposed**, for sign-off at checkpoint H1; the open questions were
 answered by the D6 review (dvermetten, 2026-11-06).
 Parity-matrix row: "Target and budget grid generation".
-Implemented in: I10 (`iohinspector.targets`); TG-8 and the budget table in I28.
-Sources: [IOHanalyzer], [cocopp], [iohinspector]; see [references](references.md).
+Implemented in: I10 (`iohinspector.targets`); TG-8 and the budget table in I28;
+relative targets (TG-9) in I37, proposed for the D6 review.
+Sources: [IOHanalyzer], [cocopp], [iohinspector], [Hansen2016pa]; see
+[references](references.md).
 
 Targets are the f values a fixed-target view asks about; budgets are the
 evaluation counts a fixed-budget view asks about. The ECDF, ERT tables,
@@ -101,6 +103,52 @@ A user-supplied table (function, dimension, target). The website's single
 target editor (plan, section "Edit targets in one place") produces this table;
 generators only fill it.
 
+### Relative targets
+
+The Workbench moves one target t over every pair of its scope (W30, the `t`
+of the workspace state). With a known optimum t is a precision, the same for
+every pair (TG-8, AL-7). Without one, the design shows targets "as relative"
+(ioh-web `design/w19/bench/README.md`, section 12, "Targets and budget"): a
+**relative level** r ∈ [0, 1], turned into a target per pair.
+
+For a pair p, let f_lo < f_hi be the bounds of its default targets: those of
+`get_ecdf_targets`, so the suite's registry bounds (TG-8) or else the observed
+range of the selection on p (TG-2; on a log scale from the smallest positive
+value, TG-3). On a log10 scale (default)
+
+    t_p(r) = 10^( log10 f_lo + r (log10 f_hi − log10 f_lo) )   when minimising,
+    t_p(r) = 10^( log10 f_hi − r (log10 f_hi − log10 f_lo) )   when maximising,
+
+and the same without the logarithms on a linear scale. r = 0 is the best end
+and r = 1 the worst: with observed bounds, r = 0 is the best value that any
+run of the selection reached on p (the hardest target) and r = 1 the worst
+value observed (the easiest). A value f has the **relative value**
+
+    ρ_p(f) = (log10 f − log10 f_lo) / (log10 f_hi − log10 f_lo),
+
+0 for f ≤ f_lo (mirrored when maximising), and f reaches t_p(r) exactly when
+ρ_p(f) ≤ r, as a precision reaches a precision target. Between the bounds ρ_p
+is 1 − q, q being the normalised quality of the continuum ECDF with the same
+bounds (EC-5).
+
+The default target grid is a set of relative levels: the levels k/(m − 1),
+k = 0..m − 1, give the m log-linear (or linear) targets of `get_ecdf_targets`
+(to the last bit, as TG-1's tolerance allows). So the default ECDF is the ECDF over the relative levels
+0, 1/9, ..., 1, and the continuum ECDF and the AOCC (EC-5) are the ECDF over
+all levels in [0, 1]. For a BBOB or SBOX pair the bounds are 1e-8 and 1e2, and
+r is the precision 10^(10 r − 8): one rule serves a selection that mixes pairs
+with and without a known optimum.
+
+*When the runs change.* The bounds come from the runs passed: per pair, every
+run of every group. So a pair's relative targets depend on all the groups in
+the selection, unlike precision targets: adding a group that reaches a better
+value moves every target of that pair and changes the other groups' measures.
+The website passes every run of the selection, including hidden groups, so
+hiding or showing a line does not move the targets; changing the selection
+does, and the targets (one table per pair) are reported with the result, in
+the data sentence's Targets step and in the Reproduce code, which passes them
+explicitly.
+
 ## How IOHanalyzer implements it
 
 - `seq_FV` (`R/stats.R` 209–285): `from`/`to` default to min/max of the
@@ -150,6 +198,12 @@ generators only fill it.
 - Hitting times are computed on an internal grid of 5 levels per decade and
   a requested target is rounded to the next stricter level (see
   [alignment](alignment.md)).
+- Without a known optimum, COCO defines targets relative to a reference
+  value per problem instance: the optimal value for single-objective suites,
+  and for the bi-objective suite the hypervolume of a reference approximation
+  of the Pareto front ([Hansen2016pa], section 2.4), which is the best known,
+  not the true, value. Its largest precision is chosen so that the first
+  evaluation of the worst algorithm reaches it (section 2.4, footnote 8).
 
 ## How iohinspector 0.0.8 implements it
 
@@ -179,6 +233,7 @@ generators only fill it.
 | bbob grid | `seq_FV` of 1e2..1e-8 | `10 ** arange` | none | 10^(2 − k/5), exact decades |
 | Default target per pair, maximisation | max of 2 % quantiles | – | – | max of 98 % quantiles |
 | `which` naming | inverted in defaults | – | – | explicit `perspective` argument |
+| Targets without a known optimum | `seq_FV` of the observed values | relative to a reference value per instance | – | relative level r between the pair's default bounds (TG-9) |
 
 ## Decisions
 
@@ -208,6 +263,13 @@ generators only fill it.
   `iohinspector.targets`, without a dependency on `ioh`; a test checks the
   table against the registry file of the pinned ioh release (0.4.2). Decided
   by the user on 2026-11-12 (EA-3 of [eaf](eaf.md)).
+- **TG-9.** A relative level r ∈ [0, 1] is the target t_p(r) between the
+  bounds of the pair's default targets (TG-8, else TG-2 and TG-3), on log10
+  (default) or a linear scale, r = 0 at the best end; f reaches it when its
+  relative value ρ_p(f) ≤ r. The levels k/(m − 1) are `get_ecdf_targets`'s m
+  targets. The bounds come from every run passed, all groups together; the
+  website passes the whole selection, so hiding a group moves no target.
+  Proposed for the D6 review (Q-TG-3).
 
 ## Questions answered by the D6 review
 
@@ -222,9 +284,42 @@ the data's own range. I use the smallest positive observed value as the lower
 end and give no automatic clipping of the span (for example to 12 decades);
 the 1e-12 fallback then applies only when nothing positive was observed.
 
+## Open questions for the D6 review
+
+- **Q-TG-3. Relative targets for problems without a known optimum (TG-9).**
+  Options for the reference of a pair:
+  - (a) the observed range of the selection, the bounds of the default
+    targets (TG-9): consistent with TG-2, the default ECDF targets and the
+    continuum ECDF (EC-5), but moved by every change of the selection;
+  - (b) the best observed value only, with the relative error
+    (f − f_best)/|f_best| or the ratio f/f_best: needs f_best ≠ 0 and a sign
+    convention, and a slider still needs an upper end;
+  - (c) a reference value per problem from a table of best-known values, as
+    COCO's reference values ([Hansen2016pa], section 2.4) and TG-8's registry
+    table: stable across selections, but it needs that table;
+  - (d) bounds per group (each algorithm its own range): not comparable
+    between groups.
+  And which runs set the bounds: (i) every run of the selection (TG-9);
+  (ii) only the shown runs, so targets move whenever a line is hidden; (iii)
+  frozen at first use, which the data alone cannot reproduce.
+  Recommendation: (a) with (i) now; (c) once the repository keeps best-known
+  values per problem.
+
+## Implementation (I37)
+
+`targets.get_relative_targets(data, levels, *, scale_f_log, maximization,
+lower, upper)`: per pair and level, columns `function_id`, `dimension`,
+`relative` and `target`; `levels` default to 10 evenly spaced from 0 to 1,
+which reproduce `get_ecdf_targets`. The table goes to `get_ecdf`,
+`get_ecdf_band` and `get_ert_over_pairs` as any target table; the latter
+aggregates per `relative`. Tests: the default levels give `get_ecdf_targets`'
+targets, hand-computed targets on log and linear scales, maximisation, BBOB
+bounds, a pair with one value, and the bounds from all groups.
+
 ## Test tolerance
 
 Generated targets and budgets must match the golden grids exactly, except
 where TG-3, TG-4 or TG-5 apply; those tests name the decision. Log-linear
 targets are compared with a relative tolerance of 1e-15 because R and numpy
-may round 10^x differently in the last bit.
+may round 10^x differently in the last bit; so are relative targets with the
+targets of `get_ecdf_targets`.

@@ -16,6 +16,7 @@ __all__ = [
     "bbob_targets",
     "get_ecdf_budgets",
     "get_ecdf_targets",
+    "get_relative_targets",
     "get_target_dt",
     "seq_fv",
     "seq_rt",
@@ -146,6 +147,67 @@ def get_ecdf_targets(  # pylint: disable=too-many-arguments
         )
     targets = grouped.select(PAIR).with_columns(target=pl.Series(targets))
     return targets.explode("target").sort(PAIR, maintain_order=True)
+
+
+def get_relative_targets(  # pylint: disable=too-many-arguments,too-many-locals
+    data: pl.DataFrame,
+    levels: Iterable[float] | None = None,
+    *,
+    scale_f_log: bool = True,
+    maximization: bool = False,
+    lower: float | None = None,
+    upper: float | None = None,
+    fval_var: str = "raw_y",
+) -> pl.DataFrame:
+    """Targets per (function, dimension) pair at relative levels r in [0, 1]
+    (``docs/definitions/targets.md``, TG-9).
+
+    For a pair with bounds f_lo < f_hi, those of its default targets
+    (``get_ecdf_targets``: the suite's registry bounds, TG-8, else the range of
+    the values of every run in ``data`` on the pair, TG-2 and TG-3), the target at
+    level r lies the fraction r of the way from the best bound to the worst, on
+    log10 of the value (``scale_f_log``) or linearly: r = 0 is f_lo (f_hi when
+    maximising), the best value reached on the pair, and r = 1 the worst. A value
+    reaches the target at r when its own relative position is at most r. The
+    levels k/(m - 1), k = 0..m - 1, give ``get_ecdf_targets``' m targets.
+
+    Args:
+        data: the runs' logged rows with the pair columns and ``fval_var``; pass
+            every run of the selection, as the bounds depend on all of them.
+        levels: the relative levels; 10 evenly spaced from 0 to 1 by default.
+        scale_f_log: log10 (default) or linear spacing, as ``get_ecdf_targets``.
+        maximization: whether larger values are better.
+        lower, upper: bounds for every pair in place of the default ones.
+        fval_var: the value column.
+
+    Returns:
+        pl.DataFrame: ``function_id``, ``dimension``, ``relative`` and ``target``,
+            one row per pair and level, for ``metrics.get_ecdf``,
+            ``metrics.get_ecdf_band`` and ``metrics.get_ert_over_pairs``.
+    """
+    r = np.linspace(0, 1, 10) if levels is None else np.asarray(levels, float)
+    r = np.atleast_1d(r)
+    if not ((r >= 0) & (r <= 1)).all():
+        raise ValueError(f"relative levels must lie in [0, 1], not {r.tolist()}")
+    kind = "log-linear" if scale_f_log else "linear"
+    bounds = get_ecdf_targets(
+        data, kind, n=2, lower=lower, upper=upper, fval_var=fval_var
+    )
+    bounds = bounds.group_by(PAIR, maintain_order=True).agg(
+        lo=pl.col("target").min(), hi=pl.col("target").max()
+    )
+    scale = np.log10 if scale_f_log else (lambda v: v)
+    lo, hi = (bounds[c].to_numpy() for c in ("lo", "hi"))
+    best, worst = (hi, lo) if maximization else (lo, hi)
+    position = scale(best)[:, None] + r[None, :] * (scale(worst) - scale(best))[:, None]
+    targets = 10.0**position if scale_f_log else position
+    targets = np.where(r == 0, best[:, None], np.where(r == 1, worst[:, None], targets))
+    return (
+        bounds.select(PAIR)
+        .with_columns(relative=pl.lit(r.tolist()), target=pl.Series(targets.tolist()))
+        .explode("relative", "target")
+        .sort([*PAIR, "relative"], maintain_order=True)
+    )
 
 
 def get_ecdf_budgets(

@@ -39,6 +39,7 @@ checked against Crossref, arXiv, OpenAlex or the publisher.
 | Cumulative difference plot | [cdp](cdp.md) | I16 |
 | EAF and EAF differences | [eaf](eaf.md) | I17 |
 | DSC | [dsc](dsc.md) (DQ-1 to DQ-21 settled from dsc-core or decided) | I18 |
+| Workbench measures: ERT over several pairs, ECDF bootstrap band, relative targets (new) | [runtime](runtime.md), [ecdf](ecdf.md), [targets](targets.md) | I37 |
 | AOCC (from the "New" row) | [ecdf](ecdf.md) | I12 |
 | Workbench statistics: per-run AOCC, blocks, rankings, sensitivity (new) | [statistics](statistics.md) | I34, I36 |
 
@@ -90,6 +91,7 @@ golden tests name the decision there.
 | RT-4 | mean, median, sd over successful runs, with n and n_success | with a budget cap only |
 | RT-5 | Runtime quantiles type 3 over all runs, unfinished as +∞; successful-only option | yes |
 | RT-6 | Runs pooled over instances, no balancing | no (cocopp: yes) |
+| RT-7 | ERT over several pairs: geometric mean of the per-pair ERTs over the EC-2 pairs, +∞ with an unsolved pair, `n_solved` reported (proposed, Q-RT-3) | – (new) |
 
 ### Fixed budget ([fixed-budget](fixed-budget.md))
 
@@ -114,6 +116,7 @@ golden tests name the decision there.
 | TG-6 | Explicit `perspective` argument; inverted `which` defaults and bug B1 not ported | yes (defaults) |
 | TG-7 | cocopp's runlength-based targets: enhancement after launch | – |
 | TG-8 | Default bounds from the IOHexperimenter suite registry (BBOB, SBOX: 1e-8 to 1e2 on Δf) | – (new) |
+| TG-9 | Relative targets: level r ∈ [0, 1] between the pair's default target bounds, r = 0 the best end, bounds from every run of the selection (proposed, Q-TG-3) | – (new) |
 
 ### ECDF, AUC, AOCC, ranks ([ecdf](ecdf.md))
 
@@ -129,6 +132,7 @@ golden tests name the decision there.
 | EC-8 | Rank tables per pair, average ties, missing last | no |
 | EC-9 | Fixed-budget ECDF, inclusive (V(b) ≤ v), budgets per pair, exact; stopped runs restarted (EC-7) | yes |
 | EC-10 | Fixed-budget AUC as exact normalised integral over [v_lo, v_hi] | yes |
+| EC-11 | ECDF band: pointwise percentile bootstrap over runs within run sets, restarts from the resample, seeded per run set; 1000 replicates, level 0.9 (proposed, Q-EC-5) | – (new) |
 
 ### Distributions ([distributions](distributions.md))
 
@@ -257,6 +261,9 @@ file:line, on the page named.
 
 | ID | Question | Page |
 |---|---|---|
+| Q-RT-3 | ERT at a target over several pairs: geometric mean, arithmetic mean or pooled; unsolved pairs? (for the D6 review) | [runtime](runtime.md) |
+| Q-EC-5 | The ECDF's bootstrap band: what is resampled, restarts, interval, level (for the D6 review) | [ecdf](ecdf.md) |
+| Q-TG-3 | Relative targets without a known optimum: reference and which runs set it (for the D6 review) | [targets](targets.md) |
 | Q-EC-1 | Which data gave 0.67 and 0.90? | [ecdf](ecdf.md) |
 
 DSC has no open questions. Q-DS-1 (answered): the DSCTool paper (2020) and

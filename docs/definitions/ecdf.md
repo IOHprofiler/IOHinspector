@@ -5,8 +5,10 @@ answered by the D6 review (dvermetten, 2026-11-06).
 Parity-matrix rows: "ECDF and AUC as in IOHanalyzer", "Multi-function
 aggregation and ranks"; AOCC from the "New" row.
 Implemented in: I12; the fixed-budget ECDF and its AUC in I28; simulated
-restarts in every ECDF in I33.
-Sources: [IOHanalyzer], [cocopp], [iohinspector]; see [references](references.md).
+restarts in every ECDF in I33; the bootstrap band (EC-11) in I37, proposed for
+the D6 review.
+Sources: [IOHanalyzer], [cocopp], [iohinspector], [Efron1979], [Efron1994],
+[Davison1997]; see [references](references.md).
 
 ## Notation
 
@@ -171,6 +173,65 @@ piece is continued with its own F.
 stopped keeps its final value, which assumes that it would not have
 improved. That is IOHanalyzer's rule.
 
+### Bootstrap band
+
+The Workbench draws a band around each ECDF curve (ioh-web
+`design/w19/bench/README.md`, section 4, "Settings per view"; the prototype
+labels it a bootstrap 90 % band). The band shows how far the curve could move
+with other runs of the same algorithms on the same pairs and targets. For a
+group A with run sets S_{A,p} (n_{A,p} runs on pair p ∈ P) and a budget x:
+
+1. A **resample** replaces every run set by n_{A,p} runs drawn uniformly with
+   replacement from it, independently for each run set. This is the
+   bootstrap of several independent samples, each resampled on its own
+   [Efron1994]; here the samples (strata) are the run sets. The pairs P, the
+   targets and the weights of EC-2 stay as they are: the targets are part of
+   the question asked and are fixed before resampling, as EC-5 fixes its
+   bounds before alignment.
+2. The **replicate** ECDF*_A(x) is the ECDF of the resample computed exactly
+   as the estimate (EC-1 to EC-3, EC-7, with the same `continuous`,
+   `divide_by_dimension` and `stopped`). Each copy of a run counts as a run.
+   With restarts (EC-7), a run of the resample that fails a target is
+   restarted from the resample, not from the original runs: the statistic is
+   recomputed on the resampled data, the plug-in principle of the bootstrap
+   [Efron1979].
+3. From B replicates (`n_bootstrap`, default 1000), the band at x is the
+   **percentile interval** [Efron1994]: the (1 − level)/2 and (1 + level)/2
+   quantiles of ECDF*_A(x) over the replicates, type 7 as the bands of the
+   cumulative difference plot (CD-1, [cdp](cdp.md)), with `level` 0.9 by
+   default (the design's band).
+
+The band is **pointwise**: at each x on its own it covers the ECDF with
+probability about the level; it is not a band that covers the whole curve at
+once. It never decreases in x and stays in [0, 1], since every replicate
+does, and it has zero width where all replicates agree: before any run of the
+group reaches a target, where every run reached every target, or for a run
+set of a single run. With few runs per set it is too narrow: for a mean, the
+bootstrap variance is (n − 1)/n times the usual estimate s²/n, so with 5 runs
+the half-width is about 11 % short. Without restarts, a single target on one
+pair gives an ECDF that only takes the values k/n, and so does the band.
+
+*Reproducible.* Each run set has its own random generator, seeded with
+(`seed`, the run set's group values and pair), and its runs are taken in the
+order of their final value and run id, the order of the sampled restarts
+(`restarts.run_sets`; run ids are stable hashes of the run). So the band is
+the same in every process and on every machine, does not depend on the order
+of the rows, and a group's band does not depend on the other groups in the
+selection, as for the sampled restarts. The default seed is 0, as FB-6's.
+
+*With restarts.* A replicate's restarts are sampled as those of the estimate
+(EC-7, I22b): `restarts.SAMPLES` draws per run set and number of failed runs,
+from the same uniform numbers. So every replicate equals the sampled ECDF of
+its resampled runs (`get_ecdf` on them), and the band is the bootstrap of the
+estimator that is drawn. Its cost is about `n_bootstrap` times that of the
+restarts in `get_ecdf`. Without restarts (`carry_forward`) a replicate is a
+weighted sum of the runs' step functions, the weights being how often each
+run was drawn, and all replicates are computed at once.
+
+*Budgets.* The band is computed at given budgets (the display grid of the
+figure), by default 50 budgets log-spaced from the smallest to the largest x
+of the selection, rounded to integers on an axis of evaluations (TG-5).
+
 ### Fixed-budget ECDF
 
 The same count with the roles of targets and budgets swapped. Budgets
@@ -260,6 +321,13 @@ budgets come from `get_target_dt` ([targets](targets.md), TG-4).
   every step x − x_pre is negative: the "AUC" is negative, and −∞ when the
   grid ends at the value 0. The Shiny page passes 10 budgets
   (`inst/shiny-server/server/FCE_ECDF.R:101`).
+- No band. `generate_data.ECDF` computes, per DataSet and x, the standard
+  deviation over the runs of each run's fraction of targets reached, and
+  `mean ± sd` as `upper` and `lower` (`R/DataSetList.R` 1410–1428), but keeps
+  only the mean when it averages the DataSets (1430), and the ECDF plots draw
+  none. The `show.CI` ribbons of the ERT and fixed-budget curves are mean ± sd
+  (`R/plotDataSetList.R` 75, 627–640; `R/DataSetList.R:1217`), not bootstrap
+  intervals.
 - `ECDF.DataSet`/`AUC.ECDF` (`R/stats.R` 387–402 and 502–515) are an older
   API that integrates R's `ecdf` with `integrate`; the Shiny app uses
   `generate_data.AUC`.
@@ -292,7 +360,8 @@ target that no run reaches is never reached. The sample size per (function,
 target) is n · max(2, ⌊(100 + 1000 / (1 + h)) / n⌋) for the largest run count
 n, and at least 30 + ⌊970 / (1 + 10h)⌋, with h = `in_a_hurry` (1000 by
 default, so 100 samples for n = 5; 1100 with h = 0; `pprldmany.py:765–777`).
-cocopp has no fixed-budget ECDF.
+cocopp has no fixed-budget ECDF, and no band on its ECDFs: its bootstrap is
+the simulated restarts themselves ([Hansen2016pa], section 3.2.1).
 
 ## How iohinspector 0.0.8 implements it
 
@@ -399,6 +468,7 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
 | Stopped runs | carried forward | simulated restarts, sampled (`drawSP`) | carried forward | simulated restarts by default, sampled as `drawSP` (EC-7); exact on request |
 | Fixed-budget ECDF | strict T < b, 50-point value grid; stopped runs carried forward | – (runtime ECDF with restarts) | – | inclusive, exact (EC-9); simulated restarts by default (EC-7) |
 | Fixed-budget AUC | trapezoid over the value grid in its order, divided by x | – | – | exact, divided by v_hi − v_lo (EC-10) |
+| Band | none (sd computed, then dropped) | none | – | pointwise percentile bootstrap over runs within run sets, seeded, restarts from the resample (EC-11) |
 
 ## Decisions
 
@@ -462,11 +532,45 @@ continuum ECDF with bounds 1e-4 and 1e4 (EC-5).
   [v_lo, v_hi] on a linear or log10 value axis, with the defaults above.
   IOHanalyzer's trapezoid over its value grid is reproduced only in the golden
   test that names EC-10.
+- **EC-11.** The ECDF's band is the pointwise percentile bootstrap interval
+  over the runs: each run set (group and pair) resampled with replacement to
+  its size, independently; targets, pairs and weights fixed; each replicate
+  computed as the estimate, with restarts drawn from the resample and sampled
+  as EC-7; the (1 − level)/2 and (1 + level)/2 quantiles (type 7) of
+  `n_bootstrap` replicates at each budget. Defaults: 1000 replicates, level
+  0.9, seed 0; a generator per run set seeded with the seed and the run set's
+  group and pair, runs in the order of final value and run id. Proposed for
+  the D6 review (Q-EC-5).
 
 ## Open questions for the user
 
 - Q-EC-1: Which data gave 0.67 and 0.90? If it can be found, I12 should add it
   as a second golden case.
+
+## Open questions for the D6 review
+
+- **Q-EC-5. The ECDF's bootstrap band (EC-11).** Choices made, with the
+  alternatives:
+  - *What is resampled.* Runs within each run set (EC-11), so the band shows
+    the uncertainty from the runs, for the pairs and targets shown.
+    Alternative: also resample the pairs (a two-level bootstrap), for the
+    uncertainty over a population of problems; the benchmark's pairs are
+    chosen, not sampled, so EC-11 keeps them fixed.
+  - *Restarts.* Plug-in (EC-11): a replicate's failed runs restart from the
+    resample, so a replicate is the ECDF of the resampled runs, at about
+    `n_bootstrap` times the restarts' cost. The cheaper alternative keeps the
+    original run set as the pool of restarts and resamples only the first
+    runs; it is linear in the weights, but it leaves out the variation of the
+    restart pool (the share of failed runs and their budgets), which decides
+    the curve beyond the first restart.
+  - *Interval.* Pointwise percentile (EC-11). Alternatives: a simultaneous
+    band from the bootstrap distribution of the largest deviation over x,
+    wider; BCa or studentised intervals [Efron1994, Davison1997], which
+    correct the percentile interval's bias and skew at more cost; or, for one
+    target on one pair, a binomial interval for the success probability.
+  - *Level.* 0.9, as the design draws the band; 0.95 is the other common
+    choice.
+  Recommendation: as EC-11.
 
 ## Questions answered by the user
 
@@ -519,7 +623,9 @@ example above gives 0.70, 0.733 and 0.75.
 ## Test tolerance
 
 ECDF values are ratios of counts and must match exactly (as rationals; float
-comparison to 1e-12). AUC and AOCC must agree to a relative error of 1e-12.
+comparison to 1e-12). A band's replicates must equal the ECDF of the
+resampled runs to 1e-12, and its quantiles numpy's type 7 quantiles of
+those. AUC and AOCC must agree to a relative error of 1e-12.
 Comparisons with IOHanalyzer's sampled ECDF and trapezoid AUC are made on
 IOHanalyzer's 50-point grid. With simulated restarts the comparison with
 cocopp's sampled ECDF is statistical, within 5 of cocopp's standard errors
@@ -625,3 +731,33 @@ restarts reach their limit exactly; a group's ECDF is the same with or
 without another group; both modes match cocopp (the sampled one within 5
 standard errors of both samples); chunking changes neither mode. The tests
 of E_t by its definition use `"restart_exact"`.
+
+## Implementation (I37)
+
+`metrics.get_ecdf_band(data, targets, by, x_values=..., n_bootstrap=1000,
+level=0.9, seed=0, **options)` in `metrics/bootstrap.py`: the ECDF of
+`get_ecdf` at the budgets, with `lower` and `upper` (EC-11). Without restarts
+a replicate is linear in how often each run was drawn: each run's weighted
+step function at the budgets, times its count, summed (one matrix product per
+group). With restarts, the hits of the drawn runs are continued by
+`restarts.continued`, in batches of replicates: a hit of a run drawn c times
+weighs c, and the runs that fail it are the copies of the k runs that fail it
+in the original set. The sampled restarts draw only among those copies, so
+when they all have the same budget, as when they ran out of the same budget,
+every replicate and run set of the same size with that budget shares one pool
+of runs and its draws are made once; otherwise the pool is the replicate's own
+run set. The results are the same either way.
+
+Cost, measured on synthetic data on one laptop (`n_bootstrap = 1000`, 50
+budgets): 500 runs (5 groups, 10 pairs, 10 runs) take 0.4 s without restarts,
+about 2 s with restarts when the runs share their budget and 16 s when every
+run has its own; 4680 runs (13 groups, 24 pairs, 15 runs, shared budgets) 1 s
+and 13 s.
+
+Tests: each replicate equals `get_ecdf` on the resampled runs (with relabelled
+run ids), with and without restarts, with shared and with different budgets,
+for the target and the continuum ECDF, maximising and divided by the
+dimension; the band is the type 7 quantile of the replicates; it is the same
+in another process, does not depend on the order of the rows, on the other
+groups or on the batches of replicates, and changes with the seed; it has zero
+width where every replicate agrees; it narrows as the number of runs grows.

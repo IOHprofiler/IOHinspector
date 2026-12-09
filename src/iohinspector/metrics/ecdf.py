@@ -17,9 +17,10 @@ from .utils import runs_of
 ALL = "_all"  # the one group when ``by`` is empty
 
 
-def _weights(data: pl.DataFrame, by: list[str], pairs: str):
+def _weights(data: pl.DataFrame, by: list[str], pairs: str, stacklevel: int = 6):
     """``data`` on the pairs used (EC-2), with ``weight`` 1 / (|P| n): each pair of a
-    group of ``by`` has equal weight, and within a pair each run."""
+    group of ``by`` has equal weight, and within a pair each run. The warning about
+    missing pairs points ``stacklevel`` frames up."""
     if pairs not in ("common", "all"):
         raise ValueError(f"pairs {pairs!r}: common or all")
     groups = [c for c in by if c not in PAIR]
@@ -30,7 +31,7 @@ def _weights(data: pl.DataFrame, by: list[str], pairs: str):
         )
         missing = every.join(sets, on=[*groups, *PAIR], how="anti", nulls_equal=True)
         if missing.height:
-            _warn_pairs(missing.sort(missing.columns), len(groups), pairs)
+            _warn_pairs(missing.sort(missing.columns), len(groups), pairs, stacklevel)
         if missing.height and pairs == "common":
             drop = missing.select(PAIR).unique()
             data = data.join(drop, on=PAIR, how="anti", maintain_order="left")
@@ -41,7 +42,7 @@ def _weights(data: pl.DataFrame, by: list[str], pairs: str):
     return data.with_columns(weight=1 / (n_runs * n_pairs))
 
 
-def _warn_pairs(missing: pl.DataFrame, n: int, pairs: str) -> None:
+def _warn_pairs(missing: pl.DataFrame, n: int, pairs: str, stacklevel: int) -> None:
     rows = [f"{', '.join(map(str, r[:n]))} has no {r[n:]}" for r in missing.rows()]
     more = f"; and {len(rows) - 10} more" if len(rows) > 10 else ""
     action = (
@@ -54,7 +55,7 @@ def _warn_pairs(missing: pl.DataFrame, n: int, pairs: str) -> None:
         f"the groups of by do not have the same {tuple(PAIR)} pairs: {action}. "
         + "; ".join(rows[:10])
         + more,
-        stacklevel=6,
+        stacklevel=stacklevel,
     )
 
 
@@ -176,18 +177,15 @@ def _restarted(  # pylint: disable=R0913
     an increment at x = 0, each increment weighted by the part of the axis it
     covers (``_area``). Sampled unless ``exact``; with ``cost_only`` only the
     estimated cost of the exact restarts (``restarts.continued``)."""
-    sets = list(dict.fromkeys([*by, *PAIR]))
-    if continuous:  # each increment of q cut where the set's runs end
-        runs = run_sets(steps, sets, eval_var, pl.col("q").max())
-        steps = steps.filter(pl.col("dy") != 0).with_columns(
-            lo=pl.col("q") - pl.col("dy")
-        )
-        steps = split(runs, steps.rename({"q": "hi"}))
-        steps = steps.with_columns(inc=(pl.col("hi") - pl.col("lo")) * pl.col("weight"))
-    else:
-        level = pl.col(fval_var).cast(pl.Float64) * (1.0 if maximization else -1.0)
-        runs = run_sets(data, sets, eval_var, level.max())
-        steps = failed(runs, steps.with_columns(level=level), "level")
+    steps, runs = _restart_input(
+        data,
+        steps,
+        by,
+        continuous=continuous,
+        maximization=maximization,
+        fval_var=fval_var,
+        eval_var=eval_var,
+    )
     steps = steps.with_columns(horizon=_evaluations(horizon, divide_by_dimension))
     at = None
     if samples is not None:
@@ -202,6 +200,37 @@ def _restarted(  # pylint: disable=R0913
     return continued(
         steps, runs, key, eval_var, at, weighted, exact=exact, cost_only=cost_only
     )
+
+
+def _restart_input(  # pylint: disable=R0913
+    data: pl.DataFrame,
+    steps: pl.DataFrame,
+    by: list[str],
+    *,
+    continuous: bool,
+    maximization: bool,
+    fval_var: str,
+    eval_var: str,
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """``steps`` as ``restarts.continued`` takes them, with ``run_set`` and ``k``
+    (the runs of the set that do not reach the step's level), and the run sets of
+    ``by`` in a pair (``restarts.run_sets``: sorted by run set, final level and
+    run id). For the continuum each increment of q is cut where the set's runs
+    end, with ``inc`` per piece; for targets ``level`` is the target, larger is
+    better."""
+    sets = list(dict.fromkeys([*by, *PAIR]))
+    if continuous:  # each increment of q cut where the set's runs end
+        runs = run_sets(steps, sets, eval_var, pl.col("q").max())
+        steps = steps.filter(pl.col("dy") != 0).with_columns(
+            lo=pl.col("q") - pl.col("dy")
+        )
+        steps = split(runs, steps.rename({"q": "hi"}))
+        steps = steps.with_columns(inc=(pl.col("hi") - pl.col("lo")) * pl.col("weight"))
+    else:
+        level = pl.col(fval_var).cast(pl.Float64) * (1.0 if maximization else -1.0)
+        runs = run_sets(data, sets, eval_var, level.max())
+        steps = failed(runs, steps.with_columns(level=level), "level")
+    return steps, runs
 
 
 def _x(eval_var: str, divide_by_dimension: bool) -> pl.Expr:

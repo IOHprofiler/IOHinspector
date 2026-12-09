@@ -20,6 +20,7 @@ This document provides a comprehensive reference of all functions available in t
   - [Trajectory](#trajectory)
   - [DSC (Deep Statistical Comparison)](#dsc)
   - [Utils](#metrics-utils)
+  - [Targets](#targets)
 - [Plotting Functions](#plotting-functions)
   - [Attractor Network Plots](#attractor-network-plots)
   - [ECDF Plots](#ecdf-plots)
@@ -117,6 +118,11 @@ The fixed-budget ECDF: at a value v, the fraction of (run, budget) pairs whose b
 The exact normalised area under the fixed-budget ECDF over the values [f_lo, f_hi], on log10 (default) or a linear axis; larger is better in both directions. The default range spans the pairs' default target bounds (the suite's, or the observed range). It equals the mean over the budgets of the continuum ECDF with these bounds. Simulated restarts by default, as `get_fixed_budget_ecdf`.
 
 **Returns:** `pl.DataFrame` with `by` and `auc`; with restarts also `n_restarted`.
+
+#### `get_ecdf_band(data, targets=None, by=["algorithm_name"], *, x_values=None, n_bootstrap=1000, level=0.9, seed=0, eval_var="evaluations", **options)`
+`get_ecdf` at the budgets `x_values` with a bootstrap band (`docs/definitions/ecdf.md`, EC-11). Each of `n_bootstrap` replicates draws, for every run set (a group on a (function, dimension) pair), as many runs as the set has, with replacement, and computes the ECDF of the drawn runs as `get_ecdf` does, with the same targets and, by default, simulated restarts drawn from the drawn runs. `lower` and `upper` are the (1 − level)/2 and (1 + level)/2 quantiles (type 7) of the replicates at each budget: a pointwise band. The draws of a run set come from a generator seeded with `seed` and the set's group and pair, so the band is the same in every process and a group's band does not depend on the other groups. `x_values` defaults to 50 log-spaced budgets. `options` as in `get_ecdf`, except `stopped="restart_exact"`. With restarts it costs about `n_bootstrap` times the restarts of `get_ecdf` (less when the failed runs share their budget).
+
+**Returns:** `pl.DataFrame` with `by`, `eval_var`, `ecdf`, `lower` and `upper`; with restarts also `n_restarted`.
 
 #### `get_rank_table(summary, value="ERT", *, higher_is_better=False, within=["function_id", "dimension"])`
 Adds the `rank` of `value` within each pair, or within each combination of the `within` columns (for example the blocks and budget of `get_blocks`): average ranks for ties, `inf` at the bottom, missing values last.
@@ -246,6 +252,11 @@ Aggregate Expected Running Time (ERT) data for fixed-target performance analysis
 
 **Returns:**
 - `pl.DataFrame`: DataFrame with ERT statistics including Expected Running Time, mean, PAR-10, min, max.
+
+#### `get_ert_over_pairs(data, targets=None, by=["algorithm_name"], *, aggregate="geometric", pairs="common", divide_by_dimension=False, eval_max=None, maximization=False, fval_var="raw_y", eval_var="evaluations")`
+The ERT of each group of `by` over its (function, dimension) pairs (`docs/definitions/runtime.md`, RT-7): the geometric mean of the per-pair ERTs (RT-1, each at the pair's target), each pair with equal weight; +inf when the group has no success on some pair. `targets` is a table (`function_id`, `dimension`, `target`, one target per pair for each value of its other columns, such as `relative` from `targets.get_relative_targets`, which are kept as keys), a value or values applied to every pair (kept as `target`), or None for `targets.get_target_dt`. `pairs="common"` uses the pairs every group has, `"all"` each group's own; both warn when they differ. `aggregate="arithmetic"` or `"pooled"` (all charged evaluations over all successes) are the alternatives; `divide_by_dimension` divides each pair's ERT by its dimension; `eval_max` is the budget cap.
+
+**Returns:** `pl.DataFrame` with `by`, the keys, `n_pairs`, `n_solved` (pairs with a success), `n_runs`, `n_success`, `success_ratio` (the mean of the pairs' success ratios) and `ERT`.
 
 ---
 
@@ -531,6 +542,15 @@ Helper function to transform function values using min-max normalization based o
 
 **Returns:**
 - `pl.DataFrame`: The original dataframe with normalized function values in a new 'eaf' column.
+
+### Targets
+
+`iohinspector.targets` (`docs/definitions/targets.md`) also has `get_ecdf_targets`, `get_ecdf_budgets`, `get_target_dt`, `bbob_targets`, `seq_fv` and `seq_rt`.
+
+#### `get_relative_targets(data, levels=None, *, scale_f_log=True, maximization=False, lower=None, upper=None, fval_var="raw_y")`
+Targets per (function, dimension) pair at relative levels r in [0, 1] (TG-9), for problems without a known optimum. The target at r lies the fraction r of the way from the pair's best bound to its worst, on log10 of the value (or linearly): the bounds of its default targets (`get_ecdf_targets`: the suite's, else the range of every run in `data` on the pair), so r = 0 is the best value reached on the pair and r = 1 the worst. `levels` defaults to 10 evenly spaced from 0 to 1, which are `get_ecdf_targets`' targets. Pass every run of the selection: the bounds depend on all groups.
+
+**Returns:** `pl.DataFrame` with `function_id`, `dimension`, `relative` and `target`, for `get_ecdf`, `get_ecdf_band` and `get_ert_over_pairs`.
 
 ---
 
