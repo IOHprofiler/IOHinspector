@@ -225,7 +225,7 @@ def _resampled_restarts(  # pylint: disable=R0913,R0914
     )
 
 
-def _replicates(  # pylint: disable=R0913,R0914
+def _replicates(  # pylint: disable=R0913,R0914,R0917
     data: pl.DataFrame,
     targets: pl.DataFrame,
     by: list[str],
