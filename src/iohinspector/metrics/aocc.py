@@ -14,7 +14,7 @@ from .restarts import EXACT, restarts
 from .utils import runs_of
 
 
-def get_aocc_sample(  # pylint: disable=too-many-arguments
+def get_aocc_sample(  # pylint: disable=too-many-arguments,too-many-locals
     data: pl.DataFrame,
     budgets: Iterable[float],
     targets: pl.DataFrame | None = None,
@@ -66,6 +66,7 @@ def get_aocc_sample(  # pylint: disable=too-many-arguments
         pl.DataFrame: per run and budget: ``run_id``, ``by``, ``function_id``,
             ``dimension``, ``budget``, ``aocc`` and ``stopped`` (B_i < b).
     """
+    # #lizard forgives  (the options of get_ecdf_auc plus the restarts of ST-9)
     x = sorted({float(b) for b in budgets})
     if not x:
         raise ValueError("get_aocc_sample needs at least one budget")

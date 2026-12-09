@@ -468,7 +468,7 @@ def get_block_tests(  # pylint: disable=too-many-arguments
     return shares.sort(groups)
 
 
-def get_block_win_fractions(
+def get_block_win_fractions(  # pylint: disable=too-many-arguments
     sample: pl.DataFrame,
     value: str,
     by: Sequence[str] = ("algorithm_name",),
