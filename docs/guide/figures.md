@@ -1,8 +1,10 @@
 # Publication figures and Studio specs
 
 `iohinspector.figures` draws figures for papers from a `FigureSpec`, a JSON-serialisable and validated
-description of a figure. The website's figure Studio edits the same spec, so a figure made there and a
-figure made in Python are the same bytes.
+description of a figure. Studio, the figure editor of the [IOHanalyzer website](https://coaxium.liacs.nl),
+edits the same spec, so a figure made there and a figure made in Python are the same bytes. The examples
+use the data of the [quickstart](../getting-started/quickstart.md), and each picture under a block of
+code is what that code draws.
 
 ```python
 from pathlib import Path
@@ -14,14 +16,17 @@ manager = DataManager()
 manager.add_folder("SO_Data")
 runs = manager.load(monotonic=True, include_meta_data=True)
 
-spec = FigureSpec(venue="ieee", span="single", formats=["png"])
-Path("ecdf.png").write_bytes(render(spec, runs))
+spec = FigureSpec(venue="ieee", span="single", formats=["png"], dpi=150)
+Path("ecdf-ieee.png").write_bytes(render(spec, runs))
 ```
 
-![BBOB-style ECDF in the IEEE preset, one column wide: the fraction of targets reached against log10 of the evaluations per dimension, one step line per algorithm labelled at its right end; CMA-ES is highest and RS lowest.](../figures/ecdf-ieee-single.png){ width="400" }
+![BBOB-style ECDF in the IEEE preset, one column wide: the fraction of targets reached against log10 of the evaluations per dimension, one step line per algorithm labelled at its right end. HillClimber (solid, circles) ends near 0.81 and RandomSearch (dashed, squares) near 0.66; RandomSearch is slightly ahead below about 10 evaluations per dimension.](../assets/figures/ecdf-ieee.png){ width="400" }
 
 `render(spec, data, fmt=None)` draws `spec.formats[0]` by default: `"pdf"`, `"svg"` or `"png"` (at
-`spec.dpi`), or `"pgf"` for LaTeX. `data` is the runs' logged rows (`DataManager.load`).
+`spec.dpi`), or `"pgf"` for LaTeX. `data` is the runs' logged rows (`DataManager.load`). The default
+figure is the ECDF of each algorithm over the default targets of each (function, dimension) pair, with
+runs that stopped early continued by simulated restarts, as `metrics.get_ecdf` computes it. As for the
+metrics, smaller values are better: for maximisation, set `Data(maximization=True)` in each panel.
 
 ## The spec
 
@@ -47,9 +52,125 @@ spec = FigureSpec.from_json(FigureSpec(venue="lncs", span="double").to_json())
 print(spec.venue, spec.span)
 ```
 
+## Worked examples
+
+### One function
+
+Kinds that show one problem need it selected: `convergence`, `box`, `violin` and `histogram` take one
+(function, dimension) pair, `cumulative_difference` one pair and two groups, and `ert` one function
+(its x axis is the dimension). Without a selection they raise an error that says so. `Data(where=...)`
+keeps the runs whose column values are listed:
+
+```python
+from iohinspector.figures import Data, Panel
+
+sphere = Data(where={"function_id": [1], "dimension": [2]})
+spec = FigureSpec(venue="lncs", panels=[Panel("convergence", sphere)], formats=["png"], dpi=150)
+Path("convergence.png").write_bytes(render(spec, runs))
+```
+
+![Convergence on the sphere in the LNCS preset: the median best-so-far value of each algorithm on a log scale, from about 20 at the first evaluation, with a band from the first to the third quartile, against log10 of the evaluations from 0 to 3. HillClimber (solid) falls to about 0.002 at 1000 evaluations, RandomSearch (dashed) to about 0.05; the bands overlap only below about 20 evaluations.](../assets/figures/convergence.png){ width="400" }
+
+`Data` also sets the groups (`by`, default `["algorithm_name"]`) and their labels (`label`, a template
+such as `"{algorithm_name} ({popsize})"`), the targets of an ECDF (`targets`: `"log-linear"`,
+`"linear"` or `"bbob"`), and the target or budget a kind is drawn at (`at` and `measure`).
+
+### Two panels, a highlight and annotations
+
+A spec takes a list of panels, each with its own data, title and annotations in the axes' units (here
+evaluations per dimension and the fraction of targets). `Layout` places them; the `highlight`
+palette draws the series marked `yours` strongly and the `other` ones in grey:
+
+```python
+from iohinspector.figures import Annotation, Layout, Series
+
+panels = FigureSpec(
+    panels=[
+        Panel(
+            data=Data(where={"function_id": [1]}),
+            title="Sphere",
+            annotations=[Annotation("line", "half of the targets", y=0.5)],
+        ),
+        Panel(
+            data=Data(where={"function_id": [2]}),
+            title="Ellipsoid",
+            annotations=[Annotation("arrow", "random search stalls", x=30, y=0.53, x2=1.5, y2=0.85)],
+        ),
+    ],
+    layout=Layout(columns=2, labels="letters", share_y=True),
+    span="double",
+    aspect=0.4,
+    palette="highlight",
+    series={"HillClimber": Series(highlight="yours"), "RandomSearch": Series(highlight="other")},
+    formats=["png"],
+    dpi=150,
+)
+Path("ecdf-panels.png").write_bytes(render(panels, runs))
+```
+
+![Two ECDF panels side by side, (a) Sphere and (b) Ellipsoid, sharing the y axis, the fraction of targets reached against log10 of the evaluations per dimension. HillClimber is drawn in a strong orange and RandomSearch in grey, each labelled at its right end. The first panel has a dashed horizontal line labelled half of the targets at 0.5; the second has an arrow labelled random search stalls that points at the flat stretch of the RandomSearch line near 0.53.](../assets/figures/ecdf-panels.png)
+
+`add_panels(spec, other)` appends the panels of another spec, as Studio's *Add a panel* does.
+
+### A named style
+
+`STYLES` holds named looks as spec fragments: `paper` (a serif font and grids), `gecco` (the ACM
+one-column preset) and `slides-dark` (a 16:9 slide on a dark background). `apply_style` merges one
+into a spec:
+
+```python
+from iohinspector.figures import apply_style
+
+slides = apply_style(panels, "slides-dark")
+Path("ecdf-slides.png").write_bytes(render(slides, runs))
+```
+
+![The same two panels in the slides-dark style: a wide figure with light text and lines on a dark background, HillClimber highlighted in orange and RandomSearch in grey.](../assets/figures/ecdf-slides.png)
+
+### The Atlas
+
+`atlas(spec, runs)` repeats the first panel of a spec once for each (function, dimension) pair, a row
+per function and a column per dimension, with shared axes and one legend:
+
+```python
+from iohinspector.figures import atlas
+
+grid = atlas(FigureSpec(span="double", formats=["png"], dpi=150), runs)
+Path("ecdf-atlas.png").write_bytes(render(grid, runs))
+```
+
+![Atlas of the example data: two ECDF panels, f1 d2 above f2 d2, with one legend below them for HillClimber (solid, circles) and RandomSearch (dashed, squares). HillClimber ends higher in both, near 0.76 and 0.86, against 0.54 and 0.77 for RandomSearch.](../assets/figures/ecdf-atlas.png)
+
+### pgfplots for LaTeX
+
+`pgfplots(spec, runs, name)` returns the files of a pgfplots picture: `name.tex`, and the numbers as
+CSV, one file per panel for several panels. Write them next to the LaTeX document:
+
+```python
+from iohinspector.figures import pgfplots
+
+files = pgfplots(panels, runs, "ecdf-panels")    # ecdf-panels.tex, -p0.csv and -p1.csv
+for file_name, content in files.items():
+    Path(file_name).write_bytes(content)
+print(files["ecdf-panels.tex"].decode().splitlines()[0])    # % needs \usepgfplotslibrary{groupplots}
+```
+
+```latex
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}    % the libraries the first line of ecdf-panels.tex names
+
+\begin{figure}
+  \input{ecdf-panels.tex}
+\end{figure}
+```
+
+The picture sets no font, so it takes the document's. [Python and TeX](#python-and-tex) has the other
+exports.
+
 ## Figure kinds
 
-Every Workbench figure kind is a `Panel.kind`, and each draws the result of one metric.
+Every figure kind of the Workbench, the analysis view of the [IOHanalyzer website](https://coaxium.liacs.nl),
+is a `Panel.kind`, and each draws the result of one metric.
 
 | kind | shows | metric |
 |---|---|---|
@@ -68,8 +189,10 @@ Every Workbench figure kind is a `Panel.kind`, and each draws the result of one 
 
 ### The gallery
 
-One figure of each kind, drawn from a small closed-form benchmark. These images are also the
-snapshots that the tests compare against (`tests/test_figures/test_snapshots.py`).
+One figure of each kind, drawn from a small closed-form benchmark of five algorithms (CMA-ES, DE, GA,
+PSO and RS) on two functions in dimensions 5 and 20, made in `tests/test_figures/sample.py`, not from
+the example data. These images are also the snapshots that the tests compare against
+(`tests/test_figures/test_snapshots.py`).
 
 <!-- markdownlint-disable-next-line MD033 -->
 <div class="grid cards" markdown>
@@ -162,7 +285,7 @@ snapshots that the tests compare against (`tests/test_figures/test_snapshots.py`
 
 ### Venues
 
-The same ECDF for each venue preset, single and double column:
+The same ECDF of the gallery benchmark for each venue preset, single and double column:
 
 | venue | single column | double column |
 |---|---|---|
@@ -174,7 +297,8 @@ The same ECDF for each venue preset, single and double column:
 
 ### Panels and styles
 
-Several panels in one figure, with one highlighted and a dark style for slides:
+Several panels in one figure, with one algorithm highlighted, and a dark style for slides, on the
+gallery benchmark ([worked examples](#worked-examples) has the code on the example data):
 
 ![Two ECDF panels side by side, (a) dimension 5 and (b) dimension 20, sharing the y axis. PSO is highlighted in a strong colour, GA and RS are grey; the first panel has a dashed line labelled half at 0.5 and an arrow labelled PSO restarts.](../figures/ecdf-panels-highlight.png){ width="500" }
 

@@ -43,12 +43,15 @@ python scripts/build_tutorials.py --check    # fail if they are out of date
 `tests/test_docs.py` runs the check, so a notebook and its page cannot drift apart, and
 `tests/test_tutorials.py` runs every cell of the notebooks.
 
-## The plots gallery
+## The plots gallery and the figure examples
 
-The pictures of the [plots guide](../guide/plots.md) are drawn by the code blocks above them.
-`scripts/build_plot_gallery.py` runs the blocks of the page in order, on the example data, and saves the
-figure of each block that a picture of `docs/assets/examples/` follows. After changing a plot function
-or an example, redraw them and check the alt text of each picture still describes it:
+The pictures of the [plots guide](../guide/plots.md) and of the worked examples of the
+[publication figures](../guide/figures.md) are drawn by the code blocks above them.
+`scripts/build_plot_gallery.py` runs the blocks of each page in order, on the example data. For the
+plots it saves the figure of each block that a picture of `docs/assets/examples/` follows; for the
+figures, a picture of `docs/assets/figures/` is the file of the same name that the block wrote. After
+changing a plot function, a figure kind or an example, redraw them and check the alt text of each
+picture still describes it:
 
 ```bash
 python scripts/build_plot_gallery.py
@@ -56,9 +59,9 @@ python scripts/build_plot_gallery.py
 
 ## Code in the pages
 
-`tests/test_docs.py` runs the `python` code blocks of the getting-started page, the metrics, statistics,
-plots and figures guides and the CSV tutorial, in the folder `examples/`, so the code shown works with the
-current version. A block that cannot run (it needs a file that does not exist yet) uses the fence
+`tests/test_docs.py` runs the `python` code blocks of the pages in its list `RUNNABLE` (the home page,
+the getting-started pages, most guides and the CSV tutorial) in the folder `examples/`, so the code
+shown works with the current version. A block that cannot run (it needs a file that does not exist yet) uses the fence
 `py` instead of `python`. A test also checks that every image in `docs/figures/` and `docs/assets/` is used
 by a page, and that no page links to a file that is not in the site.
 
