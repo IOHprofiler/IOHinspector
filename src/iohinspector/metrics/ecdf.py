@@ -703,8 +703,11 @@ def get_rank_table(
     value: str = "ERT",
     *,
     higher_is_better: bool = False,
+    within: Sequence[str] = tuple(PAIR),
 ) -> pl.DataFrame:
-    """``summary`` with the ``rank`` of each row's ``value`` within its pair (EC-8).
+    """``summary`` with the ``rank`` of each row's ``value`` within its pair (EC-8),
+    or within each combination of the ``within`` columns, such as the blocks and
+    budget of ``get_blocks`` (ST-4).
 
     For a multi-function rank table, ``summary`` has one row per group and pair:
     the ERT at the pair's target (lower is better) or the mean value at the pair's
@@ -716,7 +719,7 @@ def get_rank_table(
     ranked = (-v if higher_is_better else v).rank("average")
     missing = v.count() + (v.null_count() + 1) / 2
     rank = pl.when(v.is_null()).then(missing).otherwise(ranked)
-    return summary.with_columns(rank.over(PAIR).alias("rank"))
+    return summary.with_columns(rank.over(list(within)).alias("rank"))
 
 
 def _ecdf_on_grid(  # pylint: disable=R0913,R0914,R0917

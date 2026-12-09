@@ -2,6 +2,49 @@
 
 ## Unreleased (0.4.0)
 
+### New
+
+- Workbench statistics (`docs/definitions/statistics.md`, ST-1 to ST-11; the
+  D6 review of #59 answered Q-ST-1 to Q-ST-3). `metrics.get_aocc_sample(data,
+  budgets)` is each run's AOCC up to each budget of a grid, in one pass; its
+  mean over a run set is `get_ecdf_auc(continuous=True,
+  stopped="carry_forward")`. With `stopped="restart"` (and `seed`, 0 by
+  default) a run that stopped before b is continued by its own seeded chain
+  of simulated restarts (ST-9), the same in every process and for every grid.
+  `metrics.get_blocks` gives each group's mean value per block (by default a
+  (function, dimension) pair) on the blocks every group has;
+  `metrics.get_block_tests` the share of blocks on which a group is
+  significantly better (one-sided KS, Holm per block) and
+  `metrics.get_block_win_fractions` the share of blocks on which it beats
+  another, ties half. `metrics.get_sensitivity` is the share of variance each
+  configuration parameter's main effect explains on a balanced full grid. On
+  any other grid it warns that the main effects are confounded (ST-10), or,
+  with `incomplete="forest"`, decomposes the full grid with the missing cells
+  predicted by a seeded random forest. `fallback` names a column, such as
+  PAR-k, whose log10 replaces a measure that is not finite (ST-11).
+- `get_dsc_posthoc(omnibus, control="best")`: the post-hoc tests against the
+  algorithm with the lowest mean rank; `get_dsc_ranking(higher_is_better=True)`
+  for values such as the AOCC; `get_rank_table(within=...)` ranks within any
+  columns, such as blocks and budgets.
+- Rankings over blocks and over the budget (`docs/definitions/statistics.md`,
+  ST-12 to ST-15, open questions Q-ST-4 to Q-ST-7 for the D6 review).
+  `metrics.get_block_ratings(sample, value, by, blocks, seed=...)` plays the
+  Glicko-2 or Elo tournament on one value per run, such as
+  `get_aocc_sample`'s, on the blocks every group has: one game per round,
+  block and pair of groups, between one random run of each. Each `view`, such
+  as each budget, is a tournament of its own from the same seed, so the same
+  runs meet at every budget; Glicko-2 and Elo play the same games.
+  `get_tournament_ranking(blocks=...)` plays per block and target on raw runs.
+  `metrics.get_ranks_over_budget(sample, value, method=...)` gives each group's
+  score and rank at every budget of a grid by Glicko-2, Elo, the mean DSC rank
+  or the mean Friedman rank of the block values, with the share of its runs
+  that stopped before the budget.
+
+### Changed
+
+- scikit-learn is now a direct dependency (the random forest of
+  `get_sensitivity`); it was installed through skelo already.
+
 ### Fixed
 
 - A null `evals_used` (a run whose B_i is unknown) is the run's last logged

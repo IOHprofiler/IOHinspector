@@ -1,5 +1,6 @@
-"""Tournament ratings (``docs/definitions/glicko2.md``, GL-1 to GL-4) and robust
-rankings."""
+"""Tournament ratings (``docs/definitions/glicko2.md``, GL-1 to GL-4), over
+blocks and over the budget (``docs/definitions/statistics.md``, ST-12 to ST-15),
+and robust rankings."""
 
 import itertools
 import math
@@ -14,9 +15,18 @@ from skelo.model.elo import EloEstimator
 
 from .._upgrade import upgrade_hints
 from ..indicators import add_indicator
-from ..targets import targets_per_pair
+from ..targets import PAIR, targets_per_pair
 from .distributions import get_runtime_sample, get_value_sample
-from .stats import per_pair
+from .dsc import get_dsc_ranking
+from .ecdf import get_rank_table
+from .stats import _matched, get_blocks, per_pair
+from .utils import common_blocks
+
+#: The rating methods of the tournaments (GL-4).
+METHODS = ("glicko2", "elo")
+#: The methods of the ranks over the budget (ST-14): whether a larger score is
+#: better (a rating) or a smaller one (a mean rank).
+RANK_METHODS = {"glicko2": True, "elo": True, "dsc": False, "friedman": False}
 
 #: Glicko-2 scale: rating points per Glicko-2 unit is 1 / Q.
 Q = math.log(10) / 400
@@ -248,24 +258,30 @@ def _elo_updates(rows, n_players: int, *, k: float, init: float, first: int):
     return ratings, history
 
 
-def _matches(data, targets, by, *, fixed_target, maximization, **columns):
-    """Per (function, dimension) pair and target, each group's values oriented so
-    that smaller is better, with no value as ``inf`` (a failure, GL-1)."""
+def _run_values(  # pylint: disable=R0914
+    data, targets, keep, *, fixed_target, maximization, **columns
+):
+    """Each run's runtime at each target (value at each budget) of its pair (GL-1):
+    the pair columns, ``keep``, ``run_id``, ``target`` (``budget``) and ``value``,
+    oriented so that smaller is better. A failure (no value) is null."""
     sample, value = (
         (get_runtime_sample, "runtime") if fixed_target else (get_value_sample, "value")
     )
     x = "target" if fixed_target else "budget"
     sign = -1.0 if maximization and not fixed_target else 1.0
-    for _, pair, at in per_pair(data, targets):
+    frames = []
+    for key, pair, at in per_pair(data, targets):
         at = at.to_list() if fixed_target else at.cast(pl.Int64).to_list()
-        values = sample(pair, at, by, maximization=maximization, **columns)
-        for match in values.sort(x).partition_by(x):
-            groups = match.group_by(by).agg(pl.col(value).cast(pl.Float64) * sign)
-            groups = groups.sort(by)
-            yield (
-                groups.select(by),
-                [v.fill_null(np.inf).to_numpy() for v in groups[value]],
+        values = sample(pair, at, keep, maximization=maximization, **columns)
+        names = [pl.lit(v).alias(c) for c, v in zip(PAIR, key) if c not in keep]
+        frames.append(
+            values.select(
+                *names, *keep, "run_id", x, value=pl.col(value).cast(pl.Float64) * sign
             )
+        )
+    if not frames:
+        raise ValueError("no games: no (function, dimension) pair has a target")
+    return pl.concat(frames, how="vertical_relaxed"), x
 
 
 def _play(players, rounds: int, rng: np.random.Generator) -> list[tuple]:
@@ -280,15 +296,26 @@ def _play(players, rounds: int, rng: np.random.Generator) -> list[tuple]:
     return games
 
 
-def _tournament(data, targets, by, *, rounds, rng, **options):
-    """The games of the tournament (GL-1), with the groups of ``by`` as players
-    0 .. n - 1 in the order of ``groups``."""
-    groups = data.select(by).unique().sort(by)
+def _tournament(rows: pl.DataFrame, groups: pl.DataFrame, blocks, *, rounds, rng):
+    """The games of the tournament (GL-1, ST-12) on ``rows``: per block of
+    ``blocks``, in sorted order, every two groups (the rows of ``groups``, in
+    order the players 0 .. n - 1) that have runs in it play once per round, one
+    run of each drawn at random, the runs by run id. ``value`` is oriented so
+    that smaller is better, null for a failure."""
+    by = groups.columns
     index = groups.with_row_index("player")
+    rows = (
+        rows.join(index, on=by, nulls_equal=True)
+        .select(*blocks, "player", "run_id", pl.col("value").fill_null(np.inf))
+        .sort(*blocks, "player", "run_id", maintain_order=True)
+    )
     games = []
-    for names, values in _matches(data, targets, by, **options):
-        ids = names.join(index, on=by, nulls_equal=True, maintain_order="left")
-        games += _play(zip(ids["player"].to_numpy(), values), rounds, rng)
+    for block in rows.partition_by(blocks, maintain_order=True):
+        players = block.partition_by("player", maintain_order=True)
+        values = ((p["player"].to_numpy()[0], p["value"].to_numpy()) for p in players)
+        games += _play(values, rounds, rng)
+    if not games:
+        raise ValueError(f"no games: no two groups of {by} share a block {blocks}")
     players, opponents, scores = zip(*games)
     games = pl.DataFrame(
         {
@@ -298,7 +325,7 @@ def _tournament(data, targets, by, *, rounds, rng, **options):
             "score": np.concatenate(scores),
         }
     )
-    return groups, games.sort("round", maintain_order=True)
+    return games.sort("round", maintain_order=True)
 
 
 def _rate(games, n_players: int, *, method: str, tau: float, rng) -> pl.DataFrame:
@@ -323,6 +350,7 @@ def get_tournament_ranking(  # pylint: disable=too-many-arguments
     maximization: bool = False,
     eval_var: str = "evaluations",
     fval_var: str = "raw_y",
+    blocks: Sequence[str] | None = None,
 ) -> pl.DataFrame:
     """Ratings of the groups of ``by`` from a tournament of random games
     (``docs/definitions/glicko2.md``, GL-1 to GL-4).
@@ -332,7 +360,16 @@ def get_tournament_ranking(  # pylint: disable=too-many-arguments
     replacement, and the better runtime (fixed target) or value (fixed budget)
     wins. A failed run loses to a successful one, two failures draw, equal values
     draw. Each round is one Glicko-2 rating period; Elo rates the games one by one,
-    within a round in random order. The same ``seed`` gives the same ratings.
+    within a round in random order. The same ``seed`` gives the same ratings, and
+    the same games for both methods (ST-13).
+
+    With ``blocks`` the games are played per block and target instead of per pair
+    and target (``docs/definitions/statistics.md``, ST-12): a block is one
+    combination of the ``blocks`` columns, each run plays with its runtime or
+    value at its pair's target, and only the blocks (with the target) that every
+    group has are played, with a warning that names the others (ST-4). Without,
+    every two groups play on every pair where both have runs (GL-1). For values
+    per run, such as each run's AOCC up to b, use ``get_block_ratings``.
 
     Args:
         data: the runs, with ``run_id``, ``function_id``, ``dimension``,
@@ -348,34 +385,248 @@ def get_tournament_ranking(  # pylint: disable=too-many-arguments
         maximization: whether larger function values are better.
         eval_var: the column of evaluation numbers.
         fval_var: the column of function values.
+        blocks: the columns that make a block (ST-12), such as the pair and
+            ``instance_id``; None plays per (function, dimension) pair (GL-1).
 
     Returns:
         pl.DataFrame: per group, best first: the ``by`` columns, ``rating``,
             ``deviation``, ``volatility`` (null for Elo), ``games``, ``wins``,
             ``draws`` and ``losses``.
     """
-    if method not in ("glicko2", "elo"):
-        raise ValueError(f"method {method!r}: glicko2 or elo")
+    _check_method(method)
     by = list(by)
     columns = {"eval_var": eval_var, "fval_var": fval_var}
     targets = targets_per_pair(
         data, targets, perspective, maximization=maximization, by=by, **columns
     )
-    rng = np.random.default_rng(seed)
-    groups, games = _tournament(
+    keep = by if blocks is None else list(dict.fromkeys([*by, *blocks]))
+    keep = [c for c in keep if c != "run_id"]
+    rows, x = _run_values(
         data,
         targets,
-        by,
-        rounds=rounds,
-        rng=rng,
+        keep,
         fixed_target=perspective == "fixed_target",
         maximization=maximization,
         **columns,
     )
+    groups = data.select(by).unique().sort(by)
+    if blocks is not None:
+        rows = _matched(rows, by, [*blocks, x])
+        groups = rows.select(by).unique().sort(by)
+    keys = [*PAIR, x] if blocks is None else [*blocks, x]
+    rng = np.random.default_rng(seed)
+    games = _tournament(rows, groups, keys, rounds=rounds, rng=rng)
     ratings = _rate(games, groups.height, method=method, tau=tau, rng=rng)
     return pl.concat([groups, ratings], how="horizontal").sort(
         "rating", descending=True, maintain_order=True
     )
+
+
+def _check_method(method: str):
+    if method not in METHODS:
+        raise ValueError(f"method {method!r}: glicko2 or elo")
+
+
+def get_block_ratings(  # pylint: disable=too-many-arguments,too-many-locals
+    sample: pl.DataFrame,
+    value: str,
+    by: Sequence[str] = ("algorithm_name",),
+    blocks: Sequence[str] = tuple(PAIR),
+    *,
+    view: Sequence[str] = (),
+    seed: int,
+    method: str = "glicko2",
+    rounds: int = 25,
+    tau: float = 0.5,
+    higher_is_better: bool = False,
+) -> pl.DataFrame:
+    """Tournament ratings of the groups of ``by`` over blocks, on one value per run
+    (``docs/definitions/statistics.md``, ST-12 and ST-13).
+
+    GL-1's tournament with blocks in place of (function, dimension) pairs: each
+    round, on each block that every group has (ST-4; the others are left out
+    with a warning that names them), every unordered pair of groups plays one
+    game between one run of each, drawn at random with replacement. The better
+    value wins, equal values draw, and an undefined value (null or NaN) loses to
+    any value; two undefined values draw. Each round is one Glicko-2 rating
+    period; Elo rates the games one by one, within a round in random order. The
+    draws visit the blocks in sorted order, the pairs of groups in name order
+    and a group's runs by ``run_id``, so the games do not depend on the order of
+    the rows, and both methods play the same games for the same ``seed``.
+
+    Each ``view`` (such as each budget of ``get_aocc_sample``) is a tournament of
+    its own, seeded with ``seed``: its ratings are those of a call on its rows
+    alone, and the same runs meet at every budget.
+
+    Args:
+        sample: one value per run, such as ``get_aocc_sample``'s, with
+            ``run_id`` and the ``by``, ``blocks`` and ``view`` columns.
+        value: the column of values.
+        by: the columns that make a group (a player).
+        blocks: the columns that make a block.
+        view: columns of separate tournaments, such as ``budget``.
+        seed: the seed of the random games (GL-3).
+        method: ``"glicko2"`` or ``"elo"`` (K = 20).
+        rounds: the number of rounds.
+        tau: Glicko-2's system constant τ.
+        higher_is_better: larger values are better, such as the AOCC.
+
+    Returns:
+        pl.DataFrame: per ``view`` and group, best first within a view: the
+            ``view`` and ``by`` columns, ``rating``, ``deviation``,
+            ``volatility`` (null for Elo), ``games``, ``wins``, ``draws``,
+            ``losses`` and ``n_blocks``, the blocks played.
+    """
+    # #lizard forgives  (the tournament options of GL-1 plus blocks and views)
+    _check_method(method)
+    by, blocks, view = list(by), list(blocks), list(view)
+    kept = _matched(sample, by, [*view, *blocks])
+    groups = kept.select(by).unique().sort(by)
+    if groups.height < 2:
+        raise ValueError(f"a tournament needs two groups of {by}")
+    v = pl.col(value).cast(pl.Float64).fill_nan(None)
+    rows = kept.select(
+        *view, *blocks, *by, "run_id", value=-v if higher_is_better else v
+    )
+    parts = rows.sort(view).partition_by(view, maintain_order=True) if view else [rows]
+    out = []
+    for part in parts:
+        rng = np.random.default_rng(seed)
+        games = _tournament(part, groups, blocks, rounds=rounds, rng=rng)
+        ratings = _rate(games, groups.height, method=method, tau=tau, rng=rng)
+        names = part.select(view).head(1).join(groups, how="cross") if view else groups
+        n_blocks = part.select(blocks).unique().height
+        out.append(
+            pl.concat([names, ratings], how="horizontal")
+            .with_columns(n_blocks=pl.lit(n_blocks, pl.Int64))
+            .sort("rating", descending=True, maintain_order=True)
+        )
+    return pl.concat(out)
+
+
+def get_ranks_over_budget(  # pylint: disable=too-many-arguments,too-many-locals
+    sample: pl.DataFrame,
+    value: str,
+    by: Sequence[str] = ("algorithm_name",),
+    blocks: Sequence[str] = tuple(PAIR),
+    *,
+    method: str = "glicko2",
+    budget: str = "budget",
+    seed: int | None = None,
+    rounds: int = 25,
+    tau: float = 0.5,
+    test: str = "AD",
+    alpha: float = 0.05,
+    higher_is_better: bool = False,
+) -> pl.DataFrame:
+    """Each group's score and rank at every budget of a grid, by one ranking
+    method over blocks (``docs/definitions/statistics.md``, ST-14 and ST-15).
+
+    At each budget, on the blocks every group has there (ST-4), the score of a
+    group is, by ``method``:
+
+    - ``"glicko2"``, ``"elo"``: its rating from the tournament over blocks
+      (``get_block_ratings``, ST-12, ST-13), a tournament of its own per budget
+      from ``seed``; higher is better.
+    - ``"dsc"``: its mean DSC rank over the blocks (``get_dsc_ranking`` with the
+      blocks as problems, ``test`` and ``alpha``, ST-7); lower is better. DSC
+      needs at least two runs per group and block.
+    - ``"friedman"``: its mean over the blocks of the rank of its block value
+      (``get_blocks``) among the groups' in that block, ties the average rank,
+      an undefined value after the others (``get_rank_table``); lower is better.
+
+    Its ``rank`` is the position of its score among the groups' at that budget:
+    1 the best, equal scores the average position. Every budget is ranked as a
+    separate call on its rows would rank it, so a view reads the ranks at b
+    from one grid, such as ``get_aocc_sample``'s, without recomputing. A run that
+    stopped before the budget keeps the value the sample gives it (ST-15); with
+    a ``stopped`` column the result has the share of each group's runs that
+    stopped.
+
+    Args:
+        sample: one value per run and budget, such as ``get_aocc_sample``'s,
+            with ``run_id`` (for the tournaments) and the ``by``, ``blocks`` and
+            ``budget`` columns.
+        value: the column of values.
+        by: the columns that make a group.
+        blocks: the columns that make a block.
+        method: ``"glicko2"`` (default), ``"elo"``, ``"dsc"`` or ``"friedman"``.
+        budget: the column of the budgets, or of any other grid.
+        seed: the seed of the tournaments; needed for ``"glicko2"`` and
+            ``"elo"`` (GL-3).
+        rounds, tau: the tournaments' rounds and Glicko-2's τ.
+        test, alpha: DSC's test (``"AD"`` or ``"KS"``) and level.
+        higher_is_better: larger values are better, such as the AOCC.
+
+    Returns:
+        pl.DataFrame: per budget and group: ``budget``, the ``by`` columns,
+            ``score``, ``rank``, ``n_blocks`` and, when the sample has it,
+            ``stopped`` (the share of the group's runs in the blocks).
+    """
+    # #lizard forgives  (one public entry point for four ranking methods)
+    if method not in RANK_METHODS:
+        raise ValueError(f"method {method!r}: one of {list(RANK_METHODS)}")
+    by, blocks = list(by), list(blocks)
+    keys = [budget, *blocks]
+    if method in METHODS:
+        if seed is None:
+            raise ValueError(f"method {method!r} needs a seed (GL-3)")
+        ratings = get_block_ratings(
+            sample,
+            value,
+            by,
+            blocks,
+            view=[budget],
+            seed=seed,
+            method=method,
+            rounds=rounds,
+            tau=tau,
+            higher_is_better=higher_is_better,
+        )
+        scores = ratings.select(budget, *by, "n_blocks", score="rating")
+    elif method == "friedman":
+        means = get_blocks(sample, value, by, blocks, view=[budget])
+        ranks = get_rank_table(
+            means, value, higher_is_better=higher_is_better, within=keys
+        )
+        scores = _mean_ranks(ranks, [budget, *by])
+    else:
+        kept = _matched(sample, by, keys)
+        options = {"test": test, "alpha": alpha, "higher_is_better": higher_is_better}
+        scores = _dsc_scores(kept, value, by, blocks, budget, **options)
+    s = pl.col("score")
+    out = scores.with_columns(
+        rank=(-s if RANK_METHODS[method] else s).rank("average").over(budget)
+    )
+    columns = [budget, *by, "score", "rank", "n_blocks"]
+    if "stopped" in sample.columns:
+        kept, _ = common_blocks(sample, by, keys)
+        stopped = kept.group_by(budget, *by).agg(
+            stopped=pl.col("stopped").cast(pl.Float64).mean()
+        )
+        out = out.join(stopped, on=[budget, *by], nulls_equal=True)
+        columns.append("stopped")
+    return out.select(columns).sort(budget, *by)
+
+
+def _mean_ranks(ranks: pl.DataFrame, keys: list[str]) -> pl.DataFrame:
+    """The mean ``rank`` per ``keys`` as ``score``, with the blocks it averages."""
+    return ranks.group_by(keys).agg(
+        score=pl.col("rank").mean(), n_blocks=pl.len().cast(pl.Int64)
+    )
+
+
+def _dsc_scores(kept, value, by, blocks, budget, **options) -> pl.DataFrame:
+    """The mean DSC rank of each group per budget of ``kept``, the blocks as
+    problems (ST-14)."""
+    parts = []
+    for part in kept.sort(budget, maintain_order=True).partition_by(
+        budget, maintain_order=True
+    ):
+        ranking = get_dsc_ranking(part, by=by, problem=blocks, value=value, **options)
+        means = _mean_ranks(ranking.ranked_matrix, by)
+        parts.append(part.select(budget).head(1).join(means, how="cross"))
+    return pl.concat(parts)
 
 
 @upgrade_hints
@@ -403,7 +654,10 @@ def get_tournament_ratings(
             identifiers.
 
     Deprecated: use ``get_tournament_ranking(data, method="elo", seed=...)``, which
-    plays the tournament of ``docs/definitions/glicko2.md`` (GL-4).
+    plays the tournament of ``docs/definitions/glicko2.md`` (GL-4), or, on a
+    column of values per run over the blocks ``fid_vars``,
+    ``get_block_ratings(sample, value, by, blocks, method="elo", seed=...)``
+    (``docs/definitions/statistics.md``, ST-12).
     """
     warnings.warn(
         "get_tournament_ratings is deprecated; use get_tournament_ranking(data, "

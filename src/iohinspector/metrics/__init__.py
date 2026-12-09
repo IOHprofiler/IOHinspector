@@ -1,4 +1,4 @@
-from .aocc import get_aocc
+from .aocc import get_aocc, get_aocc_sample
 from .attractor_network import get_attractor_network
 from .cdp import (
     CumulativeDifference,
@@ -37,6 +37,7 @@ from .parameters import (
     get_logged_rows,
     get_parameter_sample,
     get_parameter_summary,
+    get_sensitivity,
 )
 from .portfolio import (
     envelope_value,
@@ -46,6 +47,8 @@ from .portfolio import (
 )
 from .ranking import (
     elo,
+    get_block_ratings,
+    get_ranks_over_budget,
     get_robustrank_changes,
     get_robustrank_over_time,
     get_tournament_ranking,
@@ -56,6 +59,9 @@ from .restarts import RestartCostWarning
 from .single_run import get_heatmap_single_run_data
 from .stats import (
     MEASURES,
+    get_block_tests,
+    get_block_win_fractions,
+    get_blocks,
     get_ks_tests,
     get_win_fractions,
     hochberg,
@@ -83,7 +89,12 @@ __all__ = [
     "elo",
     "envelope_value",
     "get_aocc",
+    "get_aocc_sample",
     "get_attractor_network",
+    "get_block_ratings",
+    "get_block_tests",
+    "get_block_win_fractions",
+    "get_blocks",
     "get_cumulative_difference",
     "get_data_ecdf",
     "get_discritized_eaf_single_objective",
@@ -110,10 +121,12 @@ __all__ = [
     "get_parameter_summary",
     "get_portfolio_ecdf",
     "get_rank_table",
+    "get_ranks_over_budget",
     "get_restart_cost",
     "get_robustrank_changes",
     "get_robustrank_over_time",
     "get_runtime_sample",
+    "get_sensitivity",
     "get_sequence",
     "get_shapley_values",
     "get_tournament_ranking",

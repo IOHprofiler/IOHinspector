@@ -41,8 +41,8 @@ def runs_of(
     """One row per run: ``run_id``, the ``by`` columns, ``run_set`` (an integer key
     of the run's group of ``by``) and B_i as ``evals_used``: the evaluations the run
     used by the run metadata (``DataManager.load(include_columns=["evals_used"])``),
-    or else (also where it is null) its last logged evaluation, which is less for a source that does not log
-    the final evaluation (``docs/definitions/runtime.md``).
+    or else (also where it is null) its last logged evaluation, which is less for a
+    source that does not log the final evaluation (``docs/definitions/runtime.md``).
 
     Metrics align and group on ``run_id`` and ``run_set`` and join the ``by``
     columns afterwards (``name_run_sets``): several times faster than on ``by``."""
@@ -57,6 +57,20 @@ def runs_of(
     )
     run_set = pl.struct(by).rank("dense") if by else pl.lit(1, pl.UInt32)
     return runs.with_columns(run_set=run_set)
+
+
+def common_blocks(
+    sample: pl.DataFrame, by: Sequence[str], blocks: Sequence[str]
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """The rows of the blocks (values of ``blocks``) that every group of ``by`` has,
+    sorted by block in a stable way, and the other blocks (DS-2, ST-4)."""
+    by, blocks = list(by), list(blocks)
+    k = sample.select(by).unique().height
+    counts = sample.group_by(blocks).agg(pl.struct(by).n_unique().alias("n"))
+    common = counts.filter(pl.col("n") == k).select(blocks)
+    dropped = counts.filter(pl.col("n") < k).select(blocks).sort(blocks)
+    kept = sample.join(common, on=blocks, maintain_order="left", nulls_equal=True)
+    return kept.sort(blocks, maintain_order=True), dropped
 
 
 def name_run_sets(

@@ -176,6 +176,11 @@ iohinspector 0.0.8 uses them.
   the draws come from `numpy.random.default_rng(seed)`, so a seed always gives
   the same games. A fixed-budget run without a value yet counts as a failure.
 - `get_tournament_ratings` (0.0.8, Elo on raw rows) is deprecated.
+- Over blocks and on per-run values, such as each run's AOCC up to b (the
+  Workbench's Rankings and Ranks over the budget), the same tournament and
+  updates are defined in [statistics](statistics.md), ST-12 to ST-15:
+  `get_block_ratings`, `get_tournament_ranking(blocks=...)` and
+  `get_ranks_over_budget` (I36).
 
 Golden tests (`tests/test_metrics/test_glicko2.py`) feed the six recorded game
 lists `glicko2_games_by_*` into `glicko2(tau=1.2)`: games, wins, draws and
