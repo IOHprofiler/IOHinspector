@@ -1,6 +1,6 @@
 """Column schemas and constants of dataset format v1.
 
-The normative description is ``docs/format.md``. This module only encodes it.
+The normative description is ``docs/guide/format.md``. This module only encodes it.
 """
 
 from __future__ import annotations

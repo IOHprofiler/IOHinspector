@@ -2,7 +2,7 @@
 
 Archives (zip, tar and compressed tar) are extracted into a temporary folder,
 also when they sit inside another archive or in a folder, and every file gets
-its source path in the syntax of ``docs/format.md``: ``<archive path>/<member
+its source path in the syntax of ``docs/guide/format.md``: ``<archive path>/<member
 path>``, for example ``algA.tgz/algA/data_f1/bbobexp_f1_DIM2.dat``. The input
 is laid out under the temporary folder by those paths, so a reader that reads
 the folder gives each file its source path. The originals are never changed.

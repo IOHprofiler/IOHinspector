@@ -1,0 +1,74 @@
+# IOHinspector
+
+**Benchmark data of optimization heuristics, from the logs to the figure.** IOHinspector loads the
+logs of iterative optimization heuristics (IOHexperimenter, COCO, Nevergrad, or your own CSV
+files), stores them in one open dataset format, and computes the quantities that
+[IOHanalyzer](https://iohanalyzer.liacs.nl/) shows: running times, fixed-budget values, ECDFs,
+attainment functions, rankings and statistical comparisons, for single- and multi-objective runs.
+It is the analysis engine of the new IOHanalyzer website, and a Python library for notebooks and
+large-scale processing.
+
+```python
+from iohinspector import DataManager, metrics, targets
+
+manager = DataManager()
+manager.add_folder("examples/SO_Data")          # a folder, a file or an archive, in any supported format
+runs = manager.select(function_ids=[1]).load(monotonic=True)
+
+ecdf = metrics.get_ecdf(runs, targets.get_ecdf_targets(runs), by=["algorithm_name"])
+print(ecdf)
+```
+
+```bash
+pip install iohinspector
+```
+
+## Why IOHinspector
+
+<div class="grid cards" markdown>
+
+-   **Every source, one data model**
+
+    ---
+
+    Four tables (runs, descriptors, trace and positions) hold any benchmark log, losslessly, and
+    can be stored as Parquet. A converter and a verifier check the result against the original
+    files. [The data model →](guide/data-model.md)
+
+-   **Defined, not just implemented**
+
+    ---
+
+    Every metric has a written definition with numbered decisions, tested against IOHanalyzer,
+    COCO's `cocopp` and the published DSCTool example where they exist.
+    [Definitions →](definitions/index.md)
+
+-   **Fast on large data**
+
+    ---
+
+    Built on polars: lazy scans, one pass per metric, and the full ERT table of a large corpus
+    in seconds. [Performance →](performance.md)
+
+-   **From a number to a paper figure**
+
+    ---
+
+    Plots for exploration, and a `FigureSpec` that draws publication figures for LNCS, IEEE, ACM
+    and Elsevier from the same description the website's Studio edits.
+    [Figures →](guide/figures.md)
+
+</div>
+
+## Where next
+
+* [Installation](getting-started/installation.md) and the [quickstart](getting-started/quickstart.md).
+* [Converting data](getting-started/converting-data.md) from logs to a dataset, and checking it.
+* The [user guide](guide/data-model.md): readers, [metrics](guide/metrics.md),
+  [statistics and rankings](guide/statistics.md), [plots](guide/plots.md) and
+  [figures](guide/figures.md).
+* [Tutorials](tutorials/index.md): single-objective data, multi-objective data and your own CSV files.
+* The [API reference](reference/index.md), written from the docstrings.
+* Coming from IOHanalyzer or from iohinspector 0.0.x? See [migrating](migration.md).
+
+If you use IOHinspector in your research, please [cite it](citing.md).

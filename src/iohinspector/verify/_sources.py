@@ -2,7 +2,7 @@
 archives.
 
 Written for ``verify`` alone: it shares no code with the readers or with
-``iohinspector.convert``. Source paths follow ``docs/format.md``: relative to the
+``iohinspector.convert``. Source paths follow ``docs/guide/format.md``: relative to the
 folder (or to the file's folder), and ``<archive path>/<member path>`` inside an
 archive.
 """

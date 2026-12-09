@@ -74,7 +74,7 @@ def source(tmp_path):
 
 
 def test_documented_example():
-    """The example in docs/readers-csv.md, from examples/custom_csv."""
+    """The example in docs/guide/readers-csv.md, from examples/custom_csv."""
     from pathlib import Path
 
     from iohinspector import DataManager

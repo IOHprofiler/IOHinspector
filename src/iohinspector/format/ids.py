@@ -1,4 +1,4 @@
-"""Dataset ids, source paths and stable run ids (``docs/format.md``, "Identifiers")."""
+"""Dataset ids, source paths and stable run ids (``docs/guide/format.md``, "Identifiers")."""
 
 from __future__ import annotations
 

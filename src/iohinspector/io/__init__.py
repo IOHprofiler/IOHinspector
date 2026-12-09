@@ -1,4 +1,4 @@
-"""Readers that turn benchmark logs into dataset format v1 (``docs/format.md``).
+"""Readers that turn benchmark logs into dataset format v1 (``docs/guide/format.md``).
 
 Every reader is a line of ``READERS``: ``read(path, dataset_id, **options)``
 returns a ``ReadResult``, written with ``ReadResult.write``. ``detect_format``

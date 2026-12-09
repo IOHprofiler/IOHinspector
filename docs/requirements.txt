@@ -1,0 +1,5 @@
+# The documentation site (zensical.toml): zensical build --strict
+mkdocstrings==1.0.8
+mkdocstrings-python==2.0.11
+ruff==0.17.6  # formats the signatures in the API reference
+zensical==0.1.3
