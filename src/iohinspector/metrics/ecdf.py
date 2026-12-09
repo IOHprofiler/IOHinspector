@@ -419,8 +419,8 @@ def get_ecdf(
             targets per pair over its observed values (TG-1, TG-2), or over 1e-8
             to 1e2 for BBOB and SBOX data with a ``suite`` column (TG-8); pairs
             without targets are left out.
-        by: the columns that make a group (a curve): descriptors or runs columns
-            (D17). Pair columns in ``by`` give one curve per pair.
+        by: the columns that make a group (a curve): descriptors or runs
+            columns. Pair columns in ``by`` give one curve per pair.
         x_values: budgets to sample the ECDF at, for display (EC-3).
         eval_var: the evaluations column.
         **options: keyword-only:

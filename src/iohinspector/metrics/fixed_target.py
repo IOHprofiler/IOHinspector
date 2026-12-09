@@ -243,7 +243,8 @@ def get_ert_over_pairs(  # pylint: disable=too-many-arguments,too-many-locals
             the functions of each dimension.
         aggregate: ``"geometric"`` (default) mean of the per-pair ERTs,
             ``"arithmetic"`` mean, or ``"pooled"``: all charged evaluations over
-            all successes, as if the pairs were one run set (Q-RT-3).
+            all successes, as if the pairs were one run set (Definitions: Runtime,
+            Q-RT-3).
         pairs: ``"common"`` or ``"all"``, as in ``get_ecdf``.
         divide_by_dimension: divide each pair's ERT (and, pooled, each run's
             evaluations) by its dimension.

@@ -231,7 +231,7 @@ def get_cumulative_difference(  # pylint: disable=too-many-arguments
     Args:
         data: the logged rows of one (function, dimension) pair.
         target, budget: exactly one of them.
-        by: the columns that make the two groups (D17).
+        by: the columns that make the two groups: descriptors or runs columns.
         maximization: larger values are better.
         subsample: subsample the larger group (default) or raise.
         seed: the random seed of the subsample and the bootstrap.

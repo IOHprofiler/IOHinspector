@@ -1,4 +1,4 @@
-"""``FigureSpec``: a JSON-serialisable description of a publication figure (D11).
+"""``FigureSpec``: a JSON-serialisable description of a publication figure.
 
 A spec has one or more ``panels``, each saying what is plotted (``kind`` and
 ``Data``) on which axes, with its annotations; the figure says for which venue
@@ -86,7 +86,7 @@ def _colour(name: str, value) -> None:
 @dataclass
 class Data:
     """What is plotted. ``by`` makes the groups (one curve each) and ``label`` is
-    their label template (D17, ``metrics.group_label``), such as
+    their label template (``metrics.group_label``), such as
     ``"{algorithm_name} ($\\sigma$ = {sigma})"``. ``where`` keeps the runs whose
     column value is listed, for example ``{"dimension": [10]}``.
 

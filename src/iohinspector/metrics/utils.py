@@ -110,7 +110,7 @@ def get_sequence(
 
 
 def group_label(by: Sequence[str], template: str | None = None) -> pl.Expr:
-    """The label of each row's group of ``by`` (D17), from ``template``: text with
+    """The label of each row's group of ``by``, from ``template``: text with
     ``{name}`` placeholders for ``by`` columns, such as ``"{algorithm_name}
     (sigma {sigma})"``. The default joins the values with ``", "``; a missing value
     reads ``null``. The expression is named ``label``.

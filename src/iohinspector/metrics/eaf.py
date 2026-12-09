@@ -547,11 +547,12 @@ def get_eaf(
         data: the runs' logged rows in evaluation order (``DataManager.load``): at
             least ``run_id``, ``by``, ``eval_var`` and ``fval_var``, and
             ``function_id`` and ``dimension`` when there are several pairs.
-        by: the columns that make a group (D17). When a group spans several
-            (function, dimension) pairs, f is replaced by the normalised quality q
-            of each pair (EA-3) in a column ``quality``: 0 at the pair's largest
-            target and 1 at its smallest (the reverse when maximising), log10 with
-            ``scale_f_log``, so larger is better, as for the continuum ECDF.
+        by: the columns that make a group: descriptors or runs columns. When a
+            group spans several (function, dimension) pairs, f is replaced by the
+            normalised quality q of each pair (EA-3) in a column ``quality``: 0 at
+            the pair's largest target and 1 at its smallest (the reverse when
+            maximising), log10 with ``scale_f_log``, so larger is better, as for
+            the continuum ECDF.
         mode: ``"precise"``: the attainment surfaces at ``percentiles``, exact at
             every budget (``moocore.eaf``). ``"discretised"``: alpha on a grid of
             budgets x values (EA-5).

@@ -55,11 +55,13 @@ class DataManager:
     def add_folder(self, path: str | os.PathLike[str], **options: Any) -> None:
         """Add a source in any format: a file, a folder or an archive.
 
-        ``options`` go to ``iohinspector.convert.convert``: ``format`` (default:
-        detected), ``mapping`` for custom CSV, ``dataset_id`` (default: the name of
-        ``path``), ``tags`` and ``tags_from_path``. Source warnings, such as
-        limited precision, are not shown; they are in each dataset's
-        ``manifest["warnings"]``.
+        The source is converted to a temporary dataset on every call. A dataset
+        that ``iohinspector convert`` wrote is not a source: open it with
+        ``add_dataset``. ``options`` go to ``iohinspector.convert.convert``:
+        ``format`` (default: detected), ``mapping`` for custom CSV, ``dataset_id``
+        (default: the name of ``path``), ``tags`` and ``tags_from_path``. Source
+        warnings, such as limited precision, are not shown; they are in each
+        dataset's ``manifest["warnings"]``.
         """
         self._add(read_dataset(path, **options))
 
@@ -69,7 +71,8 @@ class DataManager:
             self.add_folder(path, **options)
 
     def add_dataset(self, path: str | os.PathLike[str]) -> None:
-        """Add a converted dataset folder (``iohinspector convert``)."""
+        """Add a converted dataset folder (``iohinspector convert``), without
+        reading the source again."""
         self._add(scan_dataset(path, warn=False))
 
     def _add(self, dataset: StoredDataset) -> None:
@@ -219,13 +222,16 @@ class DataManager:
     ) -> pl.DataFrame:
         """The trace of the selected runs in one frame, positions ``x0`` ... joined.
 
-        ``monotonic`` makes ``raw_y`` the best-so-far value and keeps, per run, the
-        rows where it changes and the last logged row, which ``is_final`` marks
-        (AL-9). ``x_values`` aligns each run to those evaluations (``align_data``;
-        implies ``monotonic``), with ``stopped`` where an evaluation exceeds the
-        run's ``evals_used``.
+        ``monotonic`` makes ``raw_y`` the best-so-far value, in the direction of each
+        run's ``maximization``, and keeps, per run, the rows where it changes and the
+        last logged row, which ``is_final`` marks (Definitions: Alignment, AL-9).
+        It is for one objective: load multi-objective runs with ``monotonic=False``.
+        ``x_values`` aligns each run to those evaluations (``align_data``; implies
+        ``monotonic``), with ``stopped`` where an evaluation exceeds the run's
+        ``evals_used``.
         ``include_meta_data`` puts every ``overview`` column in front,
-        ``include_columns`` only the ones named.
+        ``include_columns`` only the ones named. The metrics need ``function_id``,
+        ``dimension`` and their ``by`` columns, so load with one of them.
 
         Args:
             monotonic: best-so-far values (default) or every logged row, as the

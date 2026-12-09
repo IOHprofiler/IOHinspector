@@ -5,8 +5,8 @@ Four steps, as the DSCTool service has them: ``get_dsc_sample`` prepares one val
 per run and problem (step 1), ``get_dsc_ranking`` ranks the algorithms on each
 problem (step 2, with practical DSC), ``get_dsc_omnibus`` tests the ranks over the
 problems (step 3) and ``get_dsc_posthoc`` compares every algorithm with every other
-as control (step 4). An algorithm is a group of ``by`` (D17); a problem is a
-(function, dimension) pair. Smaller values are better.
+as control (step 4). An algorithm is a group of ``by`` (any descriptors or runs
+columns); a problem is a (function, dimension) pair. Smaller values are better.
 """
 
 import math

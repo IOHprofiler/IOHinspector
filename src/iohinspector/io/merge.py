@@ -3,8 +3,9 @@
 Some loggers write one run to several files, each with its own trigger (COCO's
 ``.dat``, ``.tdat`` and ``.rdat``). Format v1 keeps every row of every file, and
 merges two rows only when they describe the same evaluation with identical
-values in every column (``docs/guide/format.md``, plan principle 1). Within one file
-nothing is merged: rows a file repeats stay.
+values in every column, so that the dataset stays lossless
+(``docs/guide/format.md``). Within one file nothing is merged: rows a file
+repeats stay.
 
 Two columns describe the merge:
 

@@ -1,4 +1,4 @@
-"""Publication figures (D11): a ``FigureSpec`` and ``render(spec, data) -> bytes``.
+"""Publication figures: a ``FigureSpec`` and ``render(spec, data) -> bytes``.
 
 The website and Python users get the same figure from the same spec. A spec has
 one or more panels; each panel's kind computes a frame from the runs

@@ -29,7 +29,7 @@ class StoredDataset:
 
     ``positions`` is None when the dataset has no positions. Filters on
     ``function_id`` and ``dimension`` of ``trace`` and ``positions`` skip row groups.
-    ``run_columns(by)`` gives the columns to group runs by (D17). ``files`` keeps a
+    ``run_columns(by)`` gives the columns to group runs by. ``files`` keeps a
     temporary folder alive (``iohinspector.convert.read_dataset``).
     """
 
