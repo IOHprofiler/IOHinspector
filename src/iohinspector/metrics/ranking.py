@@ -258,7 +258,7 @@ def _elo_updates(rows, n_players: int, *, k: float, init: float, first: int):
     return ratings, history
 
 
-def _run_values(data, targets, keep, *, fixed_target, maximization, **columns):
+def _run_values(data, targets, keep, *, fixed_target, maximization, **columns):  # pylint: disable=too-many-locals
     """Each run's runtime at each target (value at each budget) of its pair (GL-1):
     the pair columns, ``keep``, ``run_id``, ``target`` (``budget``) and ``value``,
     oriented so that smaller is better. A failure (no value) is null."""
@@ -425,7 +425,7 @@ def _check_method(method: str):
         raise ValueError(f"method {method!r}: glicko2 or elo")
 
 
-def get_block_ratings(  # pylint: disable=too-many-arguments
+def get_block_ratings(  # pylint: disable=too-many-arguments,too-many-locals
     sample: pl.DataFrame,
     value: str,
     by: Sequence[str] = ("algorithm_name",),
@@ -475,6 +475,7 @@ def get_block_ratings(  # pylint: disable=too-many-arguments
             ``volatility`` (null for Elo), ``games``, ``wins``, ``draws``,
             ``losses`` and ``n_blocks``, the blocks played.
     """
+    # #lizard forgives  (the tournament options of GL-1 plus blocks and views)
     _check_method(method)
     by, blocks, view = list(by), list(blocks), list(view)
     kept = _matched(sample, by, [*view, *blocks])
@@ -501,7 +502,7 @@ def get_block_ratings(  # pylint: disable=too-many-arguments
     return pl.concat(out)
 
 
-def get_ranks_over_budget(  # pylint: disable=too-many-arguments
+def get_ranks_over_budget(  # pylint: disable=too-many-arguments,too-many-locals
     sample: pl.DataFrame,
     value: str,
     by: Sequence[str] = ("algorithm_name",),
@@ -560,6 +561,7 @@ def get_ranks_over_budget(  # pylint: disable=too-many-arguments
             ``score``, ``rank``, ``n_blocks`` and, when the sample has it,
             ``stopped`` (the share of the group's runs in the blocks).
     """
+    # #lizard forgives  (one public entry point for four ranking methods)
     if method not in RANK_METHODS:
         raise ValueError(f"method {method!r}: one of {list(RANK_METHODS)}")
     by, blocks = list(by), list(blocks)
