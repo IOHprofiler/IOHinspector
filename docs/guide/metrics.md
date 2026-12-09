@@ -1,0 +1,117 @@
+# Metrics
+
+`iohinspector.metrics` computes the quantities of IOHanalyzer, and some it does not have. This
+page says what exists and where to read more; the parameters are in the
+[reference](../reference/metrics.md), and what each number means in the
+[definitions](../definitions/index.md). The examples use the data of the
+[quickstart](../getting-started/quickstart.md).
+
+```python
+from iohinspector import DataManager, metrics, targets
+
+manager = DataManager()
+manager.add_folder("SO_Data")
+runs = manager.load(monotonic=True, include_meta_data=True)
+```
+
+## Conventions
+
+* `by` is a list of columns that makes the groups to compare; the result has one row per group.
+* Targets and budgets are chosen **per (function, dimension) pair**, and a group that spans
+  several pairs weighs each pair equally. By default only the pairs every group has are used,
+  with a warning about the others (`pairs="all"` for each group's own).
+* A run that stopped early (its `evals_used` is lower than the budget) is handled by
+  `stopped=`: `"restart"` continues it with simulated restarts, as COCO does (the default of
+  the ECDFs); `"carry_forward"` keeps its last value, as IOHanalyzer does.
+  See [Simulated restarts](../deep-dives/simulated-restarts.md).
+* Randomness takes a `seed`, and gives the same result in every process.
+
+## Targets and budgets
+
+`iohinspector.targets` has the grids: `seq_fv` and `seq_rt`, `get_ecdf_targets` (log-linear,
+linear or the 51 COCO targets per pair), `get_ecdf_budgets`, `get_target_dt` (one default target
+per pair), and, for problems without a known optimum, `get_relative_targets`: relative levels
+r in [0, 1] become one target per pair, between the bounds of its default targets, with r = 0 the
+best end (TG-9).
+
+```python
+by_level = targets.get_relative_targets(runs, levels=[0, 0.5, 1])   # a target per pair and level
+print(by_level.head(3))
+```
+
+## Runtime (fixed target)
+
+`aggregate_running_time` gives per group and target the number of runs and successes, the ERT,
+PAR-k, the mean, median and standard deviation of the successful runs and their quantiles.
+`get_runtime_sample` has the runtime of every run. `get_ert_over_pairs` is the ERT of a group over
+its (function, dimension) pairs: the geometric mean of the per-pair ERTs at one target per pair, each
+pair with equal weight (`aggregate="arithmetic"` or `"pooled"` for the alternatives), and `+inf`
+when a group has no success on a pair; `n_solved` says on how many it had one (RT-7).
+
+```python
+ert = metrics.get_ert_over_pairs(runs, by_level, by=["algorithm_name"])
+print(ert.select("algorithm_name", "relative", "n_solved", "ERT"))
+```
+
+## Fixed budget
+
+`aggregate_convergence` gives the value statistics of each group at each budget, `get_value_sample`
+the value of every run, and `get_overview` the summary per group (budget, best, worst, mean and
+median final values).
+
+## ECDF, AUC and AOCC
+
+`get_ecdf` is the target ECDF: the share of (run, target) pairs reached within x evaluations,
+exact at its steps or sampled at `x_values`. `get_ecdf_auc` is the area under it; on the continuum
+ECDF it is the AOCC. `get_fixed_budget_ecdf` and its AUC are the same view over values.
+`get_portfolio_ecdf` and `get_shapley_values` give the virtual best of a portfolio and each
+algorithm's Shapley share of it.
+
+The **ECDF band** `get_ecdf_band(runs, targets, by, x_values=...)` is `get_ecdf` with a pointwise
+percentile bootstrap band (`lower`, `upper`): the runs of each group are resampled with
+replacement, and each replicate is the ECDF of the resampled runs (EC-11). `n_bootstrap` (1000),
+`level` (0.9) and `seed` (0) control it.
+
+```python
+band = metrics.get_ecdf_band(
+    runs, targets.get_ecdf_targets(runs), by=["algorithm_name"], n_bootstrap=100, seed=1
+)
+print(band.head(3))
+```
+
+**Per-run AOCC.** `get_aocc_sample(runs, budgets=[...])` is each run's AOCC up to each budget of a
+grid, in one pass: the sample that the [rankings and statistics](statistics.md) take.
+
+```python
+sample = metrics.get_aocc_sample(runs, budgets=[10, 100, 1000])
+print(sample.head(3))
+```
+
+## Distributions
+
+`get_histogram` (R's `nclass.FD` breaks), `get_violin` (kernel density with box quartiles),
+`get_runtime_sample` and `get_value_sample`.
+
+## Attainment
+
+`get_eaf`, `get_eaf_difference` and `get_eaf_margin` for single-objective runs;
+`get_eaf_pareto_data` and `get_eaf_diff_data` for two objectives. See
+[EAF](../definitions/eaf.md).
+
+## Parameters
+
+`get_parameter_sample` and `get_parameter_summary` give parameter values at budgets or targets;
+`get_logged_rows` the raw rows, for correlations and positions; `apply_penalty` penalises
+infeasible rows. `get_sensitivity` is in [statistics](statistics.md#sensitivity-to-parameters).
+
+## Multi-objective
+
+`iohinspector.indicators` has hypervolume, IGD+, R2 and epsilon (`add_indicator`,
+`get_reference_set`); `metrics.add_normalized_objectives` and `get_attractor_network` complete them.
+See the [multi-objective tutorial](../tutorials/multi-objective.md).
+
+## Single runs and trajectories
+
+`get_trajectory`, `get_heatmap_single_run_data` and `get_attractor_network` describe what one run
+(or a few) did: the trajectory of a run, a density of its positions over time, and the attractor
+network of its positions.
