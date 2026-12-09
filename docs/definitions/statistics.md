@@ -488,22 +488,35 @@ Decided here, following the design; for the second round of the review:
 In `metrics/ranking.py`, on the tournament of `get_tournament_ranking` and the
 rating updates `glicko2` and `elo` of [glicko2](glicko2.md):
 
+- One tournament core plays GL-1 and ST-12: the runs' values (oriented so
+  that smaller is better, an undefined value as +∞, so two of them draw)
+  sorted by block, group and run id, `_play`'s draws per block, and the game
+  list rated by `glicko2` or `elo` (`_rate`). `get_tournament_ranking` without
+  blocks goes through it too, and gives the same bits as before I36 on the
+  test fixtures (both methods, both perspectives, one or several targets per
+  pair, missing pairs, several seeds).
 - `get_block_ratings(sample, value, by, blocks, *, view=(), seed,
   method="glicko2", rounds=25, tau=0.5, higher_is_better=False)`: the
-  tournament over blocks (ST-12, ST-13) on any table with one value per run,
-  such as `get_aocc_sample`'s, per `view` (for example `budget`). It keeps
-  the blocks every group has with `get_blocks`' rule and warning (ST-4).
+  tournament over blocks (ST-12, ST-13) on any table with one value per run
+  and a `run_id`, such as `get_aocc_sample`'s, per `view` (for example
+  `budget`), each view from `numpy.random.default_rng(seed)`. It keeps the
+  blocks every group has with `get_blocks`' rule and warning (ST-4) and
+  reports them as `n_blocks`.
 - `get_tournament_ranking(..., blocks=None)`: with block variables, the
   games are played on the blocks of the runs' runtimes or values at their
   pair's targets, the target part of the block (ST-12); without, GL-1 as
-  before.
+  before. A tournament without a game raises `ValueError`.
 - `get_ranks_over_budget(sample, value, by, blocks, *, method, budget="budget",
   seed=None, rounds=25, tau=0.5, test="AD", alpha=0.05,
   higher_is_better=False)`: per budget, each group's `score` and `rank` for
   `method` `"glicko2"`, `"elo"`, `"dsc"` or `"friedman"` (ST-14), with
   `n_blocks` and, when the sample has `stopped`, the share of the group's
-  runs that stopped (ST-15). DSC is `get_dsc_ranking` per budget; Friedman is
-  `get_blocks` and `get_rank_table(within=[budget, *blocks])`.
+  runs in the common blocks that stopped (ST-15). The tournaments are
+  `get_block_ratings` with the budget as view; DSC is `get_dsc_ranking` per
+  budget, which needs at least two runs per group and block (DS-10);
+  Friedman is `get_blocks` and `get_rank_table(within=[budget, *blocks])`.
+  On 10 groups, 120 pairs of 15 runs and 20 budgets it takes about 0.1 s
+  (Friedman), 3 s (Glicko-2, Elo) and 16 s (DSC, its AD tests).
 
 ## Test tolerance
 
@@ -520,3 +533,16 @@ agrees to 1e-12 with a hand computation on a grid whose missing cell has a
 fixed value in place of the forest's prediction; the forest itself is checked
 for reproducibility and on a case whose answer is known (a value that depends
 on one parameter only).
+
+The rankings of I36 are checked exactly. The tournaments over blocks are
+compared with games played by hand from ST-12's order of draws: the game list,
+the records (games, wins, draws, losses) and the ratings, which are `glicko2`
+or `elo` on that list, Elo in the order drawn after the games (GL-4), agree
+bit for bit; so do a case whose games do not depend on the draws (every
+outcome fixed, undefined values included), any order of the rows, each
+budget of a grid against a call on that budget alone, and a budget whose
+values keep every order of another's (the same ratings, common random
+numbers). The Friedman scores and ranks over the budget are checked against
+ranks computed by hand, ties included; the DSC scores against
+`get_dsc_ranking` on each budget alone, and against the Friedman scores where
+every pair of groups differs and on a case where DSC finds two groups equal.

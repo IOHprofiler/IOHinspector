@@ -650,7 +650,10 @@ def get_tournament_ratings(
             identifiers.
 
     Deprecated: use ``get_tournament_ranking(data, method="elo", seed=...)``, which
-    plays the tournament of ``docs/definitions/glicko2.md`` (GL-4).
+    plays the tournament of ``docs/definitions/glicko2.md`` (GL-4), or, on a
+    column of values per run over the blocks ``fid_vars``,
+    ``get_block_ratings(sample, value, by, blocks, method="elo", seed=...)``
+    (``docs/definitions/statistics.md``, ST-12).
     """
     warnings.warn(
         "get_tournament_ratings is deprecated; use get_tournament_ranking(data, "

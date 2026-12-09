@@ -1,6 +1,6 @@
 # WP I36: Workbench rankings over blocks
 Branch: wp/I36-block-rankings (stacked on wp/I34-workbench-statistics, #59)
-Status: in progress
+Status: ready for review
 
 ## Done
 - step 1: definitions ST-12 to ST-15, Q-ST-4 to Q-ST-7 in statistics.md;
@@ -16,12 +16,14 @@ Status: in progress
   equal vs Friedman, stopped share), per-budget calls equal the grid.
   Timing (scratch/I36/bench.py, 10 algorithms x 120 pairs x 15 runs x 20
   budgets): friedman 0.1 s, glicko2 3.3 s, elo 3.7 s, dsc 16.3 s.
+- step 4: CHANGELOG (Unreleased 0.4.0), FUNCTION_REFERENCE (Ranking),
+  statistics.md implementation and test tolerance. Final comparison vs
+  aaa027c: 381 get_tournament_ranking + 24 get_tournament_ratings outputs
+  bit-identical; 236 no-games cases still ValueError, clearer message.
+  Full suite under memguard: 1487 passed, 3 skipped (peak 2.7 GB); ruff clean.
 
 ## Next step
-Step 4: statistics.md (test tolerance, implementation notes), CHANGELOG
-"Unreleased (0.4.0)", FUNCTION_REFERENCE.md (Ranking section), final
-comparison vs aaa027c (scratch/I36/compare.py), full suite under memguard,
-ruff. Then delete WP_NOTES.md and write the report + PR-body draft.
+Delete WP_NOTES.md in a final commit; report to the controller.
 
 ## Plan
 1. Definitions in statistics.md (+ references, cross-link from glicko2.md).
