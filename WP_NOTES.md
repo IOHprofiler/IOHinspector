@@ -5,13 +5,19 @@ Status: in progress
 ## Done
 - step 1: definitions ST-12 to ST-15, Q-ST-4 to Q-ST-7 in statistics.md;
   Vargha2000 reference; glicko2.md and the definitions index link them.
+- step 2: ranking.py: one tournament core (`_run_values`, `_tournament` on
+  rows with blocks); `get_tournament_ranking(blocks=...)`; new
+  `get_block_ratings`; tests/test_metrics/test_block_rankings.py (hand-played
+  games). Comparison vs aaa027c (scratch/I36/compare.py): all 405 outputs of
+  get_tournament_ranking/get_tournament_ratings bit-identical; the no-games
+  errors are still ValueError with a clearer message.
 
 ## Next step
-Step 2: in metrics/ranking.py, one tournament core on a per-run sample
-(blocks sorted, pairs of groups in name order, runs by run id, `_play`);
-`get_tournament_ranking` routes through it (blocks=None: GL-1 rule, groups
-present per pair; blocks given: ST-4 common blocks, target in the block);
-new `get_block_ratings(sample, value, by, blocks, *, view, seed, ...)`.
+Step 3: `get_ranks_over_budget(sample, value, by, blocks, *, method, budget,
+seed, rounds, tau, test, alpha, higher_is_better)` in metrics/ranking.py:
+glicko2/elo via get_block_ratings(view=[budget]); dsc via get_dsc_ranking per
+budget on _matched rows; friedman via get_blocks + get_rank_table(within);
+score, rank (average ties), n_blocks, stopped share; tests.
 
 ## Plan
 1. Definitions in statistics.md (+ references, cross-link from glicko2.md).

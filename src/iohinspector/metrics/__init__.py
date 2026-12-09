@@ -47,6 +47,7 @@ from .portfolio import (
 )
 from .ranking import (
     elo,
+    get_block_ratings,
     get_robustrank_changes,
     get_robustrank_over_time,
     get_tournament_ranking,
@@ -89,6 +90,7 @@ __all__ = [
     "get_aocc",
     "get_aocc_sample",
     "get_attractor_network",
+    "get_block_ratings",
     "get_block_tests",
     "get_block_win_fractions",
     "get_blocks",
