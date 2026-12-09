@@ -124,7 +124,9 @@ def aggregate_running_time(  # pylint: disable=R0913,R0914,R0917
     return name_run_sets(summary, runs, by, fval_var)
 
 
-def _target_table(data: pl.DataFrame, targets, by, maximization, fval_var, eval_var):
+def _target_table(  # pylint: disable=R0913,R0917
+    data: pl.DataFrame, targets, by, maximization, fval_var, eval_var
+):
     """One target per pair for each value of the key columns, and the key columns:
     the table's columns besides the pair and ``target``, or ``target`` for values
     applied to every pair; none for ``get_target_dt``'s target per pair (TG-4)."""
@@ -202,7 +204,7 @@ def _pair_runtimes(  # pylint: disable=R0913
 
 
 @upgrade_hints
-def get_ert_over_pairs(  # pylint: disable=too-many-arguments
+def get_ert_over_pairs(  # pylint: disable=too-many-arguments,too-many-locals
     data: pl.DataFrame,
     targets: pl.DataFrame | float | Iterable[float] | None = None,
     by: Sequence[str] = ("algorithm_name",),
@@ -254,6 +256,7 @@ def get_ert_over_pairs(  # pylint: disable=too-many-arguments
             with a success), ``n_runs`` and ``n_success`` (summed over the pairs),
             ``success_ratio`` (the mean of the pairs' success ratios) and ``ERT``.
     """
+    # #lizard forgives  (get_ert's options plus the aggregate over pairs)
     if aggregate not in AGGREGATES:
         raise ValueError(f"aggregate {aggregate!r}: one of {AGGREGATES}")
     data, by = _one_group(data, by)

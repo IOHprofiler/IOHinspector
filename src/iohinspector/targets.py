@@ -149,7 +149,7 @@ def get_ecdf_targets(  # pylint: disable=too-many-arguments
     return targets.explode("target").sort(PAIR, maintain_order=True)
 
 
-def get_relative_targets(  # pylint: disable=too-many-arguments
+def get_relative_targets(  # pylint: disable=too-many-arguments,too-many-locals
     data: pl.DataFrame,
     levels: Iterable[float] | None = None,
     *,

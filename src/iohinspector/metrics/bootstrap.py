@@ -76,9 +76,10 @@ def _counts(keys: list[tuple], sizes: np.ndarray, n_bootstrap: int, seed: int):
             (rng.random((n_bootstrap, size)) * size).astype(np.int64), size - 1
         )
         flat = (rows * size + drawn).ravel()
-        counts[:, start : start + size] = np.bincount(
-            flat, minlength=n_bootstrap * size
-        ).reshape(n_bootstrap, size)
+        stop = start + size
+        counts[:, start:stop] = np.bincount(flat, minlength=n_bootstrap * size).reshape(
+            n_bootstrap, size
+        )
         start += size
     return counts
 
@@ -109,7 +110,7 @@ def _steps(steps: pl.DataFrame, order: pl.DataFrame, x: np.ndarray, x_expr: pl.E
     return np.cumsum(shares, axis=1)
 
 
-def _pools(counts, used, sizes, start, k, kept):
+def _pools(counts, used, sizes, start, k, kept):  # pylint: disable=R0913,R0914,R0917
     """The run sets that restarts draw from: per kept (row of ``counts``, hit) in
     ``kept``, a pool id, and the pools as a run-set table (``run_set``,
     ``evals_used``, sorted).
@@ -243,6 +244,7 @@ def _replicates(  # pylint: disable=R0913,R0914
 ):
     """The replicate ECDFs of the groups of ``by`` at the budgets ``x`` (sorted,
     distinct), and the draws they come from (``Replicates``)."""
+    # #lizard forgives  (one bootstrap pass: resample, restart, accumulate)
     restart = restarts(stopped)
     with warnings.catch_warnings():  # get_ecdf has warned about the pairs
         warnings.filterwarnings("ignore", "the groups of by do not have the same")
@@ -283,7 +285,8 @@ def _replicates(  # pylint: disable=R0913,R0914
     )
     groups = set_rows.unique("_group", keep="first", maintain_order=True)
     group = runs["_group"].to_numpy()  # the run sets of a group are consecutive
-    assert (np.diff(group) >= 0).all()
+    if (np.diff(group) < 0).any():  # an invariant of run_sets, kept under -O
+        raise RuntimeError("internal: the run sets of a group are not consecutive")
     bounds = np.searchsorted(group, np.arange(groups.height + 1))
     shares = _steps(steps, order, x, _x(eval_var, divide_by_dimension))
     result = np.empty((n_bootstrap, groups.height, x.size))
@@ -299,7 +302,8 @@ def _replicates(  # pylint: disable=R0913,R0914
         ).with_columns(horizon=_evaluations(float(x[-1]), divide_by_dimension))
         size = max(1, BATCH // max(1, hits.height))
         for first in range(0, n_bootstrap, size):
-            part = counts[first : first + size]
+            stop = first + size
+            part = counts[first:stop]
             extra = _resampled_restarts(
                 hits,
                 runs,
@@ -330,7 +334,7 @@ def _replicates(  # pylint: disable=R0913,R0914
 
 
 @upgrade_hints
-def get_ecdf_band(  # pylint: disable=too-many-arguments
+def get_ecdf_band(  # pylint: disable=too-many-arguments,too-many-locals
     data: pl.DataFrame,
     targets: pl.DataFrame | None = None,
     by: Sequence[str] = ("algorithm_name",),
@@ -378,6 +382,7 @@ def get_ecdf_band(  # pylint: disable=too-many-arguments
         pl.DataFrame: ``by``, ``eval_var``, ``ecdf``, ``lower`` and ``upper``;
             with restarts also ``n_restarted``, as ``get_ecdf``.
     """
+    # #lizard forgives  (get_ecdf's options plus the bootstrap's)
     if n_bootstrap < 1 or not 0 < level < 1:
         raise ValueError("need n_bootstrap >= 1 and 0 < level < 1")
     if not isinstance(seed, (int, np.integer)) or seed < 0:
