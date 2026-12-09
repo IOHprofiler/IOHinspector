@@ -1,25 +1,32 @@
-# Workbench statistics: per-run AOCC, blocks, Friedman, sensitivity
+# Workbench statistics: per-run AOCC, blocks, rankings, sensitivity
 
 Status: **proposed**. The D6 review of IOHinspector#59 (dvermetten,
 2026-12-01) answered Q-ST-1 to Q-ST-3 (ST-9 to ST-11); the rest goes to its
 second round. Written for I34, from the website plan of 2026-11-20 and the
 Workbench design (ioh-web, `design/w19/bench/README.md`, sections 5, 7 and 12).
+The rankings over blocks and over the budget (ST-12 to ST-15, open questions
+Q-ST-4 to Q-ST-7) were added by I36.
 Parity-matrix rows: none; these are new (the Workbench's Statistics view,
-its Measures and Statistics windows, and Study parameters).
+its Rankings table and Ranks over the budget, its Measures and Statistics
+windows, and Study parameters).
 Implemented in: I34 (`get_aocc_sample`, `get_blocks`, `get_block_tests`,
 `get_block_win_fractions`, `get_dsc_posthoc(control="best")`,
-`get_sensitivity`).
+`get_sensitivity`); I36 (`get_block_ratings`,
+`get_tournament_ranking(blocks=...)`, `get_ranks_over_budget`).
 Sources: [LopezIbanez2025], [Friedman1937], [Demsar2006], [Derrac2011],
-[Holm1979], [Sobol2001], [Saltelli2008], [Hutter2014]; see
+[Holm1979], [Sobol2001], [Saltelli2008], [Hutter2014], [Glickman1999],
+[Glickman2022], [Elo1978], [PlayerRatings], [Vargha2000]; see
 [references](references.md).
 
 The Workbench compares groups (the values of Scope's Groups variable,
 algorithms by default) on one value per run: the run's AOCC up to the budget b.
 The value follows b, so every statistic follows b. This page defines that
 value, the blocks the values are matched in, the three comparisons drawn on
-blocks, and the sensitivity bars of Study parameters. Everything else is
-defined on its own page: KS tests and Holm ([comparisons](comparisons.md)),
-DSC, Friedman and post-hoc tests ([dsc](dsc.md)), AOCC ([ecdf](ecdf.md)).
+blocks, the tournament ratings over blocks, the ranks over a grid of budgets,
+and the sensitivity bars of Study parameters. Everything else is defined on
+its own page: KS tests and Holm ([comparisons](comparisons.md)), DSC,
+Friedman and post-hoc tests ([dsc](dsc.md)), AOCC ([ecdf](ecdf.md)), the
+Glicko-2 and Elo updates ([glicko2](glicko2.md)).
 
 ## Notation
 
@@ -149,6 +156,88 @@ control, the best-ranked, is the 1 × N comparison of [Demsar2006] and
 [Derrac2011]; DS-7 already computes it for every control, and this picks the
 best's rows. Fewer than two blocks: no omnibus test (DS-14).
 
+### Tournament over blocks
+
+GL-1's tournament ([glicko2](glicko2.md)) with the common blocks (ST-4) in
+place of the (function, dimension) pairs, and each run's value, such as its
+AOCC up to b, in place of its runtime or value at the pair's target (ST-12).
+Inputs: one value per run (per view, such as each budget of a grid), the
+groups G (the players, in name order), the block variables, R rounds (25 by
+default, the Workbench's setting) and a seed.
+
+- Each round is one Glicko-2 rating period.
+- In each round, on every common block β and for every unordered pair of
+  groups {a, c}, one game is played: one run of a and one run of c, each
+  drawn uniformly at random with replacement from the group's runs in β,
+  independently for every game.
+- The better value wins: the larger one for values such as the AOCC
+  (`higher_is_better`), else the smaller one. Equal values draw (exact
+  equality, as in ST-6). An undefined value (no value, or NaN) loses to any
+  value, and two undefined values draw, as a failed run in GL-1. Win 1,
+  draw ½, loss 0.
+- So with k groups a view has R · |𝔅| · k(k − 1)/2 games, and every group
+  plays R · |𝔅| · (k − 1) of them. Every block weighs the same whatever its
+  number of runs, as every pair does in GL-1.
+- The draws come from numpy's default generator seeded with the caller's
+  seed (GL-3), in a fixed order: the blocks in sorted order; within a block
+  the pairs of groups {a, c} in name order, a before c; per pair, R
+  positions for a and then R for c; a group's runs in a block ordered by run
+  id. So the games do not depend on the order of the rows.
+- Each view, for example each budget of a grid, is a tournament of its own,
+  from a generator seeded with the same seed. Its games are those of a call
+  on that budget's values alone, whatever other budgets the grid has, just as
+  ST-3 holds for the values. Since the blocks and the runs are the same at
+  every budget of `get_aocc_sample`, the same runs meet in the same games at
+  every budget (common random numbers): the ratings change along b only
+  through the runs' values.
+
+On raw runs (`get_tournament_ranking`) each run's value is the one GL-1
+uses, its runtime at the target (fixed target) or its best value at the
+budget (fixed budget) of its pair, and the target belongs to the block: the
+blocks are the given block variables and the target. Without block
+variables `get_tournament_ranking` stays GL-1 exactly: one game per (function,
+dimension) pair and target between every two groups that have runs there,
+whether or not every group has.
+
+### Elo next to Glicko-2
+
+Glicko-2 and Elo rate the same tournament (ST-13). For the same values,
+blocks, rounds and seed, `method="glicko2"` and `method="elo"` play the same
+games: the games are drawn first, and Elo's order within a round (GL-4) is
+drawn after them from the same generator. The two rating columns of the
+Workbench's Rankings table are two readings of one set of games. Glicko-2
+rates each round as one period (GL-2, τ = 0.5 by default); Elo rates the
+games one by one, from 1500 with K = 20, and its deviation is the spread of
+each rating over the last 5 % of the rounds (GL-4).
+
+### Ranks over a grid of budgets
+
+Each ranking method gives every group a score at each budget b of a grid,
+from the runs' values at b (the per-run AOCC of the cumulative grid, ST-3),
+on the blocks every group has at b (ST-14):
+
+| Method | Score of group g at b | Better |
+|---|---|---|
+| Glicko-2 | its rating from the tournament over blocks (ST-12) | higher |
+| Elo | its rating from the same games (ST-13) | higher |
+| DSC | the mean over the blocks of its DSC rank (DS-4 with a block in place of a problem, as in ST-7); the Friedman test of ST-7 runs on these ranks | lower |
+| Friedman | the mean over the blocks of the rank of its block value among the groups' block values in that block [Friedman1937, Demsar2006]: ties get the average rank, an undefined value ranks after the others (EC-8's rule) | lower |
+
+The **rank** of g at b is the position of its score among the groups' scores
+at b: 1 for the best, and exactly equal scores share the average of their
+positions. Each budget is ranked on its own, as a separate call on its values
+would rank it (the tournaments are seeded per budget, ST-12), so the
+Workbench computes the grid once and reads the ranks at b without
+recomputing.
+
+A run set that **stops early**, with runs whose budget B_i is below b, is
+ranked at b on its runs' values as the sample defines them (ST-15). By
+default a stopped run keeps its final quality (ST-2), so its AOCC up to b
+tends towards that quality as b grows; with `stopped="restart"` it continues
+on its chain of restarts (ST-9). The ranks carry the share of the group's
+runs that stopped before b, so a view can mark those budgets (the design's
+rule: shorter runs end visibly, never silently).
+
 ### Parameter sensitivity
 
 Study parameters has one value y_j per configuration j = 1..N of one algorithm
@@ -200,6 +289,16 @@ IOHanalyzer has none of these: no per-run AOCC, no blocks, no Friedman test
 outside DSC (which it calls as a web service, [dsc](dsc.md)) and no parameter
 sensitivity.
 
+Its tournament, `glicko2_ranking` (`R/stats.R` 595–717, see
+[glicko2](glicko2.md)), plays on the (function, dimension) pairs only, on the
+raw runs at one target or budget per pair, unseeded; there are no blocks and
+no per-run values. Its only ranks are those of the aggregated plots
+(`Plot.RT.Aggregated` and `Plot.FV.Aggregated` with `use_rank = TRUE`):
+`generate_data.Aggr` (`R/DataSetList.R` 1717) ranks the ERT or the expected
+value of each algorithm per function and dimension with data.table's `frank`
+(the average rank for ties, a missing value last), at one target or budget
+per pair. Nothing is ranked over a grid of budgets.
+
 ## Decisions
 
 - **ST-1.** Each run's AOCC up to b is EC-5's normalised area under its own
@@ -247,6 +346,30 @@ sensitivity.
   values that are not finite are refused by default; the option falls back
   to PAR-k (RT-3) on a log10 scale (`fallback`, a column of PAR-k values),
   for every configuration, with a warning.
+- **ST-12.** Tournament over blocks (I36): GL-1 on the common blocks (ST-4)
+  and the runs' values. Per round, block and unordered pair of groups, one
+  game between one run of each, drawn uniformly with replacement; the better
+  value wins, exact equality draws, an undefined value loses and two draw. R
+  rounds (25 by default), each one Glicko-2 rating period. The draws are
+  seeded and visit the blocks in sorted order, the pairs of groups in name
+  order and the runs by run id; each view (budget) is a tournament of its
+  own from the same seed. On raw runs the target belongs to the block;
+  without block variables `get_tournament_ranking` is GL-1 unchanged.
+  Open: Q-ST-4 (which runs meet), Q-ST-5 (the number of games).
+- **ST-13.** Elo next to Glicko-2 (I36): for the same values, blocks, rounds
+  and seed both methods rate the same games; Elo's order within a round is
+  drawn after the games (GL-4).
+- **ST-14.** Ranks over a grid of budgets (I36): per budget, each group's
+  score is its Glicko-2 or Elo rating (higher is better), its mean DSC rank
+  or its mean Friedman rank of the block values (lower is better), on the
+  blocks every group has at that budget; its rank is the position of the
+  score among the groups', 1 the best, ties the average position. Every
+  budget is ranked as a separate call would rank it. Open: Q-ST-6 (the
+  Friedman ranks).
+- **ST-15.** A run set that stops early (I36) is ranked on its runs' values
+  as the sample defines them: carried forward by default (ST-2), or its
+  chains of restarts (ST-9). The ranks report the share of its runs that
+  stopped before b. Open: Q-ST-7.
 
 ## Questions answered by the D6 review
 
@@ -269,6 +392,48 @@ questions of the first proposal.
   (c) refuse. Answer: (c) as the default, with an option to fall back to (a).
   See ST-11.
 
+## Open questions for the D6 review (I36)
+
+Each has a default, implemented and tested; the alternatives are not
+implemented.
+
+- **Q-ST-4. Which runs meet in a game over blocks.** Options: (a) one run of
+  each group, drawn at random from its runs in the block for every game
+  (GL-1 with a block in place of a pair); (b) the block values (the means of
+  the runs, ST-4) meet, so a block gives the same result in every round: the
+  games hold no more than the win fractions (ST-6), and the rounds and the
+  seed have no use; (c) one game per block and round
+  whose score is the expected score of (a), P(a's run is better) + ½ P(equal),
+  the Vargha–Delaney A of the two samples [Vargha2000]: no random draws and no
+  seed, at the price of fractional scores, which the Glicko-2 and Elo updates
+  take as they are but which are neither wins, draws nor losses. Default
+  (a): the Workbench's Rankings settings (25 rounds, seed 1) assume random
+  games, and (a) is the game of GL-1 on raw runs.
+- **Q-ST-5. The number of games.** Options: (a) one game per round, block
+  and pair of groups, so the number of games, and with it the confidence of
+  the ratings (the Glicko-2 deviation), grows with the number of blocks: a
+  block per instance instead of per pair, with 15 instances, gives 15 times
+  as many games; (b) a fixed number of games per round and pair of groups,
+  each on a block drawn at random, so the deviations do not depend on how
+  finely the Scope roles cut the blocks. Default (a), as GL-1, where every
+  pair and target adds games.
+- **Q-ST-6. The Friedman ranks over the budget.** Options: (a) the classical
+  Friedman ranks [Friedman1937, Demsar2006] of the block values, which
+  differ from the DSC ranks only where DSC finds groups equal on a block
+  (they then share a rank); (b) the DSC ranks, on which ST-7's
+  Friedman test runs, so `friedman` and `dsc` give the same ranks and one of
+  them can go. Default (a): four methods that can disagree. This is the
+  same choice as the second point to confirm below, for the test itself.
+- **Q-ST-7. A set that stops early, over the budget.** Options: (a) ranked
+  on its runs' values as the sample defines them (carried forward, or
+  restarted with ST-9), with the share of its runs that stopped; (b) left out
+  of the ranks at the budgets beyond the first of its runs to stop, so its
+  line ends there (with × in the view); (c) ranked last at those budgets;
+  (d) the grid ends at the largest budget every shown run reaches, the
+  Workbench's default b. Default (a): no group leaves the ranks, the values
+  are the ones every other statistic uses (ST-2), and the share lets the
+  view mark the budgets beyond.
+
 ## Points to confirm with the D6 review
 
 Decided here, following the design; for the second round of the review:
@@ -280,6 +445,18 @@ Decided here, following the design; for the second round of the review:
   themselves [Demsar2006]; `get_dsc_omnibus` would run it unchanged on such
   ranks.
 - Ties for the best mean rank go to the first group in name order.
+- Every budget of a grid plays its tournament from the same seed (ST-12), so
+  the same runs meet at every budget and the ratings at b do not depend on
+  the grid. One random stream over the whole grid would make the ratings at
+  b depend on the other budgets of the grid.
+- `get_tournament_ranking(blocks=...)` keeps only the blocks every group has
+  (ST-4), while without blocks it stays GL-1, which plays every pair of
+  groups wherever both have runs. So `blocks=["function_id", "dimension"]`
+  gives the same games as no blocks only when every group has every pair.
+- The deprecated `get_tournament_ratings` (iohinspector 0.0.8's Elo, GL-4)
+  gets no block options: its `fid_vars` are its blocks already, and its
+  successor on a column of per-run values is `get_block_ratings(sample,
+  value, by, blocks, method="elo", seed=...)`.
 
 ## Implementation (I34)
 
@@ -305,6 +482,28 @@ Decided here, following the design; for the second round of the review:
   The full grid is limited to `MAX_CELLS` (10⁶) cells. The sums run in one
   order, so the shares are the same in every process and for every order of
   the rows.
+
+## Implementation (I36)
+
+In `metrics/ranking.py`, on the tournament of `get_tournament_ranking` and the
+rating updates `glicko2` and `elo` of [glicko2](glicko2.md):
+
+- `get_block_ratings(sample, value, by, blocks, *, view=(), seed,
+  method="glicko2", rounds=25, tau=0.5, higher_is_better=False)`: the
+  tournament over blocks (ST-12, ST-13) on any table with one value per run,
+  such as `get_aocc_sample`'s, per `view` (for example `budget`). It keeps
+  the blocks every group has with `get_blocks`' rule and warning (ST-4).
+- `get_tournament_ranking(..., blocks=None)`: with block variables, the
+  games are played on the blocks of the runs' runtimes or values at their
+  pair's targets, the target part of the block (ST-12); without, GL-1 as
+  before.
+- `get_ranks_over_budget(sample, value, by, blocks, *, method, budget="budget",
+  seed=None, rounds=25, tau=0.5, test="AD", alpha=0.05,
+  higher_is_better=False)`: per budget, each group's `score` and `rank` for
+  `method` `"glicko2"`, `"elo"`, `"dsc"` or `"friedman"` (ST-14), with
+  `n_blocks` and, when the sample has `stopped`, the share of the group's
+  runs that stopped (ST-15). DSC is `get_dsc_ranking` per budget; Friedman is
+  `get_blocks` and `get_rank_table(within=[budget, *blocks])`.
 
 ## Test tolerance
 

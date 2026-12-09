@@ -3,12 +3,15 @@ Branch: wp/I36-block-rankings (stacked on wp/I34-workbench-statistics, #59)
 Status: in progress
 
 ## Done
-- (nothing committed yet)
+- step 1: definitions ST-12 to ST-15, Q-ST-4 to Q-ST-7 in statistics.md;
+  Vargha2000 reference; glicko2.md and the definitions index link them.
 
 ## Next step
-Step 1: definitions ST-12 to ST-15 and open questions Q-ST-4 to Q-ST-7 in
-docs/definitions/statistics.md (tournament over blocks, Elo next to Glicko-2,
-ranks over a grid of budgets, a set that stops early).
+Step 2: in metrics/ranking.py, one tournament core on a per-run sample
+(blocks sorted, pairs of groups in name order, runs by run id, `_play`);
+`get_tournament_ranking` routes through it (blocks=None: GL-1 rule, groups
+present per pair; blocks given: ST-4 common blocks, target in the block);
+new `get_block_ratings(sample, value, by, blocks, *, view, seed, ...)`.
 
 ## Plan
 1. Definitions in statistics.md (+ references, cross-link from glicko2.md).
@@ -21,6 +24,12 @@ ranks over a grid of budgets, a set that stops early).
 
 ## Decisions
 - Commit locally only; the controller pushes and opens the draft PR on #59.
+- get_tournament_ratings (deprecated since 0.3.0, GL-4) gets no new options:
+  its fid_vars are blocks already; successor is get_block_ratings(method="elo").
+- Each view (budget) is its own tournament from the same seed: common random
+  numbers, ratings at b equal a call at b alone.
+- Ranks over the budget: friedman = mean classical rank of block values
+  (get_rank_table(within=...)), dsc = mean DSC rank; Q-ST-6 asks.
 
 ## Open questions / Blocked
-- (see statistics.md, Q-ST-4 to Q-ST-7, once written)
+- Q-ST-4 to Q-ST-7 in statistics.md, for dvermetten (D6).
