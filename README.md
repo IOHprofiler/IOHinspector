@@ -20,8 +20,8 @@ IOHinspector loads the logs of iterative optimization heuristics, from
 files, keeps them in one open dataset format, and computes what
 [IOHanalyzer](https://iohanalyzer.liacs.nl/) shows: running times, fixed-budget values, ECDFs,
 attainment functions, rankings and statistical comparisons, for single- and multi-objective runs.
-It is the analysis engine of the new IOHanalyzer website, and a Python library for notebooks and for
-data too large for a website.
+It is the analysis engine of the [new IOHanalyzer website](https://coaxium.liacs.nl), and a Python
+library for notebooks and for data too large for a website.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/figures/ecdf-panels-highlight.png" width="24%" alt="ECDF in two panels, with direct labels, a highlighted algorithm and an annotation" />
@@ -39,16 +39,17 @@ definition of every metric, tutorials and the API reference.
 pip install iohinspector
 ```
 
-Python 3.10 or newer. polars 1 and 2 are both supported.
+Python 3.10 or newer, and polars 1.33 or newer (polars 2 included).
 
 ## Quickstart
 
-The tutorial data is in [`examples/`](https://github.com/IOHprofiler/IOHinspector/tree/main/examples)
-of this repository.
+The example data is in [`examples/`](https://github.com/IOHprofiler/IOHinspector/tree/main/examples)
+of this repository; `git clone --depth 1 https://github.com/IOHprofiler/IOHinspector` gets it. Run
+the code from the root of the clone.
 
 ```python
 from iohinspector import DataManager, metrics
-from iohinspector.plots import plot_ecdf
+from iohinspector.figures import FigureSpec, render
 
 manager = DataManager()
 manager.add_folder("examples/SO_Data")  # a folder, a file or an archive, in any supported format
@@ -57,14 +58,16 @@ runs = manager.select(function_ids=[1]).load(monotonic=True, include_meta_data=T
 # expected running time and success ratio, per algorithm and target
 ert = metrics.aggregate_running_time(runs, by=["algorithm_name"])
 
-# the ECDF over the default targets, one curve per algorithm
-ax, ecdf = plot_ecdf(runs, by=["algorithm_name"])
-ax.figure.savefig("ecdf.png")
+# the ECDF of each algorithm over the default targets, as a figure for an LNCS paper
+spec = FigureSpec(venue="lncs", formats=["png"])
+with open("ecdf.png", "wb") as file:
+    file.write(render(spec, runs))
 ```
 
 `by` groups every result. It takes any column of `manager.overview`, such as `algorithm_name`,
 `function_id`, `dimension` or a descriptor of the runs. Results are polars DataFrames; call
-`.to_pandas()` if you prefer pandas. The
+`.to_pandas()` if you prefer pandas. The metrics treat smaller values as better: for maximisation,
+pass `maximization=True`. The
 [quickstart](https://iohinspector.readthedocs.io/en/latest/getting-started/quickstart/) goes on from
 here.
 
@@ -77,12 +80,14 @@ here.
   [Readers](https://iohinspector.readthedocs.io/en/latest/guide/readers/) ·
   [Convert and verify](https://iohinspector.readthedocs.io/en/latest/guide/convert-verify/)
 - **Metrics with written definitions.** Running times (ERT, PAR-k, success ratio), fixed-budget
-  values, ECDFs with their AUC and AOCC, distributions, parameters, empirical attainment functions,
-  and the multi-objective indicators hypervolume, IGD+, R2 and epsilon. Each metric is defined with
-  numbered decisions, and tested against IOHanalyzer, COCO's `cocopp` and the published DSCTool
-  example where they exist.
+  values, ECDFs with their AUC and AOCC, distributions, parameters and empirical attainment
+  functions. Each is defined with numbered decisions, and tested against IOHanalyzer, COCO's
+  `cocopp` and the published DSCTool example where they exist. For multi-objective runs, the
+  indicators hypervolume, IGD+, R2 and epsilon over time, computed with moocore; they have no
+  definitions page yet.
   [Metrics](https://iohinspector.readthedocs.io/en/latest/guide/metrics/) ·
-  [Definitions](https://iohinspector.readthedocs.io/en/latest/definitions/)
+  [Definitions](https://iohinspector.readthedocs.io/en/latest/definitions/) ·
+  [Multi-objective data](https://iohinspector.readthedocs.io/en/latest/guide/multi-objective/)
 - **Statistics and rankings.** Deep Statistical Comparison, Glicko-2 and Elo tournaments, win
   fractions and significance tests over problems, ranks over the budget, and the sensitivity to an
   algorithm's parameters.
@@ -93,8 +98,9 @@ here.
   [Publication figures](https://iohinspector.readthedocs.io/en/latest/guide/figures/)
 - **Fast on large data.** Built on polars, with lazy scans and one pass per metric.
   [Performance](https://iohinspector.readthedocs.io/en/latest/performance/)
-- **To the website.** `iohinspector upload` checks your data locally and sends it to the IOHanalyzer
-  website. [Uploading](https://iohinspector.readthedocs.io/en/latest/guide/upload/)
+- **To the website.** `iohinspector upload` checks your data locally and sends it to the new
+  IOHanalyzer website, [coaxium.liacs.nl](https://coaxium.liacs.nl).
+  [Uploading](https://iohinspector.readthedocs.io/en/latest/guide/upload/)
 
 ## Tutorials
 

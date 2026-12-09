@@ -1,13 +1,23 @@
 # Quickstart
 
-The examples on this page use the data of the tutorials, in `examples/` of the repository: two
-algorithms (a hill climber and random search) on two BBOB functions. The paths are relative to that
-folder, so run the code from `examples/`, or write `examples/SO_Data` from the root of the repository.
+The examples on this page use the data of the tutorials, in
+[`examples/`](https://github.com/IOHprofiler/IOHinspector/tree/main/examples) of the repository:
+two algorithms (a hill climber and random search) on two BBOB functions (f1, the sphere, and f2,
+the ellipsoid) in dimension 2. pip does not install it; get it with
+
+```bash
+git clone --depth 1 https://github.com/IOHprofiler/IOHinspector
+cd IOHinspector/examples
+```
+
+The paths are relative to that folder, so run the code from `examples/`, or write
+`examples/SO_Data` from the root of the repository.
 
 ## Load data
 
-A `DataManager` reads any supported source: IOHexperimenter folders, COCO folders, Nevergrad
-and CSV files, archives, and datasets that iohinspector wrote itself.
+A `DataManager` reads any supported source with `add_folder`: IOHexperimenter folders, COCO
+folders, Nevergrad and CSV files, and archives of them. A dataset that `iohinspector convert` wrote
+is opened with `add_dataset` instead ([converting data](converting-data.md)).
 
 ```python
 import polars as pl
@@ -35,13 +45,19 @@ print(runs.select("run_id", "algorithm_name", "evaluations", "raw_y").head())
 ```
 
 `monotonic=True` keeps the rows where a run improved (the best-so-far trace);
-`include_meta_data=True` adds the columns of the overview to every row.
+`include_meta_data=True` adds the columns of the overview to every row. The metrics need
+`function_id`, `dimension` and the columns you group by, so load with `include_meta_data=True` (or
+name them in `include_columns=[...]`).
 
 ## Compute a metric
 
 Every metric groups its result by `by`, a list of columns: any column of the overview, such as
 `algorithm_name`, `function_id`, `dimension` or a descriptor of the runs. Results are polars
 DataFrames; call `.to_pandas()` if you prefer pandas.
+
+The metrics treat smaller values as better. They do not read the runs' `maximization` column: for
+data where larger is better, pass `maximization=True` to each metric and plot (and
+`Data(maximization=True)` to a figure).
 
 ```python
 from iohinspector import metrics, targets
@@ -60,7 +76,23 @@ lists what there is.
 
 ## Plot
 
-The plot functions return the axes and the data they drew:
+A figure for a paper is a `FigureSpec`: by default the ECDF of each algorithm over the default
+targets, as in the [publication figures](../guide/figures.md):
+
+```python
+from pathlib import Path
+
+from iohinspector.figures import FigureSpec, render
+
+spec = FigureSpec(venue="lncs", formats=["png"])
+Path("ecdf.png").write_bytes(render(spec, runs))
+```
+
+For exploring in a notebook, the functions of `iohinspector.plots` draw quick plots and return the
+axes and the data they drew. `plot_ecdf` draws, for each algorithm, how far its runs' best-so-far
+values have come between the best and the worst value seen on each function (on a log scale), at
+50 budgets: `metrics.get_ecdf(..., continuous=True, stopped="carry_forward")`, which is not the
+target ECDF above. The [plots guide](../guide/plots.md) shows each function.
 
 ```python
 import matplotlib
@@ -69,12 +101,11 @@ matplotlib.use("Agg")
 from iohinspector.plots import plot_ecdf
 
 ax, ecdf_data = plot_ecdf(runs, by=["algorithm_name"])
-ax.figure.savefig("ecdf.png")
+ax.figure.savefig("ecdf-plot.png")
 ```
-
-For figures in a paper, see [publication figures](../guide/figures.md).
 
 ## Next
 
 * [Converting data](converting-data.md) to Parquet datasets, once, for fast reloading.
+* [Multi-objective data](../guide/multi-objective.md): the objectives, the indicators and their plots.
 * The [tutorials](../tutorials/index.md) for single- and multi-objective data.

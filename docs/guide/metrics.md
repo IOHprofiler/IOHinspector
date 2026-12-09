@@ -16,7 +16,13 @@ runs = manager.load(monotonic=True, include_meta_data=True)
 
 ## Conventions
 
+* The metrics need `function_id`, `dimension` and your `by` columns in the data: load with
+  `include_meta_data=True`, or name them in `include_columns=[...]`.
 * `by` is a list of columns that makes the groups to compare; the result has one row per group.
+* Smaller values are better. The metrics do not read the runs' `maximization` column: for data
+  where larger is better, pass `maximization=True` to every metric (and to the plots, and
+  `Data(maximization=True)` to a figure). `load` does read it, for the best-so-far values
+  ([the data model](data-model.md#minimisation-and-maximisation)).
 * Targets and budgets are chosen **per (function, dimension) pair**, and a group that spans
   several pairs weighs each pair equally. By default only the pairs every group has are used,
   with a warning about the others (`pairs="all"` for each group's own).
@@ -24,7 +30,14 @@ runs = manager.load(monotonic=True, include_meta_data=True)
   `stopped=`: `"restart"` continues it with simulated restarts, as COCO does (the default of
   the ECDFs); `"carry_forward"` keeps its last value, as IOHanalyzer does.
   See [Simulated restarts](../deep-dives/simulated-restarts.md).
-* Randomness takes a `seed`, and gives the same result in every process.
+* Randomness takes a `seed`, and the same seed gives the same result in every process. Pass one
+  when you need to repeat a result. `get_aocc_sample`, `aggregate_convergence`, `get_ecdf_band`
+  and `get_sensitivity` default to `seed=0`, and the sampled restarts of the ECDFs use a fixed
+  seed; `get_tournament_ranking` and `get_block_ratings` require one. `get_shapley_values`
+  (when it samples), `get_cumulative_difference` (its subsample and bootstrap), `get_dsc_ranking`
+  (Monte Carlo practical DSC) and `get_ranks_over_budget` default to `seed=None`, which draws
+  differently on every call; `get_ranks_over_budget` raises without one for its tournaments. The
+  older `plot_tournament_ranking` takes no seed and changes from call to call.
 
 ## Targets and budgets
 
@@ -122,10 +135,11 @@ infeasible rows. `get_sensitivity` is in [statistics](statistics.md#sensitivity-
 
 `iohinspector.indicators` has the indicators over time `HyperVolume`, `IGDPlus`, `R2` and `Epsilon`,
 `NonDominated` for the final nondominated points, `get_reference_set` for the reference set of IGD+, and
-`add_indicator` to apply an indicator to every run. `add_normalized_objectives` and
-`normalize_objectives` scale the objectives to [0, 1]. `get_robustrank_over_time` and
-`get_robustrank_changes` rank the algorithms on an indicator at a few budgets, with the `robustranking`
-package. The [plots guide](plots.md#multi-objective-runs) draws them, and the
+`add_indicator` to apply an indicator to every run. In `iohinspector.metrics`,
+`add_normalized_objectives` and `normalize_objectives` scale the objectives to [0, 1], and
+`get_robustrank_over_time` and `get_robustrank_changes` rank the algorithms on an indicator at a few
+budgets, with the `robustranking` package. [Multi-objective data](multi-objective.md) walks through
+them, the [plots guide](plots.md#multi-objective-runs) draws them, and the
 [multi-objective tutorial](../tutorials/multi-objective.md) uses them on pymoo runs.
 
 ## Single runs and trajectories
