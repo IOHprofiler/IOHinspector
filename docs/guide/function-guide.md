@@ -1222,6 +1222,21 @@ JSON-serialisable description that the website's figure studio edits too.
 The figure as `fmt` (`spec.formats[0]` by default): `"pdf"`, `"svg"` or `"png"`
 (at `spec.dpi`). `data` is the runs' logged rows (`DataManager.load`).
 
+#### `figures.pgfplots(spec, data=None, name="figure", *, frames=None) -> dict[str, bytes]`
+The figure as pgfplots, to edit in LaTeX: `{name}.tex` and the tables it reads,
+`{name}.csv` (one panel) or `{name}-p0.csv`, `{name}-p1.csv`, ... (several). Every
+figure kind is drawn, with the render's colours, line styles, scales, limits,
+ticks, grid, legend and direct labels, bands, annotations and panels. Each mark
+has its construct: `line` and `points` are `\addplot` (bands: `fill between`),
+`bars` `ybar` with error bars, `box` `boxplot prepared`, `violin` a filled
+outline, `cells` a rectangular `patch`, several panels a `groupplot` with the
+shared legend as `legend to name`. The table columns are `series, x, y` (and
+`lo, hi`) for lines, points and bars, the sample for a box, `series, x, y, lo, hi,
+mid` for a violin and the corners `series, cell, x, y, z` of each cell with a
+value. The first line of the `.tex` names the pgfplots libraries to load with
+`\usepgfplotslibrary{...}`. The picture sets no font, so it takes the document's.
+`data` and `frames` are as for `render`.
+
 #### `FigureSpec(kind="ecdf", data=Data(), venue="generic", span="single", ...)`
 - `data`: `Data(by=["algorithm_name"], label=None, where={}, targets="log-linear", per_dimension=True, maximization=False)`; `label` is a template such as `"{algorithm_name} ({sigma})"`, `where` keeps rows by value.
 - `venue`: a key of `VENUES` (`lncs`, `ieee`, `acm`, `elsevier`, `generic`); `span`: `single` (one column) or `double` (text width); `width_cm`, `height_cm` and `aspect` override the size.
