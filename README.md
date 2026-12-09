@@ -1,103 +1,114 @@
+<!-- markdownlint-disable MD033 MD041 -->
 <p align="center">
-  <img src="iohinspector_banner.png" alt="IOHinspector banner" />
+  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/iohinspector_banner.png" alt="IOHinspector" />
 </p>
-<hr>
 
-[![Tests](https://github.com/IOHprofiler/IOHinspector/actions/workflows/test.yml/badge.svg)](https://github.com/IOHprofiler/IOHinspector/actions/workflows/test.yml)
-[![Codacy Badge](https://app.codacy.com/project/badge/Grade/10ed9f762ecb450ab2c4e407dcb59caf)](https://app.codacy.com/gh/IOHprofiler/IOHinspector/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
-[![Codacy Badge](https://app.codacy.com/project/badge/Coverage/10ed9f762ecb450ab2c4e407dcb59caf)](https://app.codacy.com/gh/IOHprofiler/IOHinspector/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_coverage)
-![PyPI - Version](https://img.shields.io/pypi/v/iohinspector)
-![PyPI - Downloads](https://img.shields.io/pypi/dm/iohinspector)
-[![Documentation](https://img.shields.io/readthedocs/iohinspector)](https://iohinspector.readthedocs.io/)
+<p align="center">
+  <a href="https://pypi.org/project/iohinspector/"><img src="https://img.shields.io/pypi/v/iohinspector" alt="PyPI version" /></a>
+  <a href="https://pypi.org/project/iohinspector/"><img src="https://img.shields.io/pypi/pyversions/iohinspector" alt="Python versions" /></a>
+  <a href="https://iohinspector.readthedocs.io/"><img src="https://img.shields.io/readthedocs/iohinspector" alt="Documentation" /></a>
+  <a href="https://github.com/IOHprofiler/IOHinspector/actions/workflows/test.yml"><img src="https://github.com/IOHprofiler/IOHinspector/actions/workflows/test.yml/badge.svg" alt="Tests" /></a>
+  <a href="https://app.codacy.com/gh/IOHprofiler/IOHinspector/dashboard"><img src="https://app.codacy.com/project/badge/Grade/10ed9f762ecb450ab2c4e407dcb59caf" alt="Codacy grade" /></a>
+  <a href="https://app.codacy.com/gh/IOHprofiler/IOHinspector/dashboard"><img src="https://app.codacy.com/project/badge/Coverage/10ed9f762ecb450ab2c4e407dcb59caf" alt="Coverage" /></a>
+  <a href="https://pypi.org/project/iohinspector/"><img src="https://img.shields.io/pypi/dm/iohinspector" alt="Downloads" /></a>
+</p>
 
+**Benchmark data of optimization heuristics, from the logs to the figure.**
 
+IOHinspector loads the logs of iterative optimization heuristics, from
+[IOHexperimenter](https://github.com/IOHprofiler/IOHexperimenter), COCO, Nevergrad or your own CSV
+files, keeps them in one open dataset format, and computes what
+[IOHanalyzer](https://iohanalyzer.liacs.nl/) shows: running times, fixed-budget values, ECDFs,
+attainment functions, rankings and statistical comparisons, for single- and multi-objective runs.
+It is the analysis engine of the new IOHanalyzer website, and a Python library for notebooks and for
+data too large for a website.
 
-**IOHinspector** is a Python package designed for processing, analyzing, and visualizing benchmark data from iterative optimization heuristics (IOHs). Whether you're working with single-objective or multi-objective optimization problems, IOHinspector provides a collection of tools to gain insights into algorithm performance. 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/figures/ecdf-panels-highlight.png" width="24%" alt="ECDF in two panels, with direct labels, a highlighted algorithm and an annotation" />
+  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/figures/kind-ert.png" width="24%" alt="Expected running time over the dimension, one line per algorithm" />
+  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/figures/kind-violin.png" width="24%" alt="Violins of the best value reached by each algorithm" />
+  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/figures/kind-eaf.png" width="24%" alt="Quantiles of the best-so-far value over the evaluations" />
+</p>
 
-IOHinspector is a work-in-progress, and as such some features might be incomplete or have their call signatures changed or expanded when new updates release. As part of the IOHprofiler framework, our aim is to achieve feature parity with the [IOHanalyzer web-version](https://iohanalyzer.liacs.nl/). Additionally, this package serves as the basis for large-scale data processing, which is currently unspported on the web version.
-
-**Documentation: <https://iohinspector.readthedocs.io/>**: getting started, user guide, metric definitions, tutorials and the API reference. The sources are in `docs/`; see [building the docs](docs/maintainers/docs.md).
-
-## Features
-
-- **Data Processing**: Efficient import and processing of benchmark data from [IOHexperimenter](https://github.com/IOHprofiler/IOHexperimenter), COCO, Nevergrad and CSV files (with a column mapping). Data is read into one model of four tables (runs, descriptors, trace and positions), which can also be stored as Parquet with `iohinspector convert`. By utilizing polars and this split, large sets of data can be handled efficiently.  
-- **Analysis**: Perform in-depth analyses of single- and multi-objective optimization results. For the multi-objective scenario, a variety of performance indicators are supported (hypervolume, igd+, R2, epsilon), each with the option to flexibly change reference points/set as required. 
-- **Visualization**: Create informative plots to better understand the optimization process. This included standard fixed-budget and fixed-target plots, EAF and ECDF visualization and more. 
+**Documentation: <https://iohinspector.readthedocs.io/>**: getting started, the user guide, the
+definition of every metric, tutorials and the API reference.
 
 ## Installation
-
-The minamal suported Python version is 3.10. Install IOHinspector via pip:
 
 ```bash
 pip install iohinspector
 ```
 
-## Basic usage
-The basic usage of the framework is through the data manager object. A simple example is given below. This assumes that a folder created via the [IOHexperimenter](https://github.com/IOHprofiler/IOHexperimenter) called `test_data` exists and contains profiling data. This can be generated via the file [generate_test_data.py](tests%20generate_test_data.py) in the tests folder.
+Python 3.10 or newer. polars 1 and 2 are both supported.
+
+## Quickstart
+
+The tutorial data is in [`examples/`](https://github.com/IOHprofiler/IOHinspector/tree/main/examples)
+of this repository.
 
 ```python
-import os
-from iohinspector import DataManager, plot_ecdf
+from iohinspector import DataManager, metrics
+from iohinspector.plots import plot_ecdf
 
-# Creating a data manager
 manager = DataManager()
-data_folders = [os.path.join('test_data', x) for x in os.listdir('test_data')]
-manager.add_folders(data_folders)
+manager.add_folder("examples/SO_Data")  # a folder, a file or an archive, in any supported format
+runs = manager.select(function_ids=[1]).load(monotonic=True, include_meta_data=True)
 
-# Loading & selecting data 
-selection = manager.select(function_ids=[1], algorithms=['algorithm_A', 'algorithm_B'])
-df = selection.load(monotonic=True, include_meta_data=True)
+# expected running time and success ratio, per algorithm and target
+ert = metrics.aggregate_running_time(runs, by=["algorithm_name"])
 
-# Creating an ECDF plot, one line per algorithm
-plot_ecdf(df, by=["algorithm_name"])
+# the ECDF over the default targets, one curve per algorithm
+ax, ecdf = plot_ecdf(runs, by=["algorithm_name"])
+ax.figure.savefig("ecdf.png")
 ```
 
-`add_folder` takes a file, a folder or an archive in any supported format. Your own CSV files work too, with a column mapping: `manager.add_folder("results.csv", mapping="mapping.json")`; see [the CSV example](docs/guide/readers-csv.md#custom-csv). Every metric and plot groups its results with `by`, a list of columns: any column of `manager.overview`, such as `algorithm_name`, `function_id` or a descriptor of the runs. Results are polars DataFrames; call `.to_pandas()` if you prefer pandas.
+`by` groups every result. It takes any column of `manager.overview`, such as `algorithm_name`,
+`function_id`, `dimension` or a descriptor of the runs. Results are polars DataFrames; call
+`.to_pandas()` if you prefer pandas. The
+[quickstart](https://iohinspector.readthedocs.io/en/latest/getting-started/quickstart/) goes on from
+here.
 
-Upgrading from 0.0.x? See [CHANGELOG.md](CHANGELOG.md): `free_vars` is now `by`, `return_as_pandas` is gone, and runs are identified by `run_id`.
+## What is inside
 
-![ecdf](docs/figures/ecdf-generic-single.png)
+- **Every source, one data model.** Readers for IOHexperimenter, COCO, Nevergrad and CSV files (with
+  a column mapping) put any log into four tables: runs, descriptors, trace and positions.
+  `iohinspector convert` stores them as a Parquet dataset, and `iohinspector verify` checks it
+  against the original files.
+  [Readers](https://iohinspector.readthedocs.io/en/latest/guide/readers/) ·
+  [Convert and verify](https://iohinspector.readthedocs.io/en/latest/guide/convert-verify/)
+- **Metrics with written definitions.** Running times (ERT, PAR-k, success ratio), fixed-budget
+  values, ECDFs with their AUC and AOCC, distributions, parameters, empirical attainment functions,
+  and the multi-objective indicators hypervolume, IGD+, R2 and epsilon. Each metric is defined with
+  numbered decisions, and tested against IOHanalyzer, COCO's `cocopp` and the published DSCTool
+  example where they exist.
+  [Metrics](https://iohinspector.readthedocs.io/en/latest/guide/metrics/) ·
+  [Definitions](https://iohinspector.readthedocs.io/en/latest/definitions/)
+- **Statistics and rankings.** Deep Statistical Comparison, Glicko-2 and Elo tournaments, win
+  fractions and significance tests over problems, ranks over the budget, and the sensitivity to an
+  algorithm's parameters.
+  [Statistics and rankings](https://iohinspector.readthedocs.io/en/latest/guide/statistics/)
+- **From exploration to the paper.** Quick plots for exploring, and a `FigureSpec` that draws
+  publication figures for LNCS, IEEE, ACM and Elsevier, as PDF, SVG, PNG, PGF or editable pgfplots.
+  [Plots](https://iohinspector.readthedocs.io/en/latest/guide/plots/) ·
+  [Publication figures](https://iohinspector.readthedocs.io/en/latest/guide/figures/)
+- **Fast on large data.** Built on polars, with lazy scans and one pass per metric.
+  [Performance](https://iohinspector.readthedocs.io/en/latest/performance/)
+- **To the website.** `iohinspector upload` checks your data locally and sends it to the IOHanalyzer
+  website. [Uploading](https://iohinspector.readthedocs.io/en/latest/guide/upload/)
 
-## Uploading to the website
+## Tutorials
 
-Create a personal upload token on the website's account page, then:
+- [Single-objective data](https://iohinspector.readthedocs.io/en/latest/tutorials/single-objective/)
+  ([notebook](https://github.com/IOHprofiler/IOHinspector/blob/main/examples/SO_Examples.ipynb))
+- [Multi-objective data](https://iohinspector.readthedocs.io/en/latest/tutorials/multi-objective/)
+  ([notebook](https://github.com/IOHprofiler/IOHinspector/blob/main/examples/MO_Examples.ipynb))
+- [Your own CSV files](https://iohinspector.readthedocs.io/en/latest/tutorials/custom-csv/)
 
-```bash
-export IOH_TOKEN=ioh_...        # or pass --token
-iohinspector upload my_experiment/ --title "My experiment" --tag budget=1000
-```
+Coming from IOHanalyzer or from iohinspector 0.0.x? See
+[migrating](https://iohinspector.readthedocs.io/en/latest/migration/) and the
+[changelog](https://github.com/IOHprofiler/IOHinspector/blob/main/CHANGELOG.md).
 
-The data is converted and verified locally first, and nothing is sent when
-verification fails (`--no-check` skips this). The original files are then sent in
-chunks (a folder is zipped to `my_experiment.zip` first), and the server converts
-them again. If the upload is interrupted, run the same command to continue. The
-website is `https://coaxium.liacs.nl` unless `--url` or `IOH_URL` says otherwise.
-
-## Documentation and tutorials
-
-The [documentation](https://iohinspector.readthedocs.io/) has the [user guide](https://iohinspector.readthedocs.io/en/latest/guide/data-model/), the written [definitions](https://iohinspector.readthedocs.io/en/latest/definitions/) of every metric and the [API reference](https://iohinspector.readthedocs.io/en/latest/reference/). Two tutorials are notebooks in `examples/`, rendered in the docs:
-
-- [Single Objective Tutorial](https://iohinspector.readthedocs.io/en/latest/tutorials/single-objective/) ([notebook](examples/SO_Examples.ipynb))
-- [Multi Objective Tutorial](https://iohinspector.readthedocs.io/en/latest/tutorials/multi-objective/) ([notebook](examples/MO_Examples.ipynb))
-- [Your own CSV files](https://iohinspector.readthedocs.io/en/latest/tutorials/custom-csv/) (`examples/custom_csv`)
-
-## License
-
-This project is licensed under a standard BSD-3 clause License. See the LICENSE file for details.
-
-## Acknowledgments
-
-This work has been estabilished as a collaboration between:
-* Diederick Vermetten 
-* Jeroen Rook
-* Oliver L. Preuß
-* Jacob de Nobel
-* Carola Doerr
-* Manuel López-Ibañez
-* Heike Trautmann
-* Thomas Bäck
-
-## Cite us
+## Citing
 
 If you use IOHinspector in your research, please cite the paper that introduces it:
 
@@ -121,4 +132,14 @@ If you use IOHinspector in your research, please cite the paper that introduces 
 }
 ```
 
-The [docs](https://iohinspector.readthedocs.io/en/latest/citing/) also list the papers to cite for IOHanalyzer's analyses and for each metric.
+The [citing page](https://iohinspector.readthedocs.io/en/latest/citing/) also lists the papers to
+cite for IOHanalyzer's analyses and for each metric.
+
+## Acknowledgments
+
+IOHinspector was established as a collaboration between Diederick Vermetten, Jeroen Rook, Oliver L.
+Preuß, Jacob de Nobel, Carola Doerr, Manuel López-Ibáñez, Heike Trautmann and Thomas Bäck.
+
+## License
+
+This project is licensed under a standard BSD-3 clause License. See the LICENSE file for details.
