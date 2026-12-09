@@ -193,7 +193,7 @@ def apply_penalty(  # pylint: disable=too-many-arguments
 
 #: the largest full grid that ``get_sensitivity(incomplete="forest")`` fills
 MAX_CELLS = 1_000_000
-#: the trees of the random forest that predicts the missing cells (Q-ST-2)
+#: the trees of the random forest that predicts the missing cells (ST-10)
 TREES = 100
 
 
@@ -203,6 +203,7 @@ def get_sensitivity(  # pylint: disable=too-many-arguments
     parameters: Sequence[str],
     *,
     incomplete: str = "eta2",
+    fallback: str | None = None,
     seed: int = 0,
 ) -> pl.DataFrame:
     """The share of the variance of ``value`` that each parameter's main effect
@@ -227,13 +228,21 @@ def get_sensitivity(  # pylint: disable=too-many-arguments
     the share of the interactions, as on a balanced full grid, where both
     options give the same shares.
 
+    The values must be finite (ST-11): an ERT without success is +inf, and the
+    variance is then undefined. With ``fallback``, such as the configurations'
+    PAR-k (``par_10`` of ``aggregate_running_time``, RT-3), the shares are of
+    log10 of the fallback instead, with a warning, whenever ``value`` is not
+    finite everywhere.
+
     Args:
         configurations: one row per configuration: the ``parameters`` and its
             ``value``, such as its mean AOCC over the problems in scope.
-        value: the column of finite values (Q-ST-3).
+        value: the column of the measure.
         parameters: the parameters that vary.
         incomplete: ``"eta2"`` or ``"forest"``, for grids that are not balanced
             and full (ST-10).
+        fallback: a column of finite positive values whose log10 replaces
+            ``value`` when it is not finite (ST-11); None (default) raises then.
         seed: the seed of the random forest.
 
     Returns:
@@ -243,11 +252,9 @@ def get_sensitivity(  # pylint: disable=too-many-arguments
     parameters = list(parameters)
     if incomplete not in ("eta2", "forest"):
         raise ValueError(f"incomplete is 'eta2' or 'forest', not {incomplete!r}")
-    if configurations.is_empty():
-        raise ValueError("get_sensitivity needs at least one configuration")
-    y = configurations[value].cast(pl.Float64)
-    if not y.is_finite().fill_null(False).all():
-        raise ValueError(f"the values of {value!r} must be finite (Q-ST-3)")
+    if configurations.is_empty() or not parameters:
+        raise ValueError("get_sensitivity needs configurations and parameters")
+    y = _measure(configurations, value, fallback)
     # one order whatever the order of the rows, so the sums are reproducible
     codes = configurations.select(
         pl.struct(p).rank("dense").cast(pl.Int64) - 1 for p in parameters
@@ -277,6 +284,28 @@ def get_sensitivity(  # pylint: disable=too-many-arguments
         {"parameter": parameters, "share": shares},
         schema={"parameter": pl.String, "share": pl.Float64},
     )
+
+
+def _measure(configurations: pl.DataFrame, value: str, fallback: str | None):
+    """``value``, or the log10 of ``fallback`` when ``value`` is not finite (ST-11)."""
+    y = configurations[value].cast(pl.Float64)
+    if y.is_finite().fill_null(False).all():
+        return y
+    if fallback is None:
+        raise ValueError(
+            f"the values of {value!r} must be finite (ST-11), or give a fallback "
+            "such as the PAR-k of the configurations"
+        )
+    alt = configurations[fallback].cast(pl.Float64)
+    if not (alt.is_finite() & (alt > 0)).fill_null(False).all():
+        raise ValueError(f"the fallback {fallback!r} must be finite and positive")
+    warnings.warn(
+        f"{value!r} is not finite everywhere: the shares are of log10({fallback!r}) "
+        "(ST-11)",
+        UserWarning,
+        stacklevel=3,
+    )
+    return alt.log10()
 
 
 def _shares(codes: np.ndarray, y: np.ndarray, w: np.ndarray | None = None) -> list:

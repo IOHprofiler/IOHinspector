@@ -14,12 +14,12 @@ Status: in progress (step 6, the answers of the D6 review of #59)
   default; incomplete="forest" for functional ANOVA over the full grid with
   the missing cells predicted by a random forest. Done.
 - 6c Q-ST-3: get_sensitivity(fallback=...) for infinite values: the fallback
-  column (PAR-k) on a log10 scale; refusing stays the default.
+  column (PAR-k) on a log10 scale; refusing stays the default. Done.
 - 6d statistics.md decisions, CHANGELOG.md, FUNCTION_REFERENCE.md.
 
 ## Next step
-6c: get_sensitivity(fallback=...) in metrics/parameters.py, with tests in
-tests/test_metrics/test_parameters.py.
+6d: statistics.md (Q-ST-1 to Q-ST-3 as decisions ST-9 to ST-11),
+CHANGELOG.md, FUNCTION_REFERENCE.md.
 
 ## Decisions
 - ST-9 (6a): FB-6's procedure (uniform draws with replacement from the run
@@ -47,6 +47,13 @@ tests/test_metrics/test_parameters.py.
   shares changed in the last bits (up to 6e-16 relative) from process to
   process. It also failed with a DuplicateError on parameters named "n" or "d"
   (its internal column names); fixed.
+- ST-11 (6c): get_sensitivity(fallback=column) takes the fallback's values
+  (the caller's PAR-k, e.g. par_10 of aggregate_running_time per
+  configuration): get_sensitivity has one value per configuration, not the
+  runs, so it cannot compute PAR-k itself. The fallback is used for every
+  configuration (never mixed with the measure) whenever the measure is not
+  finite everywhere (inf, NaN or null), on a log10 scale, with a warning; it
+  must be finite and positive.
 - Default paths are checked against the branch before step 6 (169ca32) with a
   throwaway script in /home/jacob/code/ioh-work/scratch/I34 (compare.py):
   get_aocc_sample and get_sensitivity are new in I34, so origin/main has none.

@@ -441,15 +441,14 @@ def test_sensitivity_forest():
 
 
 def test_sensitivity_checks(monkeypatch):
-    infinite = GRID.with_columns(aocc=pl.Series([1.0, 2, 3, 4, 5, math.inf]))
-    with pytest.raises(ValueError, match="Q-ST-3"):
-        get_sensitivity(infinite, "aocc", ["lam", "cr"])
     constant = get_sensitivity(GRID.with_columns(aocc=pl.lit(0.1)), "aocc", ["lam"])
     assert constant["share"].to_list() == [None]
     with pytest.raises(ValueError, match="incomplete"):
         get_sensitivity(GRID, "aocc", ["lam", "cr"], incomplete="drop")
-    with pytest.raises(ValueError, match="at least one"):
+    with pytest.raises(ValueError, match="configurations and parameters"):
         get_sensitivity(GRID.clear(), "aocc", ["lam", "cr"])
+    with pytest.raises(ValueError, match="configurations and parameters"):
+        get_sensitivity(GRID, "aocc", [])
     nulls = GRID.head(5).with_columns(cr=pl.Series(["low", None, "low", "high", "low"]))
     with pytest.raises(ValueError, match="nulls"):
         get_sensitivity(nulls, "aocc", ["lam", "cr"], incomplete="forest")
@@ -463,3 +462,31 @@ def test_sensitivity_checks(monkeypatch):
         get_sensitivity(GRID, "aocc", ["lam", "cr"])["share"],
         rtol=1e-12,
     )
+
+
+def test_sensitivity_fallback_for_infinite_values(recwarn):
+    # ST-11 (Q-ST-3): an ERT without success is inf; PAR-k on a log10 scale
+    par = pl.Series([20.0, 300, 4000, 5e4, 600, 7e5])
+    ert = GRID.with_columns(
+        ert=pl.Series([20.0, 300, 4000, 5e4, 600, math.inf]), par=par
+    )
+    with pytest.raises(ValueError, match="finite"):
+        get_sensitivity(ert, "ert", ["lam", "cr"])
+    with pytest.warns(UserWarning, match="log10"):
+        out = get_sensitivity(ert, "ert", ["lam", "cr"], fallback="par")
+    logged = ert.with_columns(log_par=pl.col("par").log10())
+    assert out.equals(get_sensitivity(logged, "log_par", ["lam", "cr"]))
+    # the fallback is used only when needed, and must be finite and positive
+    recwarn.clear()
+    finite = ert.with_columns(ert=par)
+    assert get_sensitivity(finite, "ert", ["lam", "cr"], fallback="par").equals(
+        get_sensitivity(finite, "ert", ["lam", "cr"])
+    )
+    assert not recwarn.list
+    for bad in (math.inf, 0.0, None):
+        broken = ert.with_columns(par=pl.Series([bad, 1.0, 1, 1, 1, 1]))
+        with pytest.raises(ValueError, match="finite and positive"):
+            get_sensitivity(broken, "ert", ["lam", "cr"], fallback="par")
+    missing = ert.with_columns(ert=pl.Series([None, 1.0, 1, 1, 1, 1]))
+    with pytest.warns(UserWarning, match="log10"):
+        get_sensitivity(missing, "ert", ["lam", "cr"], fallback="par")
