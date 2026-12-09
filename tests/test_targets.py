@@ -10,11 +10,12 @@ import polars as pl
 import pytest
 
 from iohinspector import DataManager
-from iohinspector.metrics import get_ecdf, get_ecdf_auc
+from iohinspector.metrics import get_ecdf, get_ecdf_auc, get_ert_over_pairs
 from iohinspector.targets import (
     SUITE_BOUNDS,
     bbob_targets,
     get_ecdf_targets,
+    get_relative_targets,
     get_target_dt,
     seq_fv,
     seq_rt,
@@ -222,3 +223,81 @@ def test_coco_bbob_data_gets_the_bbob_bounds():
     assert set(data["suite"]) == {"bbob"}
     targets = get_ecdf_targets(data)["target"]
     assert targets[[0, -1]].to_list() == [1e-8, 1e2]
+
+
+def _three(algorithm="A", finals=(1e0, 1e-2, 1e-4), first=1, function_id=1):
+    """Runs logging 1e4 at evaluation 1 and their final value at 10 and 100."""
+    rows = [
+        (first + i, function_id, 2, algorithm, e, y)
+        for i, final in enumerate(finals)
+        for e, y in ((1, 1e4), (10, final), (100, final))
+    ]
+    columns = ["run_id", "function_id", "dimension", "algorithm_name"]
+    return pl.DataFrame(rows, schema=[*columns, "evaluations", "raw_y"], orient="row")
+
+
+@pytest.mark.parametrize("scale_f_log", [True, False])
+def test_relative_levels_k_over_m_are_the_default_targets(scale_f_log):
+    # TG-9: levels k/9 are get_ecdf_targets' 10 targets, per pair
+    data = pl.concat([_three(), _three(finals=(3.0, 7.0), first=9, function_id=2)])
+    kind = "log-linear" if scale_f_log else "linear"
+    expected = get_ecdf_targets(data, kind)
+    ours = get_relative_targets(data, scale_f_log=scale_f_log)
+    assert ours.columns == ["function_id", "dimension", "relative", "target"]
+    assert ours.filter(function_id=1)["relative"].to_list() == pytest.approx(
+        [k / 9 for k in range(10)], abs=1e-15
+    )
+    np.testing.assert_allclose(ours["target"], expected["target"], rtol=1e-15)
+
+
+def test_relative_targets_by_hand():
+    # bounds 1e-4 (best) and 1e4 (worst): r is the fraction of the 8 decades
+    ours = get_relative_targets(_three(), [0, 0.25, 0.5, 1])
+    np.testing.assert_allclose(ours["target"], [1e-4, 1e-2, 1, 1e4], rtol=1e-15)
+    assert ours["target"][[0, -1]].to_list() == [1e-4, 1e4]  # the ends exactly
+    # maximising: r = 0 is the largest value
+    maxi = get_relative_targets(_three(), [0, 0.25, 1], maximization=True)
+    np.testing.assert_allclose(maxi["target"], [1e4, 1e2, 1e-4], rtol=1e-15)
+    # linear: from the best value 1e-4 to the worst 1e4
+    linear = get_relative_targets(_three(), [0, 0.5], scale_f_log=False)
+    np.testing.assert_allclose(linear["target"], [1e-4, (1e4 + 1e-4) / 2], rtol=1e-15)
+    # the caller's bounds win
+    given = get_relative_targets(_three(), [0.5], lower=1e-2, upper=1e2)
+    assert given["target"].to_list() == pytest.approx([1.0], rel=1e-15)
+    with pytest.raises(ValueError, match=r"\[0, 1\]"):
+        get_relative_targets(_three(), [1.5])
+
+
+def test_a_value_reaches_a_relative_target_when_its_level_is_at_most_r():
+    # finals 1e0, 1e-2, 1e-4 have relative values 0.5, 0.25 and 0
+    def reached(r):
+        targets = get_relative_targets(_three(), [r])
+        return get_ecdf(_three(), targets, x_values=[100])["ecdf"].item()
+
+    assert reached(0.0) == pytest.approx(1 / 3, rel=1e-12)
+    assert reached(0.25) == pytest.approx(2 / 3, rel=1e-12)
+    assert reached(0.2499) == pytest.approx(1 / 3, rel=1e-12)
+    assert reached(0.5) == pytest.approx(1.0, rel=1e-12)
+
+
+def test_relative_targets_with_registry_bounds_are_precisions():
+    # BBOB: bounds 1e-8 and 1e2, r is the precision 10^(10 r - 8)
+    ours = get_relative_targets(_suite_runs(["BBOB"]), [0, 0.5, 0.9, 1])
+    np.testing.assert_allclose(ours["target"], [1e-8, 1e-3, 1e1, 1e2], rtol=1e-14)
+
+
+def test_relative_targets_come_from_every_group_and_a_flat_pair():
+    a, b = _three(), _three("B", finals=(1e-6,), first=7)
+    alone = get_relative_targets(a, [0.0])["target"].item()
+    together = get_relative_targets(pl.concat([a, b]), [0.0])["target"].item()
+    assert (alone, together) == (1e-4, 1e-6)  # B's better value moves r = 0
+    flat = _three(finals=(1e4, 1e4))  # one value: every level is that value
+    assert get_relative_targets(flat, [0, 0.5, 1])["target"].to_list() == [1e4] * 3
+
+
+def test_relative_targets_for_the_ert_over_pairs():
+    data = pl.concat([_three(), _three(finals=(3.0, 7.0), first=9, function_id=2)])
+    result = get_ert_over_pairs(data, get_relative_targets(data, [0.0, 1.0]))
+    assert result["relative"].to_list() == [0.0, 1.0]
+    # r = 1 is reached at the first evaluation on both pairs
+    assert result.filter(relative=1.0)["ERT"].item() == 1.0

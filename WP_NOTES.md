@@ -15,9 +15,12 @@ Status: in progress
   Bench (scratch/I37/bench_band.py): 500 runs 0.4 s / 2 s (shared budget) /
   16 s (own budgets); 4680 runs 1 s / 13 s.
 
+- step 4: `targets.get_relative_targets` (TG-9), tests in tests/test_targets.py.
+
 ## Next step
-Step 4/5: `targets.get_relative_targets` (TG-9) in src/iohinspector/targets.py,
-tests in tests/test_targets.py.
+Step 5/5: CHANGELOG ("Unreleased"), FUNCTION_REFERENCE, comparison of the
+touched public functions against origin/main (scratch/I37/compare_main.py with a
+worktree of main under scratch/I37/main), full suite under memguard.
 
 ## Plan of commits
 1. Definitions (RT-7, EC-11, TG-9, open questions Q-RT-3, Q-EC-5, Q-TG-3).

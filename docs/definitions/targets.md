@@ -119,24 +119,24 @@ value, TG-3). On a log10 scale (default)
     t_p(r) = 10^( log10 f_lo + r (log10 f_hi − log10 f_lo) )   when minimising,
     t_p(r) = 10^( log10 f_hi − r (log10 f_hi − log10 f_lo) )   when maximising,
 
-and the same without the logarithms on a linear scale. r = 0 is the best end:
-the best value that any run of the selection reached on p (the hardest
-target); r = 1 is the worst value observed (the easiest). A value f has the
-**relative value**
+and the same without the logarithms on a linear scale. r = 0 is the best end
+and r = 1 the worst: with observed bounds, r = 0 is the best value that any
+run of the selection reached on p (the hardest target) and r = 1 the worst
+value observed (the easiest). A value f has the **relative value**
 
     ρ_p(f) = (log10 f − log10 f_lo) / (log10 f_hi − log10 f_lo),
 
-clipped to [0, 1] (mirrored, 1 − ρ, when maximising), and f reaches t_p(r)
-exactly when ρ_p(f) ≤ r, as a precision reaches a precision target. So ρ_p is
-1 − q, q being the normalised quality of the continuum ECDF with the same
+0 for f ≤ f_lo (mirrored when maximising), and f reaches t_p(r) exactly when
+ρ_p(f) ≤ r, as a precision reaches a precision target. Between the bounds ρ_p
+is 1 − q, q being the normalised quality of the continuum ECDF with the same
 bounds (EC-5).
 
 The default target grid is a set of relative levels: the levels k/(m − 1),
-k = 0..m − 1, give exactly the m log-linear (or linear) targets of
-`get_ecdf_targets`. So the default ECDF is the ECDF over the relative levels
+k = 0..m − 1, give the m log-linear (or linear) targets of `get_ecdf_targets`
+(to the last bit, as TG-1's tolerance allows). So the default ECDF is the ECDF over the relative levels
 0, 1/9, ..., 1, and the continuum ECDF and the AOCC (EC-5) are the ECDF over
 all levels in [0, 1]. For a BBOB or SBOX pair the bounds are 1e-8 and 1e2, and
-r is the precision 10^(2 − 10 r): one rule serves a selection that mixes pairs
+r is the precision 10^(10 r − 8): one rule serves a selection that mixes pairs
 with and without a known optimum.
 
 *When the runs change.* The bounds come from the runs passed: per pair, every
