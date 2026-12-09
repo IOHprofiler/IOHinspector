@@ -1,118 +1,40 @@
 # Single-objective data
 
-Load a folder of IOHexperimenter logs, select runs, and draw the basic plots, the EAF, the ECDF and a tournament ranking. This page is generated from [`examples/SO_Examples.ipynb`](https://github.com/IOHprofiler/iohinspector/blob/main/examples/SO_Examples.ipynb) by `scripts/build_tutorials.py`; the outputs are the ones stored in the notebook. The data is in [`examples/SO_Data`](https://github.com/IOHprofiler/iohinspector/tree/main/examples/SO_Data), and the tests run every cell.
+Load a folder of IOHexperimenter logs, select runs, draw fixed-target and fixed-budget plots, the EAF and the ECDF, tabulate running times and ECDF areas, test the difference, rate the algorithms and draw a figure for a paper. This page is the notebook [`examples/SO_Examples.ipynb`](https://github.com/IOHprofiler/IOHinspector/blob/main/examples/SO_Examples.ipynb) with the outputs stored in it, written by `scripts/build_tutorials.py`; the tests run every cell.
 
-## Step 0: Getting performance data
+## The data
 
-To use IOHinspector, your performance data should be in the IOHexperimenter format. The easiest way to achieve this is by using IOHexperimenter directly to run your benchmarks. 
+This tutorial analyses a small dataset: two simple algorithms, a hill climber (`HillClimber`) and random search (`RandomSearch`), each run once on each of 15 instances of two BBOB functions, Sphere (f1) and Ellipsoid (f2), in dimension 2, with 1000 evaluations per run. The runs were logged with [IOHexperimenter](https://github.com/IOHprofiler/IOHexperimenter), whose format iohinspector reads directly; it also reads COCO and Nevergrad data, and CSV files given a column mapping.
 
-IOHinspector also reads COCO and Nevergrad data, and csv-files given a column mapping. 
+The data is not part of the installed package. It is in the folder [`examples/SO_Data`](https://github.com/IOHprofiler/IOHinspector/tree/main/examples/SO_Data) of the repository, next to this notebook. To run the notebook, clone the repository, install it and open the notebook:
 
-Throughout this notebook, we will use a small artificial dataset of 2 algorithms run on 2 BBOB functions. This data is included with the 'IOHinspector' package, and can also be found on the IOHdata repository. 
-
-For completeness, we include the code used to generate this dataset here as well. For more information on running experiments with IOHexperimenter, see [this tutorial](https://github.com/IOHprofiler/IOHexperimenter/blob/master/example/tutorial.ipynb)
-
-```python
-import ioh
-import numpy as np
-import os
-
-
-class HillClimber:
-    "Simple hill climber algorithm"
-
-    def __init__(self, n: int, sigma: float = 1.0, rng=None):
-        self.n: int = n
-        self.sigma: float = sigma
-        if rng:
-            self.rng = rng
-        else:
-            self.rng = np.random.default_rng()
-
-    def __call__(self, problem: ioh.problem.RealSingleObjective) -> None:
-        x = self.rng.uniform(problem.bounds.lb, problem.bounds.ub)
-        y = problem(x)
-        for _ in range(self.n - 1):
-            x1 = np.clip(
-                x + self.rng.normal(0, self.sigma, x.shape),
-                problem.bounds.lb,
-                problem.bounds.ub,
-            )
-            y1 = problem(x1)
-            if y1 < y:
-                x = x1
-                y = y1
-
-
-class RandomSearch:
-    "Simple random search algorithm"
-
-    def __init__(self, n: int, rng=None):
-        self.n: int = n
-        if rng:
-            self.rng = rng
-        else:
-            self.rng = np.random.default_rng()
-
-    def __call__(self, problem: ioh.problem.RealSingleObjective) -> None:
-
-        for _ in range(self.n):
-            # We can use the problems bounds accessor to get information about the problem bounds
-            x = self.rng.uniform(problem.bounds.lb, problem.bounds.ub)
-
-            problem(x)
-
-
-def run_experiment(algorithm, logger):
-    for fid in range(1, 3):
-        for iid in range(1, 16):
-            f = ioh.get_problem(fid, iid, 2)
-            f.attach_logger(logger)
-            algorithm(f)
-            f.reset()
-
-
-if False:  # To run the data collection, set to True
-    if not os.path.exists("SO_Data"):
-        os.mkdir("SO_Data")
-    rng = np.random.default_rng(42)
-
-    logger = ioh.logger.Analyzer(
-        root="SO_Data",  # Store data in the current working directory
-        folder_name="HC",  # in a folder named: 'my-experiment'
-        algorithm_name="HillClimber",  # meta-data for the algorithm used to generate these results
-        store_positions=True,  # store x-variables in the logged files
-    )
-
-    run_experiment(HillClimber(1000, 1, rng), logger)
-    logger = ioh.logger.Analyzer(
-        root="SO_Data",  # Store data in the current working directory
-        folder_name="RS",  # in a folder named: 'my-experiment'
-        algorithm_name="RandomSearch",  # meta-data for the algorithm used to generate these results
-        store_positions=True,  # store x-variables in the logged files
-    )
-
-    run_experiment(RandomSearch(1000, rng), logger)
+```bash
+git clone --depth 1 https://github.com/IOHprofiler/IOHinspector
+cd IOHinspector
+pip install . jupyter
+jupyter lab examples/SO_Examples.ipynb
 ```
 
-## Step 1: Loading Data
+The code that made the data is in the last section of this tutorial.
 
-The main component of IOHinspector is the DataManager. It reads data in any supported format (IOHexperimenter, COCO, Nevergrad, or CSV with a column mapping) into four tables: the runs, their descriptors (such as the algorithm name), the performance trace and the search-space positions. It allows for filtering on the meta-data and later loading of only the required performance data. 
+## Step 1: Loading the data
+
+The main component of iohinspector is the `DataManager`. It reads data in any supported format (IOHexperimenter, COCO, Nevergrad, or CSV with a column mapping) into four tables: the runs, their descriptors (such as the algorithm name), the performance trace and the search-space positions. You can select runs on their metadata first and then load only the performance data you need.
 
 ```python
 from iohinspector import DataManager
 ```
 
-### Initializing the DataManager
+### Initialising the DataManager
 
-To initialize the data manager, we can simply add folders to it.  Note that this works recursively, so we can just add the entire 'SO_Data' folder at once:
+`add_folder` adds data to a manager. It searches the folder recursively, so the whole `SO_Data` folder is added at once:
 
 ```python
 manager = DataManager()
 manager.add_folder("SO_Data")  # any format: a folder, a file or an archive
 ```
 
-With the data loaded, we can verify whether all runs are present by checking the 'overview' attribute of the created manager
+The `overview` has one row per run, to check that every run is there:
 
 ```python
 manager.overview
@@ -176,7 +98,7 @@ shape: (60, 19)
 └───────────┴───────────┴───────────┴───────────┴───┴───────────┴───────────┴───────────┴──────────┘
 ```
 
-To get some summary information, such as the loaded algorithms or functions, we can use the corresponding attributes of the datamanager:
+The attributes `algorithms` and `functions` list what the manager holds:
 
 ```python
 manager.algorithms, manager.functions
@@ -186,18 +108,13 @@ manager.algorithms, manager.functions
 (('HillClimber', 'RandomSearch'), (1, 2))
 ```
 
-### Filtering Data
+### Selecting runs
 
-A data manager object also allows for sub-selection of data. This can be done throught the 'select' function, where any set of function ids, algorithms etc. can be provided.
-Runs are identified by the 'run_id' column of the overview, so `select(run_ids=...)` enables more complex selection rules by utilizing the overview as a polars dataframe. Any other overview column can be selected on as well, for example `select(suite=['BBOB'])`.
-
-```python
-# selecting on function id
-manager_sub = manager.select(function_ids=[1])
-```
+`select` returns a new manager with the runs whose values are in the lists you give: `function_ids`, `algorithms`, `dimensions`, `instances`, or any other column of the overview by its name, such as `function_name=["Sphere"]`. Here, the runs on function 1:
 
 ```python
-manager_sub.overview
+sphere = manager.select(function_ids=[1])
+sphere.overview
 ```
 
 ```text
@@ -257,20 +174,15 @@ shape: (30, 19)
 └───────────┴───────────┴───────────┴───────────┴───┴───────────┴───────────┴───────────┴──────────┘
 ```
 
-```python
-import polars as pl
-```
+`select(run_ids=...)` takes run ids from the overview's `run_id` column, so any polars filter on the overview can make a selection. Here, the runs on instance 3 of Sphere:
 
 ```python
-# selecting based on arbitrary query on overview dataframe
+import polars as pl
+
 ids = manager.overview.filter(
     (pl.col("function_name") == "Sphere") & (pl.col("instance") == 3)
 )["run_id"]
-manager_sub2 = manager.select(run_ids=ids)
-```
-
-```python
-manager_sub2.overview
+manager.select(run_ids=ids).overview
 ```
 
 ```text
@@ -292,129 +204,322 @@ shape: (2, 19)
 └───────────┴───────────┴───────────┴───────────┴───┴───────────┴───────────┴───────────┴──────────┘
 ```
 
-### Loading in Performance Data
+### Loading performance data
 
-With a given data manager, we have the option to load all corresponding performance data into memory, using the 'load' function. This function has the option to make the performance data monotonic (which can be useful when e.g. all evaluations are logged while you care about best-so-far performance statistics), whether to include the meta-data (e.g. data about the algorithms and problems). For a more fine-grained control of which meta-data to include, the include-columns argument can be used to determine which exact columns (names as in the datamanager's overview) should be included.  
+`load` reads the performance data of the selected runs into one polars DataFrame. With `monotonic=True`, each run keeps only the rows where its best-so-far value improved, and its last row: what best-so-far statistics need when every evaluation was logged. `include_meta_data=True` puts the overview's columns, such as the algorithm and the function, in front of every row; the metrics and plots need them. To add only some of these columns, name them in `include_columns`.
 
 ```python
-df = manager.load(True, True)
+df = manager.load(monotonic=True, include_meta_data=True)
 df
 ```
 
 ```text
-shape: (659, 23)
+shape: (659, 24)
 ┌───────────┬───────────┬───────────┬───────────┬───┬───────────┬───────────┬───────────┬──────────┐
-│ run_id    ┆ algorithm ┆ algorithm ┆ suite     ┆ … ┆ evaluatio ┆ raw_y     ┆ x0        ┆ x1       │
-│ ---       ┆ _name     ┆ _info     ┆ ---       ┆   ┆ ns        ┆ ---       ┆ ---       ┆ ---      │
-│ i64       ┆ ---       ┆ ---       ┆ str       ┆   ┆ ---       ┆ f64       ┆ f64       ┆ f64      │
-│           ┆ str       ┆ str       ┆           ┆   ┆ u64       ┆           ┆           ┆          │
+│ run_id    ┆ algorithm ┆ algorithm ┆ suite     ┆ … ┆ raw_y     ┆ x0        ┆ x1        ┆ is_final │
+│ ---       ┆ _name     ┆ _info     ┆ ---       ┆   ┆ ---       ┆ ---       ┆ ---       ┆ ---      │
+│ i64       ┆ ---       ┆ ---       ┆ str       ┆   ┆ f64       ┆ f64       ┆ f64       ┆ bool     │
+│           ┆ str       ┆ str       ┆           ┆   ┆           ┆           ┆           ┆          │
 ╞═══════════╪═══════════╪═══════════╪═══════════╪═══╪═══════════╪═══════════╪═══════════╪══════════╡
-│ 540160353 ┆ HillClimb ┆ algorithm ┆ unknown_s ┆ … ┆ 1         ┆ 6.48164   ┆ 2.73956   ┆ -0.61121 │
-│ 846934124 ┆ er        ┆ _info     ┆ uite      ┆   ┆           ┆           ┆           ┆ 6        │
+│ 540160353 ┆ HillClimb ┆ algorithm ┆ unknown_s ┆ … ┆ 6.48164   ┆ 2.73956   ┆ -0.611216 ┆ false    │
+│ 846934124 ┆ er        ┆ _info     ┆ uite      ┆   ┆           ┆           ┆           ┆          │
 │ 7         ┆           ┆           ┆           ┆   ┆           ┆           ┆           ┆          │
-│ 540160353 ┆ HillClimb ┆ algorithm ┆ unknown_s ┆ … ┆ 3         ┆ 0.859438  ┆ 0.788525  ┆ -1.91339 │
-│ 846934124 ┆ er        ┆ _info     ┆ uite      ┆   ┆           ┆           ┆           ┆ 5        │
+│ 540160353 ┆ HillClimb ┆ algorithm ┆ unknown_s ┆ … ┆ 0.859438  ┆ 0.788525  ┆ -1.913395 ┆ false    │
+│ 846934124 ┆ er        ┆ _info     ┆ uite      ┆   ┆           ┆           ┆           ┆          │
 │ 7         ┆           ┆           ┆           ┆   ┆           ┆           ┆           ┆          │
-│ 540160353 ┆ HillClimb ┆ algorithm ┆ unknown_s ┆ … ┆ 7         ┆ 0.499489  ┆ 0.854556  ┆ -0.78615 │
-│ 846934124 ┆ er        ┆ _info     ┆ uite      ┆   ┆           ┆           ┆           ┆ 4        │
+│ 540160353 ┆ HillClimb ┆ algorithm ┆ unknown_s ┆ … ┆ 0.499489  ┆ 0.854556  ┆ -0.786154 ┆ false    │
+│ 846934124 ┆ er        ┆ _info     ┆ uite      ┆   ┆           ┆           ┆           ┆          │
 │ 7         ┆           ┆           ┆           ┆   ┆           ┆           ┆           ┆          │
-│ 540160353 ┆ HillClimb ┆ algorithm ┆ unknown_s ┆ … ┆ 11        ┆ 0.270076  ┆ 0.669694  ┆ -1.46708 │
-│ 846934124 ┆ er        ┆ _info     ┆ uite      ┆   ┆           ┆           ┆           ┆ 3        │
+│ 540160353 ┆ HillClimb ┆ algorithm ┆ unknown_s ┆ … ┆ 0.270076  ┆ 0.669694  ┆ -1.467083 ┆ false    │
+│ 846934124 ┆ er        ┆ _info     ┆ uite      ┆   ┆           ┆           ┆           ┆          │
 │ 7         ┆           ┆           ┆           ┆   ┆           ┆           ┆           ┆          │
-│ 540160353 ┆ HillClimb ┆ algorithm ┆ unknown_s ┆ … ┆ 22        ┆ 0.067913  ┆ 0.004184  ┆ -1.23492 │
-│ 846934124 ┆ er        ┆ _info     ┆ uite      ┆   ┆           ┆           ┆           ┆ 2        │
+│ 540160353 ┆ HillClimb ┆ algorithm ┆ unknown_s ┆ … ┆ 0.067913  ┆ 0.004184  ┆ -1.234922 ┆ false    │
+│ 846934124 ┆ er        ┆ _info     ┆ uite      ┆   ┆           ┆           ┆           ┆          │
 │ 7         ┆           ┆           ┆           ┆   ┆           ┆           ┆           ┆          │
 │ …         ┆ …         ┆ …         ┆ …         ┆ … ┆ …         ┆ …         ┆ …         ┆ …        │
-│ 249644327 ┆ RandomSea ┆ algorithm ┆ unknown_s ┆ … ┆ 13        ┆ 11588.895 ┆ -1.834965 ┆ -3.19350 │
-│ 733774992 ┆ rch       ┆ _info     ┆ uite      ┆   ┆           ┆ 202       ┆           ┆ 6        │
+│ 249644327 ┆ RandomSea ┆ algorithm ┆ unknown_s ┆ … ┆ 11588.895 ┆ -1.834965 ┆ -3.193506 ┆ false    │
+│ 733774992 ┆ rch       ┆ _info     ┆ uite      ┆   ┆ 202       ┆           ┆           ┆          │
 │ 6         ┆           ┆           ┆           ┆   ┆           ┆           ┆           ┆          │
-│ 249644327 ┆ RandomSea ┆ algorithm ┆ unknown_s ┆ … ┆ 28        ┆ 5091.6591 ┆ 0.759433  ┆ -3.16345 │
-│ 733774992 ┆ rch       ┆ _info     ┆ uite      ┆   ┆           ┆ 72        ┆           ┆ 4        │
+│ 249644327 ┆ RandomSea ┆ algorithm ┆ unknown_s ┆ … ┆ 5091.6591 ┆ 0.759433  ┆ -3.163454 ┆ false    │
+│ 733774992 ┆ rch       ┆ _info     ┆ uite      ┆   ┆ 72        ┆           ┆           ┆          │
 │ 6         ┆           ┆           ┆           ┆   ┆           ┆           ┆           ┆          │
-│ 249644327 ┆ RandomSea ┆ algorithm ┆ unknown_s ┆ … ┆ 152       ┆ 360.63767 ┆ 1.518457  ┆ -3.10369 │
-│ 733774992 ┆ rch       ┆ _info     ┆ uite      ┆   ┆           ┆ 2         ┆           ┆ 9        │
+│ 249644327 ┆ RandomSea ┆ algorithm ┆ unknown_s ┆ … ┆ 360.63767 ┆ 1.518457  ┆ -3.103699 ┆ false    │
+│ 733774992 ┆ rch       ┆ _info     ┆ uite      ┆   ┆ 2         ┆           ┆           ┆          │
 │ 6         ┆           ┆           ┆           ┆   ┆           ┆           ┆           ┆          │
-│ 249644327 ┆ RandomSea ┆ algorithm ┆ unknown_s ┆ … ┆ 169       ┆ 242.55011 ┆ 0.056313  ┆ -3.06900 │
-│ 733774992 ┆ rch       ┆ _info     ┆ uite      ┆   ┆           ┆ 7         ┆           ┆ 3        │
+│ 249644327 ┆ RandomSea ┆ algorithm ┆ unknown_s ┆ … ┆ 242.55011 ┆ 0.056313  ┆ -3.069003 ┆ false    │
+│ 733774992 ┆ rch       ┆ _info     ┆ uite      ┆   ┆ 7         ┆           ┆           ┆          │
 │ 6         ┆           ┆           ┆           ┆   ┆           ┆           ┆           ┆          │
-│ 249644327 ┆ RandomSea ┆ algorithm ┆ unknown_s ┆ … ┆ 1000      ┆ 242.55011 ┆ -0.03268  ┆ -0.28212 │
-│ 733774992 ┆ rch       ┆ _info     ┆ uite      ┆   ┆           ┆ 7         ┆           ┆ 9        │
+│ 249644327 ┆ RandomSea ┆ algorithm ┆ unknown_s ┆ … ┆ 242.55011 ┆ -0.03268  ┆ -0.282129 ┆ true     │
+│ 733774992 ┆ rch       ┆ _info     ┆ uite      ┆   ┆ 7         ┆           ┆           ┆          │
 │ 6         ┆           ┆           ┆           ┆   ┆           ┆           ┆           ┆          │
 └───────────┴───────────┴───────────┴───────────┴───┴───────────┴───────────┴───────────┴──────────┘
 ```
 
-## Step 2: Creating Basic Plots
+## Step 2: Fixed-target and fixed-budget plots
+
+The functions of `iohinspector.plots` draw common views of the data. Each returns the axes and the polars DataFrame it drew, `(ax, data)`, so you can check the numbers in a figure or draw them your own way, and each takes an `ax` argument for subplots and sizes.
+
+A fixed-target plot shows the expected running time (ERT) to reach each target value. Filtering the loaded data on `function_id`, as here, is the same as selecting the function before loading:
 
 ```python
 import iohinspector
-```
 
-IOHinspector provides simple plotting functions to create different types of analysis of your performance data. 
-
-Note: for all plotting functions, the polars DataFrame corresponding to the plot is returned as well, so you can verify the data in the figure and easily adapt the visualization if required. Additionally, the functions all have an axis as input argument to allow for easy subplotting and resizing. 
-
-We start by showcasing the default setting for the fixed-target setting (Expected running time)
-
-```python
-# Note: we filter the data by function ID here. This is equivalent to doing the subselecting before loading the performance data.
-data_singleft = iohinspector.plots.plot_single_function_fixed_target(
+ax, ert_sphere = iohinspector.plots.plot_single_function_fixed_target(
     df.filter(pl.col("function_id") == 1)
 )
 ```
 
-![Fixed-target plot: the ERT of each algorithm against the target value, on function 1.](../assets/tutorials/single-objective-27.png)
+![Fixed-target plot on Sphere: the ERT of HillClimber and RandomSearch, from 1 to about 15,000 evaluations, against the target, from 100 down to 1e-4, both axes on log scales. For targets above about 3 RandomSearch needs slightly fewer evaluations; for harder targets HillClimber needs far fewer, and only HillClimber reaches targets below about 0.004.](../assets/tutorials/single-objective-17.png)
+
+With `ax`, both functions go into one figure:
 
 ```python
-# We can use the same interface to easily make subplots:
 import matplotlib.pyplot as plt
 
 fig, axs = plt.subplots(2, 1, sharey=True, figsize=(16, 14))
-data_singleft1 = iohinspector.plots.plot_single_function_fixed_target(
-    df.filter(pl.col("function_id") == 1), ax=axs[0]
-)
-data_singleft2 = iohinspector.plots.plot_single_function_fixed_target(
-    df.filter(pl.col("function_id") == 2), ax=axs[1]
-)
-axs[0].legend("")  # Disable legend to avoid duplication
+for ax, name in zip(axs, ["Sphere", "Ellipsoid"]):
+    iohinspector.plots.plot_single_function_fixed_target(
+        df.filter(pl.col("function_name") == name),
+        ax=ax,
+        plot_args={"title": f"Fixed target, {name}"},
+    )
+axs[1].get_legend().remove()  # one legend is enough
 ```
 
-```text
-<matplotlib.legend.Legend at 0x135f7b710>
-```
+![Two fixed-target plots, one above the other, of the ERT of HillClimber and RandomSearch against the target, both axes on log scales: Sphere, with targets from 100 to 1e-4, and Ellipsoid, with targets from 1e8 to about 0.6. On both functions RandomSearch is slightly faster for the easiest targets and HillClimber much faster for the harder ones, and only HillClimber reaches the hardest.](../assets/tutorials/single-objective-19.png)
 
-![Two panels, one above the other, each a fixed-target plot: the ERT of each algorithm against the target value, on functions 1 and 2.](../assets/tutorials/single-objective-28.png)
-
-The same syntax is used for fixed-budged plots:
+A fixed-budget plot shows the best-so-far function value against the evaluations, by default the geometric mean over the runs:
 
 ```python
-data_singlefb = iohinspector.plots.plot_single_function_fixed_budget(
+ax, values_sphere = iohinspector.plots.plot_single_function_fixed_budget(
     df.filter(pl.col("function_id") == 1)
 )
 ```
 
-![Fixed-budget plot: the geometric mean of the best-so-far value of each algorithm against the evaluations, on function 1.](../assets/tutorials/single-objective-30.png)
+![Fixed-budget plot on Sphere: the geometric mean over the runs of the best-so-far value of HillClimber and RandomSearch against the evaluations, both on log scales. RandomSearch is lower for the first dozen evaluations; then HillClimber falls faster, to about 0.001 at 1000 evaluations, against about 0.03 for RandomSearch.](../assets/tutorials/single-objective-21.png)
 
-## Step 3: Empirical Attainment / Cumulative Distribution Functions
+## Step 3: The empirical attainment function and the ECDF
 
-```python
-df_eaf = iohinspector.plots.plot_eaf_single_objective(df)
-```
-
-![Heat map of the empirical attainment function: the fraction of runs that reached each function value (y axis) within each number of evaluations (x axis).](../assets/tutorials/single-objective-32.png)
+The empirical attainment function (EAF) of a set of runs gives, for each budget and function value, the fraction of the runs that reached that value within that budget. `plot_eaf_single_objective` draws the EAF of all the runs it is given, so to compare the algorithms, draw one EAF per algorithm, here on Sphere:
 
 ```python
-df_ecdf = iohinspector.plots.plot_ecdf(df)
+fig, axs = plt.subplots(1, 2, sharey=True, figsize=(16, 6))
+for ax, algorithm in zip(axs, manager.algorithms):
+    iohinspector.plots.plot_eaf_single_objective(
+        df.filter(pl.col("function_id") == 1, pl.col("algorithm_name") == algorithm),
+        ax=ax,
+        plot_args={"title": f"EAF of {algorithm} on Sphere"},
+    )
 ```
 
-![ECDF: the fraction of targets each algorithm reached against the evaluations.](../assets/tutorials/single-objective-33.png)
+![Two heat maps of the EAF on Sphere, HillClimber on the left and RandomSearch on the right: the fraction of runs, from 0 to 1, that reached each function value (y axis, 1e-8 to 100, log scale) within each number of evaluations (x axis, 1 to 1000, log scale). By 1000 evaluations HillClimber's attained region reaches down to about 1e-4, RandomSearch's only to about 0.004.](../assets/tutorials/single-objective-23.png)
 
-## ELO rating
+The ECDF sums up the runs over the functions: at each budget, the fraction of targets that the runs reached. `plot_ecdf` takes a continuum of targets on each function, log-spaced between the best and the worst value that any run found there, and averages over the runs and the functions, at 50 budgets. Its y axis is on a log scale by default; `plot_args` makes it linear here:
 
 ```python
-rating_df = iohinspector.plots.plot_tournament_ranking(df)
+ax, ecdf = iohinspector.plots.plot_ecdf(
+    df, plot_args={"yscale": "linear", "ylabel": "fraction of targets reached"}
+)
 ```
 
-![The Elo rating of each algorithm from a tournament, with error bars.](../assets/tutorials/single-objective-35.png)
+![ECDF of HillClimber (solid line) and RandomSearch (dashed line) over both functions: the fraction of targets reached against the evaluations, from 1 to 1000 on a log scale. RandomSearch is slightly higher up to about 20 evaluations; then HillClimber rises faster and ends near 0.85, against about 0.68 for RandomSearch.](../assets/tutorials/single-objective-25.png)
 
-## Further analysis
-This tutorial is a work-in-progress, more examples will be added in future releases. 
+## Step 4: Tables of running times and ECDF areas
+
+The numbers behind the plots come from `iohinspector.metrics`. `aggregate_running_time` gives, per algorithm and target, the number of runs and of successful runs, the ERT, PAR-10 and statistics of the running times. Here, the ERT on Sphere at five targets, one column per algorithm; `inf` means that no run reached the target:
+
+```python
+from iohinspector import metrics
+
+runtimes = metrics.aggregate_running_time(
+    df.filter(pl.col("function_id") == 1), targets=[10.0, 1.0, 0.1, 0.01, 0.001]
+)
+runtimes.pivot(on="algorithm_name", index="raw_y", values="ERT").rename(
+    {"raw_y": "target"}
+)
+```
+
+```text
+shape: (5, 3)
+┌────────┬─────────────┬──────────────┐
+│ target ┆ HillClimber ┆ RandomSearch │
+│ ---    ┆ ---         ┆ ---          │
+│ f64    ┆ f64         ┆ f64          │
+╞════════╪═════════════╪══════════════╡
+│ 0.001  ┆ 2696.0      ┆ inf          │
+│ 0.01   ┆ 218.4       ┆ 3277.75      │
+│ 0.1    ┆ 33.066667   ┆ 358.0        │
+│ 1.0    ┆ 16.8        ┆ 49.8         │
+│ 10.0   ┆ 7.6         ┆ 3.4          │
+└────────┴─────────────┴──────────────┘
+```
+
+`get_ecdf_auc` sums up each algorithm's ECDF in one number, the area under it, normalised to [0, 1] and over both functions; larger is better:
+
+```python
+metrics.get_ecdf_auc(df)
+```
+
+```text
+shape: (2, 3)
+┌────────────────┬──────────┬─────────────┐
+│ algorithm_name ┆ auc      ┆ n_restarted │
+│ ---            ┆ ---      ┆ ---         │
+│ str            ┆ f64      ┆ u32         │
+╞════════════════╪══════════╪═════════════╡
+│ HillClimber    ┆ 0.741722 ┆ 0           │
+│ RandomSearch   ┆ 0.595145 ┆ 0           │
+└────────────────┴──────────┴─────────────┘
+```
+
+## Step 5: Testing the difference
+
+Is the difference between the algorithms more than chance? A statistical test needs one value per run. `get_aocc_sample` gives each run's AOCC (area over the convergence curve) up to a budget, in [0, 1], where larger is better. `get_ks_tests` then runs a one-sided Kolmogorov-Smirnov test for every ordered pair of algorithms, per function (`view`), with Holm's correction; `better` says whether the first algorithm is significantly better than the second, at the level `alpha` = 0.01:
+
+```python
+sample = metrics.get_aocc_sample(df, budgets=[1000])
+tests = metrics.get_ks_tests(
+    sample, value="aocc", view=["function_id"], higher_is_better=True
+)
+tests.select(
+    "function_id", "algorithm_name", "algorithm_name_vs", "p_adjusted", "better"
+).sort("function_id", "algorithm_name")
+```
+
+```text
+shape: (4, 5)
+┌─────────────┬────────────────┬───────────────────┬────────────┬────────┐
+│ function_id ┆ algorithm_name ┆ algorithm_name_vs ┆ p_adjusted ┆ better │
+│ ---         ┆ ---            ┆ ---               ┆ ---        ┆ ---    │
+│ i32         ┆ str            ┆ str               ┆ f64        ┆ bool   │
+╞═════════════╪════════════════╪═══════════════════╪════════════╪════════╡
+│ 1           ┆ HillClimber    ┆ RandomSearch      ┆ 3.8680e-7  ┆ true   │
+│ 1           ┆ RandomSearch   ┆ HillClimber       ┆ 1.0        ┆ false  │
+│ 2           ┆ HillClimber    ┆ RandomSearch      ┆ 0.000006   ┆ true   │
+│ 2           ┆ RandomSearch   ┆ HillClimber       ┆ 1.0        ┆ false  │
+└─────────────┴────────────────┴───────────────────┴────────────┴────────┘
+```
+
+`get_block_tests` counts the same over the problems (the blocks): for each pair of algorithms, the share of the problems on which the first is significantly better than the second. For more algorithms and problems, the [statistics guide](https://iohinspector.readthedocs.io/en/latest/guide/statistics/) has rankings over the problems and the Deep Statistical Comparison.
+
+```python
+metrics.get_block_tests(sample, value="aocc", higher_is_better=True)
+```
+
+```text
+shape: (2, 4)
+┌────────────────┬───────────────────┬──────────────┬──────────┐
+│ algorithm_name ┆ algorithm_name_vs ┆ share_better ┆ n_blocks │
+│ ---            ┆ ---               ┆ ---          ┆ ---      │
+│ str            ┆ str               ┆ f64          ┆ i64      │
+╞════════════════╪═══════════════════╪══════════════╪══════════╡
+│ HillClimber    ┆ RandomSearch      ┆ 1.0          ┆ 2        │
+│ RandomSearch   ┆ HillClimber       ┆ 0.0          ┆ 2        │
+└────────────────┴───────────────────┴──────────────┴──────────┘
+```
+
+## Step 6: Elo ratings
+
+`plot_tournament_ranking` rates the algorithms with Elo ratings from a tournament: in each of 25 rounds, every pair of algorithms plays one game on each function, in which a value drawn at random from each algorithm's rows competes and the lower one wins. Give it each run's final value, the rows that `is_final` marks, so that every game is between the results of two runs; on all the rows, a game would compare any two values logged along the way. The bars are the deviations of the ratings. The games are not seeded, so the ratings change a little from one call to the next.
+
+```python
+ax, ratings = iohinspector.plots.plot_tournament_ranking(
+    df.filter(pl.col("is_final")), plot_args={"ylabel": "Elo rating"}
+)
+```
+
+![Elo ratings from the tournament on the final values, one point per algorithm with a bar for its deviation: HillClimber about 1680 and RandomSearch about 1320, with bars only a few points long.](../assets/tutorials/single-objective-35.png)
+
+## Step 7: A figure for a paper
+
+The plots so far are for exploring. For a paper, `iohinspector.figures` draws a figure from a `FigureSpec`: by default the BBOB-style ECDF of all the runs it is given, here one column wide in the LNCS (Springer) format, with a colour-blind safe palette and its own line style and marker for each algorithm. `render` returns the bytes of a PDF (the default), SVG, PNG or PGF file, to write to a file for your paper; here the PNG is shown with matplotlib. The [publication figures guide](https://iohinspector.readthedocs.io/en/latest/guide/figures/) shows the other figure kinds, several panels and styles.
+
+```python
+import io
+
+from iohinspector.figures import FigureSpec, figure_size, render
+
+spec = FigureSpec(venue="lncs", span="single")  # one column of an LNCS paper
+png = render(spec, df, fmt="png")  # render(spec, df) gives the PDF
+
+ax = plt.figure(figsize=figure_size(spec), dpi=spec.dpi).add_axes((0, 0, 1, 1))
+ax.imshow(plt.imread(io.BytesIO(png)))
+ax.axis("off");
+```
+
+![The publication ECDF in the LNCS format: the fraction of targets reached against log10 of the evaluations per dimension, a solid line with round markers for HillClimber and a dashed line with square markers for RandomSearch, each labelled at its right end. The two are close up to about 10 evaluations per dimension; then HillClimber rises faster and ends near 0.81, against about 0.65 for RandomSearch.](../assets/tutorials/single-objective-37.png)
+
+## How the data was made (optional)
+
+The data was made with IOHexperimenter's Python package, `ioh` (`pip install ioh`), which iohinspector does not need. The code below defines the two algorithms and runs each on the 15 instances of both functions, with a logger that writes the IOHexperimenter files. You do not need to run it: with its fixed seed it makes the same runs as those in `SO_Data`. To make them yourself, set `MAKE_DATA = True`; the runs go to a new folder, `my_SO_Data`. [IOHexperimenter's tutorial](https://github.com/IOHprofiler/IOHexperimenter/blob/master/example/tutorial.ipynb) explains its problems and loggers.
+
+```python
+import ioh
+import numpy as np
+
+
+class HillClimber:
+    "A hill climber: a Gaussian step from the best point so far, kept if it is better"
+
+    def __init__(self, n: int, sigma: float = 1.0, rng=None):
+        self.n: int = n
+        self.sigma: float = sigma
+        self.rng = rng or np.random.default_rng()
+
+    def __call__(self, problem: ioh.problem.RealSingleObjective) -> None:
+        x = self.rng.uniform(problem.bounds.lb, problem.bounds.ub)
+        y = problem(x)
+        for _ in range(self.n - 1):
+            x1 = np.clip(
+                x + self.rng.normal(0, self.sigma, x.shape),
+                problem.bounds.lb,
+                problem.bounds.ub,
+            )
+            y1 = problem(x1)
+            if y1 < y:
+                x = x1
+                y = y1
+
+
+class RandomSearch:
+    "Random search: points drawn uniformly within the bounds of the problem"
+
+    def __init__(self, n: int, rng=None):
+        self.n: int = n
+        self.rng = rng or np.random.default_rng()
+
+    def __call__(self, problem: ioh.problem.RealSingleObjective) -> None:
+        for _ in range(self.n):
+            problem(self.rng.uniform(problem.bounds.lb, problem.bounds.ub))
+
+
+def run_experiment(algorithm, logger):
+    "One run on each of instances 1 to 15 of the BBOB functions 1 and 2 in dimension 2"
+    for fid in range(1, 3):
+        for iid in range(1, 16):
+            f = ioh.get_problem(fid, iid, 2)
+            f.attach_logger(logger)
+            algorithm(f)
+            f.reset()
+    logger.close()  # writes the .json files
+
+
+MAKE_DATA = False  # True writes the runs to the folder my_SO_Data
+
+if MAKE_DATA:
+    rng = np.random.default_rng(42)
+    logger = ioh.logger.Analyzer(
+        root="my_SO_Data",  # the folder of the dataset
+        folder_name="HC",  # the folder of this algorithm's runs in it
+        algorithm_name="HillClimber",  # the algorithm's name in the data
+        store_positions=True,  # log the search points (x0, x1) too
+    )
+    run_experiment(HillClimber(1000, 1, rng), logger)
+    logger = ioh.logger.Analyzer(
+        root="my_SO_Data",
+        folder_name="RS",
+        algorithm_name="RandomSearch",
+        store_positions=True,
+    )
+    run_experiment(RandomSearch(1000, rng), logger)
+```

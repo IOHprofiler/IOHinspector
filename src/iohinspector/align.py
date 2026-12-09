@@ -81,7 +81,9 @@ def align_data(  # pylint: disable=R0913,R0914,R0917
     runs = runs.with_row_index(RUN)  # a key per run: join_asof matches no null
     keys = runs.select(*group_cols, RUN)
     df = df.join(keys, on=group_cols, nulls_equal=True, maintain_order="left")
-    x = pl.DataFrame({x_col: x_values}).cast({x_col: df.schema[x_col]})
+    # strict=False: a list such as [10, 1, 0.1] mixes ints and floats
+    x = pl.DataFrame({x_col: pl.Series(x_values, strict=False)})
+    x = x.cast({x_col: df.schema[x_col]})
     grid = runs.join(x.unique(maintain_order=True), how="cross")
     if not budget:  # the first row with each best-so-far value reaches it (AL-3)
         df = df.filter(pl.col(fval).is_first_distinct().over(RUN))

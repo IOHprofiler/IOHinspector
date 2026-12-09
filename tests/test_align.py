@@ -49,6 +49,13 @@ def test_fixed_budget_computes_best_so_far():
     assert align_data(df, [1, 2, 3])["raw_y"].to_list() == [5, 5, 5]
 
 
+def test_targets_may_mix_ints_and_floats():
+    df = TWO_RUNS.with_columns(pl.col("raw_y").cast(pl.Float64))
+    mixed = align_data(df, [16, 8, 6.5], x_col="raw_y", y_col="evaluations")
+    floats = align_data(df, [16.0, 8.0, 6.5], x_col="raw_y", y_col="evaluations")
+    assert_frame_equal(mixed, floats)
+
+
 # AL-5: run 2 is first logged at evaluation 5, so it has no value at budget 1
 LATE = pl.DataFrame(
     {
