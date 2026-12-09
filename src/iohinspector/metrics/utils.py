@@ -41,16 +41,19 @@ def runs_of(
     """One row per run: ``run_id``, the ``by`` columns, ``run_set`` (an integer key
     of the run's group of ``by``) and B_i as ``evals_used``: the evaluations the run
     used by the run metadata (``DataManager.load(include_columns=["evals_used"])``),
-    or else its last logged evaluation, which is less for a source that does not log
-    the final evaluation (``docs/definitions/runtime.md``).
+    or else (also where it is null) its last logged evaluation, which is less for a
+    source that does not log the final evaluation (``docs/definitions/runtime.md``).
 
     Metrics align and group on ``run_id`` and ``run_set`` and join the ``by``
     columns afterwards (``name_run_sets``): several times faster than on ``by``."""
     by = list(dict.fromkeys(by))
-    used = "evals_used" if "evals_used" in data.columns else eval_var
+    last = pl.col(eval_var).max()
+    used = last
+    if "evals_used" in data.columns:  # a null B_i is the last logged evaluation too
+        used = pl.coalesce(pl.col("evals_used").max(), last)
     runs = data.group_by("run_id").agg(
         pl.col([c for c in by if c != "run_id"]).first(),
-        pl.col(used).max().cast(pl.Int64).alias("evals_used"),
+        used.cast(pl.Int64).alias("evals_used"),
     )
     run_set = pl.struct(by).rank("dense") if by else pl.lit(1, pl.UInt32)
     return runs.with_columns(run_set=run_set)

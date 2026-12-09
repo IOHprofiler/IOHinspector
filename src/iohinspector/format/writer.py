@@ -127,7 +127,7 @@ def write_dataset(  # pylint: disable=too-many-arguments,too-many-locals
     # #lizard forgives  (public API: four tables plus keyword-only options)
     path = Path(path)
     manifest = _writable_manifest(manifest)
-    _check_target(path, overwrite)
+    check_target(path, overwrite)
     runs_df = prepare_runs(
         runs, manifest["dataset_id"], {s["path"] for s in manifest["sources"]}
     )
@@ -149,7 +149,7 @@ def write_dataset(  # pylint: disable=too-many-arguments,too-many-locals
         write_manifest(tmp / MANIFEST_FILE, manifest)
         if validate:
             validate_dataset(tmp).raise_for_errors()
-        _publish(tmp, path, overwrite)
+        publish_dataset(tmp, path, overwrite)
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
@@ -243,7 +243,7 @@ def _runs_column(runs: pl.DataFrame, col: Column, dataset_id: str) -> pl.Series:
     ).alias(col.name)
 
 
-def _check_target(path: Path, overwrite: bool) -> None:
+def check_target(path: Path, overwrite: bool) -> None:
     if not path.exists():
         return
     if not overwrite:
@@ -256,9 +256,12 @@ def _check_target(path: Path, overwrite: bool) -> None:
         )
 
 
-def _publish(tmp: Path, path: Path, overwrite: bool) -> None:
+def publish_dataset(tmp: Path, path: Path, overwrite: bool) -> None:
+    """Move the finished dataset ``tmp`` to ``path``, replacing a dataset there
+    with ``overwrite`` only after the new one is complete."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
-        _check_target(path, overwrite)
+        check_target(path, overwrite)
         old = path.parent / f".{path.name}.old-{uuid.uuid4().hex[:12]}"
         os.rename(path, old)
         os.rename(tmp, path)

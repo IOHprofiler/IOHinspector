@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import tempfile
+import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -35,6 +36,7 @@ from .format import (
     write_manifest,
 )
 from .format.schema import ALGORITHM_DESCRIPTORS, descriptor_key_problem
+from .format.writer import check_target, publish_dataset
 from .io import READERS, detect_format
 from .io._csv import parse_token
 from .io.archive import Staged, staged
@@ -229,27 +231,29 @@ def convert(  # pylint: disable=too-many-arguments
     """
     # #lizard forgives  (the public entry point; each step is a helper)
     output = Path(output)
-    if output.exists() and not overwrite:
-        raise FileExistsError(f"{output} exists; pass overwrite=True to replace it")
+    check_target(output, overwrite)
     dataset_id = check_dataset_id(dataset_id or default_dataset_id(source))
     parsed = [parse_tag(t) if isinstance(t, str) else (t[0], t[1]) for t in tags]
     pattern = PathPattern(tags_from_path) if tags_from_path else None
     with staged(source) as stage:
         name = _choose_format(stage.path, format, mapping)
         extra = {} if mapping is None else {"mapping": mapping}
-        READERS[name].read(stage.path, dataset_id, **extra).write(
-            output, overwrite=overwrite
-        )
+        # build next to the output and swap it in at the end, so that a failure
+        # leaves an existing dataset (``overwrite``) as it was
+        building = output.parent / f".{output.name}.convert-{uuid.uuid4().hex[:12]}"
         options: dict[str, Any] = {"format": name, "input": Path(source).name}
         if parsed:
             options["tags"] = [f"{k}={v}" for k, v in parsed]
         if pattern is not None:
             options["tags_from_path"] = pattern.pattern
         try:
-            return _finish(output, stage, options, (parsed, pattern))
-        except Exception:
-            shutil.rmtree(output, ignore_errors=True)
+            READERS[name].read(stage.path, dataset_id, **extra).write(building)
+            manifest = _finish(building, stage, options, (parsed, pattern))
+            publish_dataset(building, output, overwrite)
+        except BaseException:
+            shutil.rmtree(building, ignore_errors=True)
             raise
+        return manifest
 
 
 def read_dataset(  # pylint: disable=consider-using-with

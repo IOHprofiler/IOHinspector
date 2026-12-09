@@ -8,6 +8,8 @@ test reads a fixture made by ``tests/generate_test_data.py --reader-fixtures``
 
 from __future__ import annotations
 
+import re
+import shutil
 import warnings
 from pathlib import Path
 
@@ -172,3 +174,37 @@ def test_a_descriptor_key_no_suffix_can_fix_is_an_error_not_a_hang():
     for key in ("a\tb", "k" * 300):
         with pytest.raises(ReaderError, match="descriptor key"):
             renamer.descriptor_key(key, set(), "run", "x")
+
+
+def _manager(folder):
+    manager = DataManager()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        manager.add_folder(str(folder))
+    return manager
+
+
+def test_load_with_meta_data_has_the_experiment_and_run_attributes(ioh_logs):
+    """Issue #3: ``load(include_meta_data=True)`` has every attribute."""
+    df = _manager(ioh_logs / "attributes").load(include_meta_data=True)
+    assert {"budget_experiment", "instance_experiment", "seed", "big"} <= set(
+        df.columns
+    )
+    assert set(df["budget_experiment"]) == {"8"}
+    assert df["seed"].null_count() == 0
+    only = _manager(ioh_logs / "attributes").load(include_columns=["seed", "big"])
+    assert {"seed", "big"} <= set(only.columns)
+
+
+def test_a_json_without_experiment_attributes_loads(ioh_logs, tmp_path):
+    """Issue #2: the key ``experiment_attributes`` is optional."""
+    folder = tmp_path / "attributes"
+    shutil.copytree(ioh_logs / "attributes", folder)
+    path = next(folder.glob("*.json"))
+    text = path.read_text()
+    stripped = re.sub(r'\n\s*"experiment_attributes":[^\n]*', "", text)
+    assert stripped != text
+    path.write_text(stripped)
+    df = _manager(folder).load(include_meta_data=True)
+    assert df.height > 0 and "budget_experiment" not in df.columns
+    assert "seed" in df.columns

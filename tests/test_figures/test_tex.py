@@ -5,15 +5,16 @@ tests are skipped."""
 import re
 import shutil
 import subprocess
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from iohinspector.figures import Axis, Data, FigureSpec, Legend, Panel, Series, render
-from iohinspector.figures.render import tex_escape
+from iohinspector.figures.render import KINDS, tex_escape
 from iohinspector.figures.tex import pgfplots
 
-from .sample import ALGORITHMS, sample_data
+from .sample import ALGORITHMS, KIND_DATA, gallery_runs, sample_data
 
 needs_tex = pytest.mark.skipif(not shutil.which("pdflatex"), reason="no TeX")
 DOCUMENT = "\\documentclass{article}%s\\begin{document}\\input{%s}\\end{document}"
@@ -118,3 +119,30 @@ def test_pgfplots_compile(data, tmp_path, spec):
     for name, content in pgfplots(spec, data).items():
         (tmp_path / name).write_bytes(content)
     compile_tex(tmp_path, "figure.tex")
+
+
+@pytest.mark.parametrize("kind", ["box", "violin", "eaf_difference", "target_budget"])
+def test_pgfplots_says_which_kinds_it_cannot_draw(kind):
+    spec = FigureSpec(panels=[Panel(kind, KIND_DATA[kind])])
+    with pytest.raises(ValueError, match="pgfplots draws line and points"):
+        pgfplots(spec, gallery_runs(spec))
+
+
+def test_pgfplots_draws_points_as_markers_only():
+    spec = FigureSpec(panels=[Panel("fixed_budget", KIND_DATA["fixed_budget"])])
+    tex = pgfplots(spec, gallery_runs(spec))["figure.tex"].decode()
+    assert tex.count("only marks") == tex.count("\\addplot[") > 0
+
+
+def test_pgfplots_uses_the_kinds_default_grid(data, monkeypatch):
+    kind = KINDS["ecdf"]
+
+    def no_grid(*args, **kwargs):
+        plot = kind.plot(*args, **kwargs)
+        return replace(plot, x={**plot.x, "grid": "none"}, y={**plot.y, "grid": "both"})
+
+    monkeypatch.setitem(KINDS, "ecdf", replace(kind, plot=no_grid))
+    tex = pgfplots(FigureSpec(), data)["figure.tex"].decode()
+    assert "xmajorgrids" not in tex and "yminorgrids" in tex
+    own = FigureSpec(panels=[Panel(x=Axis(grid="major"))])
+    assert "xmajorgrids" in pgfplots(own, data)["figure.tex"].decode()

@@ -73,7 +73,7 @@ def align_data(  # pylint: disable=R0913,R0914,R0917
     stopped = budget and "evals_used" in df.columns
     if stopped:  # B_i per run, from the run metadata (AL-9)
         runs = df.group_by(group_cols, maintain_order=True).agg(
-            pl.col("evals_used").max()
+            pl.coalesce(pl.col("evals_used").max(), pl.col(x_col).max())
         )
         df = df.drop("evals_used")
     else:

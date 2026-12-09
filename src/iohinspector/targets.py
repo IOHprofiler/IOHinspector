@@ -185,11 +185,12 @@ def get_target_dt(  # pylint: disable=too-many-arguments
         target = pl.col(eval_var).max().cast(pl.Float64)
         return data.group_by(PAIR).agg(target.alias("target")).sort(PAIR)
     best = pl.max if maximization else pl.min
+    groups = list(dict.fromkeys([*PAIR, *by]))  # ``by`` may name a pair column
     quantile = pl.col("final").quantile(0.98 if maximization else 0.02, "linear")
     return (
-        data.group_by([*PAIR, *by, "run_id"])
+        data.group_by([*groups, "run_id"])
         .agg(best(fval_var).alias("final"))
-        .group_by([*PAIR, *by])
+        .group_by(groups)
         .agg(quantile.alias("target"))
         .group_by(PAIR)
         .agg(best("target"))
