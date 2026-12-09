@@ -62,6 +62,11 @@ DataFrames; call `.to_pandas()` for pandas.
 
 ### AOCC
 
+#### `get_aocc_sample(data, budgets, targets=None, by=["algorithm_name"], *, b_lo=1, scale_eval_log=False, scale_f_log=True, maximization=False, divide_by_dimension=False, fval_var="raw_y", eval_var="evaluations", stopped="carry_forward", seed=0)`
+Each run's AOCC up to each budget of `budgets` (`docs/definitions/statistics.md`, ST-1 to ST-3): the normalised area under its quality of the continuum ECDF (EC-5) over [`b_lo`, b], exact, in one pass over a grid of budgets. A run that stopped before b is flagged and keeps its final quality (`stopped="carry_forward"`, ST-2), or with `stopped="restart"` is continued by its own chain of simulated restarts (ST-9): runs drawn uniformly from its group of `by` on its pair, a run with the best final quality ending the chain, from the random stream `default_rng([seed, run_id])`, so the chain is the same in every process and for every grid. Its mean over a run set is `get_ecdf_auc(continuous=True, stopped="carry_forward")`.
+
+**Returns:** `pl.DataFrame` with `run_id`, `by`, `function_id`, `dimension`, `budget`, `aocc` and `stopped`.
+
 #### `get_aocc(data, eval_max, fval_var="eaf", by=["function_name", "algorithm_name"], scale_eval_log=False)`
 Deprecated in 0.2.0: use `get_ecdf_auc(data, continuous=True)` on the raw function values. The mean over the runs of each group of the normalised area under `fval_var` (a quality in [0, 1]) over [1, `eval_max`], computed by `get_ecdf_auc`.
 
@@ -119,8 +124,8 @@ The exact normalised area under the fixed-budget ECDF over the values [f_lo, f_h
 
 **Returns:** `pl.DataFrame` with `by`, `eval_var`, `ecdf`, `lower` and `upper`; with restarts also `n_restarted`.
 
-#### `get_rank_table(summary, value="ERT", *, higher_is_better=False)`
-Adds the `rank` of `value` within each pair: average ranks for ties, `inf` at the bottom, missing values last.
+#### `get_rank_table(summary, value="ERT", *, higher_is_better=False, within=["function_id", "dimension"])`
+Adds the `rank` of `value` within each pair, or within each combination of the `within` columns (for example the blocks and budget of `get_blocks`): average ranks for ties, `inf` at the bottom, missing values last.
 
 #### `get_data_ecdf(data, fval_var="raw_y", eval_var="evaluations", by=["algorithm_name"], maximization=False, f_min=None, f_max=None, scale_f_log=True, eval_values=None, eval_min=None, eval_max=None, scale_eval_log=True)`
 Deprecated in 0.2.0: use `get_ecdf(data, continuous=True, x_values=...)`. The continuum ECDF at the budgets, between `f_min` and `f_max` (each pair's observed range by default), computed by `get_ecdf`.
@@ -303,6 +308,9 @@ The raw rows where every one of `columns` has a value: two columns for a correla
 #### `apply_penalty(data, method="relative", *, factor=1.0, exponent=1.0, feasible="zero", maximization=False, violation="violation", fval_var="raw_y")`
 Replaces each function value of an infeasible row by its penalised value: `relative` f + c·|v|^p, `absolute` f + c, `value` c, or `ignore`. A penalty always makes a value worse (subtracted when maximising). `feasible` is `"zero"` (v = 0 is feasible), `"nonpositive"` or a function of the violation expression. Metrics on the result compute best-so-far values from the penalised rows.
 
+#### `get_sensitivity(configurations, value, parameters, *, incomplete="eta2", fallback=None, seed=0)`
+The share of the variance of `value` (one value per configuration) that each parameter's main effect explains, on a balanced full grid of the `parameters` (`docs/definitions/statistics.md`, ST-8); 1 minus their sum is the share of the interactions. On any other grid (ST-10), `incomplete="eta2"` gives the same correlation ratios with a warning that the main effects are confounded (they can add up to more than 1), and `incomplete="forest"` decomposes the full grid of the observed values, each missing cell predicted by a random forest (scikit-learn, `TREES` = 100 trees, `seed`; at most `MAX_CELLS` cells). Values that are not finite raise, unless `fallback` names a column of finite positive values, such as PAR-k: its log10 is used instead, with a warning (ST-11). **Returns:** `pl.DataFrame` with `parameter` and `share` (null when every value is equal).
+
 ---
 
 ### Shapley values of portfolios
@@ -347,8 +355,14 @@ RVCompare's bootstrap estimate on two equally large samples (smaller is better).
 
 ### Ranking
 
-#### `get_tournament_ranking(data, targets=None, by=["algorithm_name"], *, seed, perspective="fixed_target", method="glicko2", rounds=25, tau=0.5, maximization=False, ...)`
-Ratings of the groups of `by` from a tournament (`docs/definitions/glicko2.md`). Each round, on each (function, dimension) pair and target (`targets`: `function_id`, `dimension`, `target`; by default `get_target_dt`), every unordered pair of groups plays one game between one random run of each: the better runtime or value wins, a failure loses, equal values draw. Glicko-2 rates each round as a period (τ = `tau`); Elo (`method="elo"`, K = 20) rates game by game. Per group, best first: `rating`, `deviation`, `volatility` (null for Elo), `games`, `wins`, `draws`, `losses`.
+#### `get_tournament_ranking(data, targets=None, by=["algorithm_name"], *, seed, perspective="fixed_target", method="glicko2", rounds=25, tau=0.5, maximization=False, ..., blocks=None)`
+Ratings of the groups of `by` from a tournament (`docs/definitions/glicko2.md`). Each round, on each (function, dimension) pair and target (`targets`: `function_id`, `dimension`, `target`; by default `get_target_dt`), every unordered pair of groups plays one game between one random run of each: the better runtime or value wins, a failure loses, equal values draw. Glicko-2 rates each round as a period (τ = `tau`); Elo (`method="elo"`, K = 20) rates game by game; for the same seed both play the same games. With `blocks` (for example `["function_id", "dimension", "instance_id"]`) the games are played per block and target, on the blocks every group has (`docs/definitions/statistics.md`, ST-12). Per group, best first: `rating`, `deviation`, `volatility` (null for Elo), `games`, `wins`, `draws`, `losses`.
+
+#### `get_block_ratings(sample, value, by=["algorithm_name"], blocks=["function_id", "dimension"], *, view=(), seed, method="glicko2", rounds=25, tau=0.5, higher_is_better=False)`
+The same tournament over blocks on one value per run, such as `get_aocc_sample`'s (`docs/definitions/statistics.md`, ST-12, ST-13): each round, on each block every group has, every two groups play one game between one random run of each; the better value wins, equal values draw, an undefined value loses. Each `view` (for example `budget`) is a tournament of its own from `seed`, so the ratings at a budget equal a call on that budget alone, and the same runs meet at every budget. **Returns:** per `view` and group, best first: `view`, `by`, `rating`, `deviation`, `volatility`, `games`, `wins`, `draws`, `losses` and `n_blocks`.
+
+#### `get_ranks_over_budget(sample, value, by=["algorithm_name"], blocks=["function_id", "dimension"], *, method="glicko2", budget="budget", seed=None, rounds=25, tau=0.5, test="AD", alpha=0.05, higher_is_better=False)`
+Each group's score and rank at every budget of a grid (ST-14): `method="glicko2"` or `"elo"`, the rating of `get_block_ratings` per budget (needs `seed`); `"dsc"`, the mean DSC rank over the blocks (`get_dsc_ranking`, at least two runs per group and block); `"friedman"`, the mean rank of the group's block value among the groups per block. The `rank` is 1 for the best score at that budget, ties the average position. A run that stopped before a budget keeps its sample value (ST-15). **Returns:** `budget`, `by`, `score`, `rank`, `n_blocks` and, when the sample has it, `stopped` (the share of the group's runs that stopped).
 
 #### `glicko2(games, n_players, *, tau=0.5, init=(1500, 350, 0.06), rdmax=350)` and `elo(games, n_players, *, k=20, init=1500)`
 Ratings from a game list with columns `round`, `player`, `opponent` (0 .. n_players - 1) and `score` (the player's: 1, 0.5 or 0). `glicko2` is `PlayerRatings::glicko2`.
@@ -410,6 +424,15 @@ Every ordered pair of groups of `by` in a sample (`get_runtime_sample`: `value="
 #### `get_win_fractions(data, targets=None, by=["algorithm_name"], *, perspective="fixed_target", measure=None, k=10, maximization=False, ...)`
 The fraction of targets on which each group beats each other group by `measure` (`MEASURES`: fixed target `ert` (default), `mean`, `par_k`, `median`; fixed budget `mean` (default), `median`, `best`), averaged over targets, then over (function, dimension) pairs: `by`, `by` with the suffix `_vs`, `win_fraction`, `n_pairs`.
 
+#### `get_blocks(sample, value, by=["algorithm_name"], blocks=["function_id", "dimension"], *, view=())`
+The value of each group in each block (`docs/definitions/statistics.md`, ST-4): the mean of its runs' `value`, on the blocks every group has, per `view` (for example `budget`); the other blocks are left out with a warning. **Returns:** `view`, `blocks`, `by`, `value` and `n_runs`.
+
+#### `get_block_tests(sample, value, by=["algorithm_name"], blocks=["function_id", "dimension"], *, view=(), higher_is_better=False, exact=None, alpha=0.01)`
+The share of the common blocks on which each group is significantly better than each other group: `get_ks_tests` with the blocks as its view, Holm per block (ST-5). **Returns:** `view`, `by`, `by` with the suffix `_vs`, `share_better` and `n_blocks`.
+
+#### `get_block_win_fractions(sample, value, by=["algorithm_name"], blocks=["function_id", "dimension"], *, view=(), higher_is_better=False)`
+The fraction of the common blocks on which each group's block value beats each other group's, ties half (ST-6). **Returns:** `view`, `by`, `by` with the suffix `_vs`, `win_fraction` and `n_blocks`.
+
 ### Single Run
 
 #### `get_heatmap_single_run_data(data, vars, eval_var="evaluations", var_mins=[-5], var_maxs=[5])`
@@ -453,14 +476,14 @@ Definitions: `docs/definitions/dsc.md` (DS-1 to DS-14). Deep Statistical Compari
 #### `get_dsc_sample(data, *, perspective="fixed_target", targets=None, by=["algorithm_name"], na="par", k=10, maximization=False, fval_var="raw_y", eval_var="evaluations")`
 One value per run and problem: the runtime at the problem's target, or with `perspective="fixed_budget"` the best value at its budget (negated when maximising). A failed run counts as k times the run set's largest budget (`na="par"`), as the run set's ERT (`"ert"`) or is left out (`"remove"`). `targets` (`function_id`, `dimension`, `target`) defaults to `targets.get_target_dt`.
 
-#### `get_dsc_ranking(sample, *, by=["algorithm_name"], problem=["function_id", "dimension"], value="value", test="AD", alpha=0.05, epsilon=0.0, monte_carlo_iterations=0, seed=None)`
-DSC ranks per problem from pairwise AD or KS tests at level alpha / m; with `epsilon` > 0, practical DSC (sequential, or seeded Monte Carlo). **Returns:** `DscRanking` with `ranked_matrix` (problem, `by`, `rank`), `number_algorithms`, `valid_methods`, `parametric_tests` and `dropped_problems` (problems not every algorithm has).
+#### `get_dsc_ranking(sample, *, by=["algorithm_name"], problem=["function_id", "dimension"], value="value", test="AD", alpha=0.05, epsilon=0.0, monte_carlo_iterations=0, seed=None, higher_is_better=False)`
+DSC ranks per problem from pairwise AD or KS tests at level alpha / m; with `epsilon` > 0, practical DSC (sequential, or seeded Monte Carlo). `problem` can be any block columns, and `higher_is_better` negates the values (the AOCC, ST-7). **Returns:** `DscRanking` with `ranked_matrix` (problem, `by`, `rank`), `number_algorithms`, `valid_methods`, `parametric_tests` and `dropped_problems` (problems not every algorithm has).
 
 #### `get_dsc_omnibus(ranking, *, method=None, alpha=0.05)`
 Friedman, Friedman aligned ranks or Iman-Davenport (k >= 3), or the one-sided Wilcoxon test (k = 2), on the ranks. **Returns:** `DscOmnibus` with `method`, `message`, `p_value`, `t`, `algorithm_means` and `n`.
 
-#### `get_dsc_posthoc(omnibus)`
-Every algorithm as control against the others, with the statistic that matches the omnibus method. **Returns:** `DscPosthoc` with `omnibus`, `method` and `adjusted_p_values` (control `by`, other `by` with suffix `_vs`, `ZValue`, `UnadjustedPValue`, `Holm`, `Hochberg`; small means the control is better).
+#### `get_dsc_posthoc(omnibus, *, control="all")`
+Every algorithm as control against the others, or with `control="best"` only the one with the lowest mean rank (the post-hoc tests against the best, ST-7), with the statistic that matches the omnibus method. **Returns:** `DscPosthoc` with `omnibus`, `method` and `adjusted_p_values` (control `by`, other `by` with suffix `_vs`, `ZValue`, `UnadjustedPValue`, `Holm`, `Hochberg`; small means the control is better).
 
 ---
 

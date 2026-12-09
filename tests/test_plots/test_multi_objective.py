@@ -48,3 +48,18 @@ def test_indicator_over_time_basic_call_returns_axes_and_data():
     )
     assert ax is not None
     assert data is not None
+
+
+def test_indicator_over_time_uses_line_colors():
+    data = pl.concat(
+        [INDICATOR_DATA, INDICATOR_DATA.with_columns(algorithm_name=pl.lit("B"))]
+    ).with_columns(run_id=pl.col("algorithm_name").rank("dense"))
+    ax, _ = plot_indicator_over_time(
+        data,
+        indicator=HyperVolume(reference_point=[1.0, 1.0]),
+        eval_steps=5,
+        eval_max=10_000,
+        plot_args={"line_colors": ["#ff0000", "#0000ff"]},
+    )
+    colors = {matplotlib.colors.to_hex(line.get_color()) for line in ax.lines}
+    assert colors == {"#ff0000", "#0000ff"}

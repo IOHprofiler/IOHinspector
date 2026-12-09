@@ -61,12 +61,19 @@ def pgfplots(
     """The pgfplots picture of ``spec`` as ``{name}.tex``, reading ``{name}.csv``
     (columns ``series``, ``x``, ``y``; series 0 is the highest final value) from
     the document's folder, and that table. ``data`` and ``frames`` are as for
-    ``render``. One panel; annotations and bands are not exported yet."""
+    ``render``. One panel of a ``line`` or ``points`` figure (``base.Plot.mark``);
+    annotations and bands are not exported yet. Box plots, violins, bars and cells
+    have no table of curves: ``render(fmt="pgf")`` draws them."""
     if len(spec.panels) != 1:
         raise ValueError("pgfplots: a figure of one panel")
     with style(spec):
         plots, styles = _prepare(spec, data, frames)
         plot = plots[0]
+        if plot.mark not in ("line", "points"):
+            raise ValueError(
+                f"pgfplots draws line and points figures, not {plot.mark!r} "
+                f"({spec.panels[0].kind!r}); use render(fmt='pgf')"
+            )
         fig = _figure(spec, plots, styles)  # laid out: axes size, limits, labels
         ax = fig.axes[0]
         curves = sorted(plot.curves, key=lambda c: -c.y[-1])  # legend order
@@ -76,6 +83,8 @@ def pgfplots(
         ]
         for i, curve in enumerate(curves):
             look = styles[curve.label]
+            if plot.mark == "points":  # markers only, below
+                continue
             options = _line(look) + (", const plot" if plot.step else "")
             keep = f"y filter/.expression={{\\thisrow{{series}}=={i} ? y : nan}}"
             lines.append(
@@ -130,6 +139,7 @@ def _axis_options(spec: FigureSpec, plot, ax) -> str:
         f"title style={{{_font(rc['axes.titlesize'])}}}",
     ]
     for which, own, defaults in (("x", panel.x, plot.x), ("y", panel.y, plot.y)):
+        settings = axis_settings(own, defaults)  # the spec's, else the kind's
         lo, hi = getattr(ax, f"get_{which}lim")()
         opts += [
             f"{which}min={lo:.10g}",
@@ -138,12 +148,11 @@ def _axis_options(spec: FigureSpec, plot, ax) -> str:
         ]
         if getattr(ax, f"get_{which}scale")() == "log":
             opts.append(f"{which}mode=log")
-            ticks = axis_settings(own, defaults)["ticks"]
-            if ticks in TICKS:
-                opts.append(f"{which}ticklabel={{{TICKS[ticks]}}}")
-        if own.grid != "none":
+            if settings["ticks"] in TICKS:
+                opts.append(f"{which}ticklabel={{{TICKS[settings['ticks']]}}}")
+        if settings["grid"] != "none":
             opts.append(f"{which}majorgrids")
-        if own.grid == "both":
+        if settings["grid"] == "both":
             opts.append(f"{which}minorgrids")
     title = panel_title(spec, panel, 0)
     if title:
@@ -191,8 +200,11 @@ def _markers(ax, spec: FigureSpec, plot, styles, curves) -> list[str]:
     out = []
     for curve in curves:
         look = styles[curve.label]
-        x, y = sparse.get(curve.label, ([], []))
-        pairs = [*zip(list(x), list(y)), (curve.x[-1], curve.y[-1])]
+        if plot.mark == "points":  # every point is a marker
+            pairs = list(zip(curve.x.tolist(), curve.y.tolist()))
+        else:
+            x, y = sparse.get(curve.label, ([], []))
+            pairs = [*zip(list(x), list(y)), (curve.x[-1], curve.y[-1])]
         points = " ".join(f"({float(a)!r},{float(b)!r})" for a, b in pairs)
         mark, _, extra = MARKS.get(look["marker"], "*").partition(", ")
         c = _color(look["color"])

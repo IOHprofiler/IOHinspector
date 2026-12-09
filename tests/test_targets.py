@@ -19,6 +19,7 @@ from iohinspector.targets import (
     get_target_dt,
     seq_fv,
     seq_rt,
+    targets_per_pair,
 )
 from tests.golden.load import fixture_path, golden_renamed, logged
 
@@ -301,3 +302,20 @@ def test_relative_targets_for_the_ert_over_pairs():
     assert result["relative"].to_list() == [0.0, 1.0]
     # r = 1 is reached at the first evaluation on both pairs
     assert result.filter(relative=1.0)["ERT"].item() == 1.0
+
+
+def test_default_targets_when_by_names_a_pair_column():
+    data = pl.DataFrame(
+        {
+            "function_id": 1,
+            "dimension": [2] * 4 + [5] * 4,
+            "algorithm_name": ["A", "A", "B", "B"] * 2,
+            "run_id": [1, 1, 2, 2] * 2,
+            "evaluations": [1, 2] * 4,
+            "raw_y": [4.0, 2.0, 3.0, 1.0] * 2,
+        }
+    )
+    plain = targets_per_pair(data, None, "fixed_target", by=["algorithm_name"])
+    for by in (["algorithm_name", "dimension"], ["dimension"], ["function_id"]):
+        out = targets_per_pair(data, None, "fixed_target", by=by)
+        assert out.columns == plain.columns and out.height == 2

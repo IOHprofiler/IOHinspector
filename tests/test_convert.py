@@ -279,3 +279,22 @@ def test_cli_convert_with_mapping_file(tmp_path):
         main(["convert", str(csv), str(tmp_path / "ds"), "--mapping", str(mapping)])
         == 0
     )
+
+
+def test_a_failed_overwrite_keeps_the_existing_dataset(tmp_path, monkeypatch):
+    from iohinspector import convert as convert_module
+
+    out = tmp_path / "ds"
+    convert(IOH, out)
+    before = sorted(p.name for p in out.iterdir())
+    manifest = (out / "manifest.json").read_bytes()
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("finishing failed")
+
+    monkeypatch.setattr(convert_module, "_finish", broken)
+    with pytest.raises(RuntimeError, match="finishing failed"):
+        convert(IOH, out, overwrite=True)
+    assert sorted(p.name for p in out.iterdir()) == before
+    assert (out / "manifest.json").read_bytes() == manifest
+    assert [p.name for p in tmp_path.iterdir()] == ["ds"]  # no temporary left
