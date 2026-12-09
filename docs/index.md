@@ -92,8 +92,8 @@ pip install iohinspector
 - [Installation](getting-started/installation.md) and the [quickstart](getting-started/quickstart.md).
 - [Converting data](getting-started/converting-data.md) from logs to a dataset, and checking it.
 - The [user guide](guide/data-model.md): readers, [metrics](guide/metrics.md),
-  [statistics and rankings](guide/statistics.md), the [plot gallery](guide/plots.md) and
-  [publication figures](guide/figures.md).
+  [statistics and rankings](guide/statistics.md), [multi-objective data](guide/multi-objective.md),
+  the [plot gallery](guide/plots.md) and [publication figures](guide/figures.md).
 - [Tutorials](tutorials/index.md): single-objective data, multi-objective data and your own CSV files.
 - The [API reference](reference/index.md), written from the docstrings.
 - Coming from IOHanalyzer or from iohinspector 0.0.x? See [migrating](migration.md).

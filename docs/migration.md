@@ -33,8 +33,9 @@ What differs on purpose:
 * **Data.** Results are polars DataFrames (`.to_pandas()` for pandas). Runs are identified by a stable
   `run_id`.
 
-New in iohinspector, with no IOHanalyzer counterpart: the [statistics and rankings of the
-Workbench](guide/statistics.md) (ranks over budget, block rankings, sensitivity), the
+New in iohinspector, with no IOHanalyzer counterpart: the [statistics and rankings](guide/statistics.md)
+of the Workbench, the analysis view of the [new IOHanalyzer website](https://coaxium.liacs.nl) (ranks
+over budget, block rankings, sensitivity), the
 ECDF band, the ERT over pairs, relative targets, the [publication figures](guide/figures.md) and the
 [converter](getting-started/converting-data.md).
 
