@@ -71,10 +71,20 @@ def pgfplots(
     *,
     frames: pl.DataFrame | list[pl.DataFrame | None] | None = None,
 ) -> dict[str, bytes]:
-    """The pgfplots picture of ``spec`` as ``{name}.tex``, reading the table of
+    r"""The pgfplots picture of ``spec`` as ``{name}.tex``, reading the table of
     each panel from the document's folder, and those tables as CSV: ``{name}.csv``
     for one panel, ``{name}-p0.csv``, ``{name}-p1.csv``, ... for several. ``data``
     and ``frames`` are as for ``render``.
+
+    Every figure kind is drawn, with the colours, line styles, scales, limits,
+    ticks, grid, legend and direct labels, bands, annotations and panels of
+    ``render``. Each mark has its pgfplots construct: ``line`` and ``points`` are
+    ``\addplot`` (a band ``fill between``), ``bars`` ``ybar`` with error bars,
+    ``box`` ``boxplot prepared``, ``violin`` a filled outline and ``cells`` a
+    rectangular ``patch``; several panels are a ``groupplot``, with a shared
+    legend as ``legend to name``. The first line of the ``.tex`` names the
+    pgfplots libraries to load with ``\usepgfplotslibrary{...}``. The picture
+    sets no font, so it takes the document's.
 
     The columns of a table follow what the panel draws (``base.Plot.mark``):
 

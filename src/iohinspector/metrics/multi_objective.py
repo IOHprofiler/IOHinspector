@@ -41,7 +41,9 @@ def get_indicator_over_time_data(
 
     Args:
         data (pl.DataFrame): The data object containing multi-objective optimization trajectory data.
-        indicator (object, optional): The indicator object to calculate over time. Defaults to None.
+        indicator (object, optional): The quality indicator to calculate over time,
+            such as ``IGDPlus`` or ``HyperVolume`` from ``iohinspector.indicators``.
+            Defaults to None.
         obj_vars (Iterable[str], optional): Which columns contain the objective values. Defaults to ["raw_y", "F2"].
         eval_min (int, optional): Minimum evaluation value to consider. Defaults to 1.
         eval_max (int, optional): Maximum evaluation value to consider. Defaults to 50_000.

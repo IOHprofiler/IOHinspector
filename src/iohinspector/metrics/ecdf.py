@@ -1,5 +1,5 @@
 """ECDF, its area (AUC, AOCC), the fixed-budget ECDF and its area, and
-multi-function rank tables (``docs/definitions/ecdf.md``, EC-1 to EC-10)."""
+multi-function rank tables (Definitions: ECDF, EC-1 to EC-10)."""
 
 import math
 import warnings
@@ -394,7 +394,7 @@ def get_ecdf(
     eval_var: str = "evaluations",
     **options,
 ) -> pl.DataFrame:
-    """The ECDF of each group of ``by`` (``docs/definitions/ecdf.md``).
+    """The ECDF of each group of ``by`` (Definitions: ECDF).
 
     The fraction of (run, target) pairs whose target the run reached within x
     evaluations: f <= t (f >= t when maximising) and T <= x, both inclusive (EC-1).
@@ -488,7 +488,7 @@ def get_ecdf_auc(  # pylint: disable=too-many-arguments
     With ``continuous=True`` this is the AOCC (EC-5): the area under the continuum
     ECDF, which is the mean over runs of the area under each run's normalised
     quality. The AUC of the target ECDF converges to it as the number of targets,
-    log-spaced between the same bounds, grows (``docs/definitions/ecdf.md``,
+    log-spaced between the same bounds, grows (Definitions: ECDF,
     "Equivalence").
 
     Args:
@@ -634,7 +634,7 @@ def get_fixed_budget_ecdf(
     fval_var: str = "raw_y",
     **options,
 ) -> pl.DataFrame:
-    """The fixed-budget ECDF of each group of ``by`` (``docs/definitions/ecdf.md``,
+    """The fixed-budget ECDF of each group of ``by`` (Definitions: ECDF,
     EC-9).
 
     At a value v, the fraction of (run, budget) pairs whose best-so-far value at
@@ -822,7 +822,7 @@ def get_data_ecdf(  # pylint: disable=R0913,R0917,W0613
     ``eval_var``, ``by`` and ``eaf`` as in 0.0.8.
 
     Since 0.2.0 this is ``get_ecdf``, so it differs from 0.0.8 where 0.0.8 differed
-    from the definitions (``docs/definitions/ecdf.md``): the default bounds are per
+    from the definitions (ECDF): the default bounds are per
     pair (not shared by all functions; a log range starts at the smallest positive
     value, TG-3), each pair has equal weight and only the pairs every group has are
     used (EC-2), and the means of the other columns are gone. Data without

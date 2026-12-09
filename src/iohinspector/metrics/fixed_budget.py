@@ -1,4 +1,4 @@
-"""Fixed-budget summary and overview tables (``docs/definitions/fixed-budget.md``)."""
+"""Fixed-budget summary and overview tables (Definitions: Fixed budget)."""
 
 from collections.abc import Callable, Iterable, Sequence
 
@@ -29,7 +29,7 @@ def aggregate_convergence(  # pylint: disable=R0913,R0914,R0917
 ) -> pl.DataFrame:
     """Fixed-budget summary of each run set (a group of ``by``) at each budget.
 
-    Follows ``docs/definitions/fixed-budget.md``. The statistics are over the runs
+    Definitions: Fixed budget. The statistics are over the runs
     that have a value at the budget: a run has none before its first logged
     evaluation (AL-5, FB-1). A run that stopped before the budget keeps its final
     value (``stopped="carry_forward"``), or is continued by simulated restarts

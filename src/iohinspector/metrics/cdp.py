@@ -1,5 +1,6 @@
-"""Cumulative difference plot (``docs/definitions/cdp.md``, CD-1 to CD-4): a port of
-RVCompare 0.1.8's ``get_Y_AB_bounds_bootstrap`` (CC0) with a seed."""
+"""Cumulative difference plot (Definitions: Cumulative difference, CD-1 to
+CD-4): a port of RVCompare 0.1.8's ``get_Y_AB_bounds_bootstrap`` (CC0) with a
+seed."""
 
 import warnings
 from collections.abc import Sequence
@@ -96,7 +97,7 @@ def cumulative_difference(  # pylint: disable=too-many-arguments
 ) -> pl.DataFrame:
     """The cumulative distributions of the quantile random variables Y_A and Y_B of
     two samples (smaller is better) and their difference, with bootstrap bands
-    [Arza2023] (``docs/definitions/cdp.md``, CD-1).
+    [Arza2023] (Definitions: Cumulative difference, CD-1).
 
     The pooled sample is ranked; values closer than ``epsilon`` (or both infinite)
     share a rank. The density of Y_A at position p of [0, 1] is the fraction of A
@@ -216,7 +217,7 @@ def get_cumulative_difference(  # pylint: disable=too-many-arguments
     eval_var: str = "evaluations",
 ) -> CumulativeDifference:
     """The cumulative difference plot of two groups of runs on one (function,
-    dimension) pair (``docs/definitions/cdp.md``).
+    dimension) pair (Definitions: Cumulative difference).
 
     Give ``target`` for the fixed-target view (runtimes; a run that never reaches
     the target counts as ``inf``, CD-2) or ``budget`` for the fixed-budget view (the

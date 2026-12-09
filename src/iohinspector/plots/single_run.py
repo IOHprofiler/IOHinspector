@@ -37,6 +37,7 @@ def plot_heatmap_single_run(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (Optional[str], optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | HeatmapPlotArgs, optional): Plot styling arguments. Can include:
+
             - title (str): Plot title. No default title set.
             - xlabel (str): X-axis label. Defaults to eval_var value.
             - ylabel (str): Y-axis label. Defaults to "Variables".
@@ -46,8 +47,7 @@ def plot_heatmap_single_run(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            processed
-            heatmap dataframe used to create the plot.
+            processed heatmap dataframe used to create the plot.
 
     Raises:
         AssertionError: If data contains several runs (several run_id values).

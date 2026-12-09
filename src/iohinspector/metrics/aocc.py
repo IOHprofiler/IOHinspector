@@ -1,4 +1,4 @@
-"""Each run's AOCC up to a budget (``docs/definitions/statistics.md``, ST-1 to
+"""Each run's AOCC up to a budget (Definitions: Workbench statistics, ST-1 to
 ST-3), and the deprecated ``get_aocc``."""
 
 import warnings
@@ -30,7 +30,8 @@ def get_aocc_sample(  # pylint: disable=too-many-arguments,too-many-locals
     stopped: str = "carry_forward",
     seed: int | None = 0,
 ) -> pl.DataFrame:
-    """Each run's AOCC up to each budget b of ``budgets`` (ST-1 to ST-3): the
+    """Each run's AOCC up to each budget b of ``budgets`` (Definitions: Workbench
+    statistics, ST-1 to ST-3): the
     normalised area under its quality q (EC-5) over [``b_lo``, b], exact.
 
     q is the continuum ECDF's quality of the run's best-so-far value between its

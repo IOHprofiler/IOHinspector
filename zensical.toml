@@ -150,4 +150,5 @@ signature_crossrefs = true
 members_order = "source"
 filters = ["!^_"]
 show_if_no_docstring = false
+merge_init_into_class = true
 heading_level = 2

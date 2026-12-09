@@ -1,3 +1,13 @@
+"""Multi-objective quality indicators.
+
+``HyperVolume``, ``IGDPlus``, ``Epsilon`` and ``R2`` are indicators over time:
+called on one run they give its indicator value at given evaluations, as
+``get_indicator_over_time_data``, ``plot_indicator_over_time`` and the robust
+rankings use them. ``NonDominated`` marks the final nondominated points of a run.
+``get_reference_set`` builds the reference set of ``IGDPlus`` from the data, and
+``add_indicator`` applies an indicator to every run of a frame.
+"""
+
 from collections.abc import Callable, Iterable
 from functools import partial
 

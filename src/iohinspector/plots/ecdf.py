@@ -42,8 +42,7 @@ def plot_ecdf(
         fval_var (str, optional): Which column contains the function/performance values. Defaults to "raw_y".
         eval_var (str, optional): Which column contains the evaluation counts. Defaults to "evaluations".
         by (Sequence[str], optional): The columns whose values tell the lines apart:
-            runs
-            columns or descriptors. Defaults to ["algorithm_name"].
+            runs columns or descriptors. Defaults to ["algorithm_name"].
         maximization (bool, optional): Whether the optimization problem is maximization. Defaults to False.
         f_min (int, optional): Minimum function value bound. If None, uses data minimum. Defaults to None.
         f_max (int, optional): Maximum function value bound. If None, uses data maximum. Defaults to None.
@@ -56,6 +55,7 @@ def plot_ecdf(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (Optional[str], optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | LinePlotArgs, optional): Plot styling arguments. Can include:
+
             - title (str): Plot title. Defaults to "ECDF".
             - xlabel (str): X-axis label. Defaults to eval_var value.
             - ylabel (str): Y-axis label. Defaults to "eaf".
@@ -67,8 +67,7 @@ def plot_ecdf(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            processed
-            dataframe used to create the plot.
+            processed dataframe used to create the plot.
     """
 
     dt_plot = _ecdf_on_grid(

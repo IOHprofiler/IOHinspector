@@ -1,4 +1,4 @@
-"""Empirical attainment functions (``docs/definitions/eaf.md``, EA-1 to EA-5):
+"""Empirical attainment functions (Definitions: EAF, EA-1 to EA-5):
 the single-objective EAF and EAF differences of the groups of ``by``, precise or
 discretised, and the multi-objective EAF of 0.0.8."""
 
@@ -537,7 +537,7 @@ def get_eaf(
     percentiles: Iterable[float] = PERCENTILES,
     **options,
 ) -> pl.DataFrame:
-    """The single-objective EAF of each group of ``by`` (``docs/definitions/eaf.md``).
+    """The single-objective EAF of each group of ``by`` (Definitions: EAF).
 
     alpha(b, y) is the fraction of the group's runs whose best-so-far value within b
     evaluations is y or better (EA-1): (evaluations, f) as two objectives, each
@@ -660,7 +660,7 @@ def get_eaf_difference(
     **options,
 ) -> pl.DataFrame:
     """The EAF difference of exactly two groups A and B of ``by``
-    (``docs/definitions/eaf.md``, EA-2): alpha_A - alpha_B for A and its negative
+    (Definitions: EAF, EA-2): alpha_A - alpha_B for A and its negative
     for B, positive where the group attains more often. To compare more than two
     groups, see ``get_eaf_margin``.
 
@@ -696,7 +696,7 @@ def get_eaf_margin(
     **options,
 ) -> pl.DataFrame:
     """The margin of each group's EAF over the best of the other groups of ``by``
-    (``docs/definitions/eaf.md``, EA-2): alpha_a - max over c != a of alpha_c, on
+    (Definitions: EAF, EA-2): alpha_a - max over c != a of alpha_c, on
     the grid of ``get_eaf(mode="discretised")``, for two or more groups.
 
     Positive where a attains more often than every other group, by its lead over

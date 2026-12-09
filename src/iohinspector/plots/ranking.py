@@ -41,8 +41,7 @@ def plot_tournament_ranking(
     Args:
         data (pl.DataFrame): Input dataframe containing algorithm performance trajectory data.
         by (Sequence[str], optional): Which columns contain the algorithm identifiers
-            that will
-            compete. Defaults to ["algorithm_name"]; the plot shows the first.
+            that will compete. Defaults to ["algorithm_name"]; the plot shows the first.
         fid_vars (Iterable[str], optional): Which columns contain the problem/function identifiers for competition.
             Defaults to ["function_name"].
         fval_var (str, optional): Which column contains the performance values. Defaults to "raw_y".
@@ -51,6 +50,7 @@ def plot_tournament_ranking(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (str, optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | BasePlotArgs, optional): Plot styling arguments. Can include:
+
             - title (str): Plot title. Defaults to "Tournament Ranking".
             - xlabel (str): X-axis label. Defaults to "Algorithms".
             - ylabel (str): Y-axis label. Defaults to "ELO Rating".
@@ -59,8 +59,7 @@ def plot_tournament_ranking(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            ELO ratings
-            dataframe used to create the plot.
+            ELO ratings dataframe used to create the plot.
     """
     # candlestick plot based on average and volatility
     with warnings.catch_warnings():  # the figures move to get_tournament_ranking (I20)

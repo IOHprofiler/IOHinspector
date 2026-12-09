@@ -38,8 +38,7 @@ def plot_single_function_fixed_budget(
         eval_var (str, optional): Which column contains the evaluation counts. Defaults to "evaluations".
         fval_var (str, optional): Which column contains the function/objective values. Defaults to "raw_y".
         by (Sequence[str], optional): The columns whose values tell the lines apart:
-            runs
-            columns or descriptors. Defaults to ["algorithm_name"].
+            runs columns or descriptors. Defaults to ["algorithm_name"].
         eval_min (float, optional): Minimum evaluation bound for the plot. If None, uses data minimum. Defaults to None.
         eval_max (float, optional): Maximum evaluation bound for the plot. If None, uses data maximum. Defaults to None.
         maximization (bool, optional): Whether the optimization problem is maximization. Defaults to False.
@@ -49,6 +48,7 @@ def plot_single_function_fixed_budget(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (str, optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | LinePlotArgs, optional): Plot styling arguments. Can include:
+
             - title (str): Plot title. Defaults to "Fixed-Budget Plot".
             - xlabel (str): X-axis label. Defaults to eval_var value.
             - ylabel (str): Y-axis label. Defaults to fval_var value.
@@ -60,8 +60,7 @@ def plot_single_function_fixed_budget(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            processed
-            (melted/filtered) dataframe used to create the plot.
+            processed (melted/filtered) dataframe used to create the plot.
     """
     dt_agg = aggregate_convergence(
         data,

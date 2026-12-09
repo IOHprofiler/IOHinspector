@@ -39,8 +39,7 @@ def plot_single_function_fixed_target(
         eval_var (str, optional): Which column contains the evaluation counts. Defaults to "evaluations".
         fval_var (str, optional): Which column contains the function/objective values. Defaults to "raw_y".
         by (Sequence[str], optional): The columns whose values tell the lines apart:
-            runs
-            columns or descriptors. Defaults to ["algorithm_name"].
+            runs columns or descriptors. Defaults to ["algorithm_name"].
         f_min (float, optional): Minimum function value bound for target range. If None, uses data minimum. Defaults to None.
         f_max (float, optional): Maximum function value bound for target range. If None, uses data maximum. Defaults to None.
         scale_f_log (bool, optional): Whether function values should be log-scaled for target sampling. Defaults to True.
@@ -53,6 +52,7 @@ def plot_single_function_fixed_target(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (str, optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | LinePlotArgs, optional): Plot styling arguments. Can include:
+
             - title (str): Plot title. Defaults to "Fixed-Target Plot".
             - xlabel (str): X-axis label. Defaults to fval_var value.
             - ylabel (str): Y-axis label. Defaults to "value".
@@ -65,8 +65,7 @@ def plot_single_function_fixed_target(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            processed
-            (melted/filtered) dataframe used to create the plot.
+            processed (melted/filtered) dataframe used to create the plot.
     """
 
     dt_agg = aggregate_running_time(

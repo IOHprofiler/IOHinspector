@@ -1,4 +1,4 @@
-"""The ECDF's bootstrap band (``docs/definitions/ecdf.md``, EC-11).
+"""The ECDF's bootstrap band (Definitions: ECDF, EC-11).
 
 A replicate resamples the runs of every run set (a group of ``by`` on one
 (function, dimension) pair) with replacement, to the set's size, and computes the
@@ -347,7 +347,7 @@ def get_ecdf_band(  # pylint: disable=too-many-arguments,too-many-locals
     **options,
 ) -> pl.DataFrame:
     """The ECDF of each group of ``by`` with its bootstrap band
-    (``docs/definitions/ecdf.md``, EC-11).
+    (Definitions: ECDF, EC-11).
 
     ``ecdf`` is ``get_ecdf`` at the budgets ``x_values``. The band is the
     pointwise percentile interval of ``n_bootstrap`` replicates: in each, the runs
@@ -362,7 +362,8 @@ def get_ecdf_band(  # pylint: disable=too-many-arguments,too-many-locals
     other groups.
 
     With restarts the band costs about ``n_bootstrap`` times the restarts of
-    ``get_ecdf``; with ``stopped="carry_forward"`` far less.
+    ``get_ecdf``, less when the failed runs share their budget (as when they all
+    ran out of the same budget); with ``stopped="carry_forward"`` far less.
 
     Args:
         data, targets, by: as in ``get_ecdf``. Default targets are computed once

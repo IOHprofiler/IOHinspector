@@ -1,5 +1,5 @@
 """The empirical attainment function of single-objective runs
-(``docs/definitions/eaf.md``): the attainment surfaces of each group and the
+(Definitions: EAF): the attainment surfaces of each group and the
 difference of two groups."""
 
 import polars as pl

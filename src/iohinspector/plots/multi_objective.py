@@ -34,11 +34,11 @@ def plot_paretofronts_2d(
         obj1_var (str, optional): Which column contains the first objective values. Defaults to "raw_y".
         obj2_var (str, optional): Which column contains the second objective values. Defaults to "F2".
         by (Sequence[str], optional): The columns whose values tell the groups apart:
-            runs
-            columns or descriptors. Defaults to ["algorithm_name"].
+            runs columns or descriptors. Defaults to ["algorithm_name"].
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (str, optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | ScatterPlotArgs, optional): Plot styling arguments. Can include:
+
             - title (str): Plot title. Defaults to "Pareto Fronts".
             - xlabel (str): X-axis label. Defaults to obj1_var value.
             - ylabel (str): Y-axis label. Defaults to obj2_var value.
@@ -48,8 +48,7 @@ def plot_paretofronts_2d(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            Pareto front
-            dataframe used to create the plot.
+            Pareto front dataframe used to create the plot.
     """
     df = get_pareto_front_2d(data, obj1_var=obj1_var, obj2_var=obj2_var)
 
@@ -103,8 +102,7 @@ def plot_indicator_over_time(
             Defaults to ["raw_y", "F2"].
         indicator (object, optional): Quality indicator object from iohinspector.indicators module. Defaults to None.
         by (Sequence[str], optional): The columns whose values tell the groups apart:
-            runs
-            columns or descriptors. Defaults to ["algorithm_name"].
+            runs columns or descriptors. Defaults to ["algorithm_name"].
         eval_min (int, optional): Minimum evaluation bound for the time axis. Defaults to 1.
         eval_max (int, optional): Maximum evaluation bound for the time axis. Defaults to 50_000.
         scale_eval_log (bool, optional): Whether the evaluation axis should be log-scaled. Defaults to True.
@@ -112,6 +110,7 @@ def plot_indicator_over_time(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (Optional[str], optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | LinePlotArgs, optional): Plot styling arguments. Can include:
+
             - title (str): Plot title. Defaults to "Anytime Performance: {indicator.var_name}".
             - xlabel (str): X-axis label. Defaults to "evaluations".
             - ylabel (str): Y-axis label. Defaults to indicator.var_name value.
@@ -122,8 +121,7 @@ def plot_indicator_over_time(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            indicator
-            performance dataframe used to create the plot.
+            indicator performance dataframe used to create the plot.
     """
     df = get_indicator_over_time_data(
         data,

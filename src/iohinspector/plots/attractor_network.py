@@ -59,6 +59,7 @@ def plot_attractor_network(
             Defaults to None.
         file_name (str, optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | AttractorNetworkPlotArgs, optional): Plot styling arguments. Can include:
+
             - title (str): Plot title. Defaults to "Attractor Network".
             - xlabel (str): X-axis label. Defaults to "MDS-reduced decision vector".
             - ylabel (str): Y-axis label. Defaults to "fitness".
@@ -68,8 +69,7 @@ def plot_attractor_network(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame, pl.DataFrame]: The matplotlib axes
-            object
-            and two dataframes with the nodes and edges of the attractor network.
+            object and two dataframes with the nodes and edges of the attractor network.
     """
     try:
         import networkx as nx

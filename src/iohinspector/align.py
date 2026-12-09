@@ -39,7 +39,7 @@ def align_data(  # pylint: disable=R0913,R0914,R0917
     column): ``x_col`` becomes the best-so-far value, and each run gets the
     ``y_col`` (evaluations) at which it first reached each target, ``inf`` for a
     target it never reached. Before a run's first logged evaluation its value is
-    null (``docs/definitions/alignment.md``, AL-5): metrics leave it out of their
+    null (Definitions: Alignment, AL-5): metrics leave it out of their
     statistics but count the run. Works in one join for all runs. Rows are by
     value of ``x_values``, then by run in order of first appearance.
 

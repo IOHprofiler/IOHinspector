@@ -42,6 +42,7 @@ def plot_eaf_single_objective(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (Optional[str], optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | HeatmapPlotArgs, optional): Plot styling arguments. Can include:
+
             - title (str): Plot title. Defaults to "EAF".
             - xlabel (str): X-axis label. Defaults to eval_var value.
             - ylabel (str): Y-axis label. Defaults to fval_var value.
@@ -55,8 +56,7 @@ def plot_eaf_single_objective(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            processed
-            dataframe used to create the plot.
+            processed dataframe used to create the plot.
     """
     df = get_eaf_data(
         data,
@@ -142,6 +142,7 @@ def plot_eaf_pareto(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (Optional[str], optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | HeatmapPlotArgs, optional): Plot styling arguments. Can include:
+
             - title (str): Plot title. Defaults to "Pareto EAF".
             - xlabel (str): X-axis label. Defaults to obj1_var value.
             - ylabel (str): Y-axis label. Defaults to obj2_var value.
@@ -155,8 +156,7 @@ def plot_eaf_pareto(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            EAF
-            dataframe used to create the plot.
+            EAF dataframe used to create the plot.
     """
 
     eaf_data_df = get_eaf_pareto_data(data, obj1_var, obj2_var)
@@ -254,6 +254,7 @@ def plot_eaf_diffs(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (Optional[str], optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | HeatmapPlotArgs, optional): Plot styling arguments. Can include:
+
             - title (str): Plot title. Defaults to "EAF Differences".
             - xlabel (str): X-axis label. Defaults to obj1_var value.
             - ylabel (str): Y-axis label. Defaults to obj2_var value.
@@ -265,8 +266,7 @@ def plot_eaf_diffs(
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            EAF
-            differences dataframe used to create the plot.
+            EAF differences dataframe used to create the plot.
 
     Note:
         The plot shows regions where data1 performs better (positive differences) and regions

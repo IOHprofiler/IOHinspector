@@ -1,4 +1,4 @@
-"""Shapley values of algorithm portfolios (``docs/definitions/portfolio.md``,
+"""Shapley values of algorithm portfolios (Definitions: Portfolios,
 SH-1 to SH-4)."""
 
 import math
@@ -114,7 +114,7 @@ def shapley_values(  # pylint: disable=too-many-arguments
     seed: int | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Shapley values of a cooperative game, normalised by v(N)
-    (``docs/definitions/portfolio.md``, SH-2 to SH-4).
+    (Definitions: Portfolios, SH-2 to SH-4).
 
     φ_a = Σ_{S ⊆ N∖{a}} |S|! (|N| − |S| − 1)! / |N|! · m(S, a), divided by v(N), so
     that the values sum to 1 when m is the default v(S ∪ {a}) − v(S).
@@ -350,7 +350,9 @@ def get_portfolio_ecdf(
     **options,
 ) -> tuple[pl.DataFrame, np.ndarray, np.ndarray]:
     """The ECDF data of the portfolio game of ``get_shapley_values``, to define
-    another portfolio value or marginal contribution on (SH-4).
+    another portfolio value or marginal contribution on, to pass to
+    ``shapley_values`` (Definitions: Portfolios, SH-4, "Another value or
+    marginal contribution").
 
     The single-target ECDF of each group of ``by`` on every (pair, target) is a step
     function over [``b_lo``, ``b_hi``]. All groups share the steps of a (pair,
@@ -394,7 +396,7 @@ def get_shapley_values(  # pylint: disable=too-many-arguments
     **options,
 ) -> pl.DataFrame:
     """The Shapley value of each group of ``by`` (a player, such as an algorithm) in
-    the portfolio of all groups (``docs/definitions/portfolio.md``).
+    the portfolio of all groups (Definitions: Portfolios).
 
     The value of a portfolio S is the virtual best of S (SH-1): on every (function,
     dimension) pair and target, the largest single-target ECDF of a member (the
