@@ -24,7 +24,7 @@ jobs:
       - name: Test
         run: uv run --no-sync pytest -q -n auto
       - name: Ruff
-        run: uv run --no-sync ruff check src tests
+        run: uv run --no-sync ruff check src tests scripts
       - name: Pyright (informational)
         continue-on-error: true
         run: uv run --no-sync pyright src
