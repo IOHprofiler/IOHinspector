@@ -19,9 +19,10 @@ decisions 1-6. Steps:
 - step 1: Inter bundled (fonts package, subset script, package data, tests)
 - step 2: plots/style.py, _canvas in house_style(); ecdf, fixed budget/target, indicator, pareto fronts
 - step 3: EAF single (levels k/n, median run), Pareto EAF, EAF difference (centred diverging), heat map (pcolormesh on log x), attractor network
+- step 4: tournament dot plot, robustrank over time and changes drawn from robustranking's frames; tests/test_plots/test_style.py
 
 ## Next step
-Step 4: ranking plots (tournament dot plot, robustrank over time and changes drawn from robustranking's data), tests of the house style.
+Step 5: figures' generic venue in Inter; regenerate snapshots (python -m tests.test_figures.sample).
 
 ## Decisions
 - The bundled Inter files go first in matplotlib's font list (register_fonts), so a
@@ -38,5 +39,11 @@ Step 4: ranking plots (tournament dot plot, robustrank over time and changes dra
   heatmap_single_run.png was never redrawn; fixed.
 - EAF difference: y range from the bounded regions, which still reach 0.42 (slivers
   1e-5 wide at objective 1 = 0 where the first set attains more); kept, as data.
+
+- robustrank over time: one row order in every panel (by the median at the last
+  budget), since the panels share the y axis; robustranking's own plot sorted each
+  panel but the shared tick labels showed only the last panel's order.
+- Returned frames and signatures equal origin/main's (compare_returns.py, sigs.py in
+  the scratchpad; the tournament's ratings are unseeded, compared by schema and names).
 
 ## Open questions / Blocked
