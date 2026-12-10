@@ -1,4 +1,4 @@
-"""Target and budget grids (``docs/definitions/targets.md``, TG-*).
+"""Target and budget grids (Definitions: Targets and budgets, TG-*).
 
 Ports of IOHanalyzer's ``seq_FV``, ``seq_RT``, ``get_ECDF_targets`` and
 ``get_target_dt``, plus the COCO ``bbob`` grid and the default bounds of the
@@ -160,7 +160,7 @@ def get_relative_targets(  # pylint: disable=too-many-arguments,too-many-locals
     fval_var: str = "raw_y",
 ) -> pl.DataFrame:
     """Targets per (function, dimension) pair at relative levels r in [0, 1]
-    (``docs/definitions/targets.md``, TG-9).
+    (Definitions: Targets and budgets, TG-9).
 
     For a pair with bounds f_lo < f_hi, those of its default targets
     (``get_ecdf_targets``: the suite's registry bounds, TG-8, else the range of

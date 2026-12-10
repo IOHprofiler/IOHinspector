@@ -1,4 +1,4 @@
-"""Runtime summary at fixed targets (``docs/definitions/runtime.md``, RT-1..RT-7)."""
+"""Runtime summary at fixed targets (Definitions: Runtime, RT-1..RT-7)."""
 
 from collections.abc import Callable, Iterable, Sequence
 
@@ -44,7 +44,7 @@ def aggregate_running_time(  # pylint: disable=R0913,R0914,R0917
 ) -> pl.DataFrame:
     """Runtime summary of each run set (a group of ``by``) at each target.
 
-    Follows ``docs/definitions/runtime.md``. Each run's budget B_i is its
+    Definitions: Runtime. Each run's budget B_i is its
     ``evals_used`` (``DataManager.load(include_columns=["evals_used"])``), or else
     its last logged evaluation. A run succeeds at a target when it reaches it
     within the cap ``eval_max`` (C); a failed run is charged min(B_i, C) (RT-1).
@@ -54,8 +54,8 @@ def aggregate_running_time(  # pylint: disable=R0913,R0914,R0917
         eval_var: the column of evaluation numbers.
         fval_var: the column of function values.
         by: the columns that make a run set: runs columns or descriptors.
-        f_min: the smallest default target; the data's under log scale its
-            smallest positive value (TG-3).
+        f_min: the smallest default target; when None the data's minimum,
+            under log scale its smallest positive value (TG-3).
         f_max: the largest default target; the data's maximum when None.
         scale_f_log: whether the default targets are log-spaced.
         eval_max: the budget cap C; None for no cap.
@@ -218,7 +218,7 @@ def get_ert_over_pairs(  # pylint: disable=too-many-arguments,too-many-locals
     eval_var: str = "evaluations",
 ) -> pl.DataFrame:
     """The ERT of each group of ``by`` over its (function, dimension) pairs
-    (``docs/definitions/runtime.md``, RT-7): by default the geometric mean of
+    (Definitions: Runtime, RT-7): by default the geometric mean of
     its per-pair ERTs, each at the pair's target, each pair with equal weight.
 
     The per-pair ERT is RT-1: the hitting times of the runs that reach the target
@@ -243,7 +243,8 @@ def get_ert_over_pairs(  # pylint: disable=too-many-arguments,too-many-locals
             the functions of each dimension.
         aggregate: ``"geometric"`` (default) mean of the per-pair ERTs,
             ``"arithmetic"`` mean, or ``"pooled"``: all charged evaluations over
-            all successes, as if the pairs were one run set (Q-RT-3).
+            all successes, as if the pairs were one run set (Definitions: Runtime,
+            Q-RT-3).
         pairs: ``"common"`` or ``"all"``, as in ``get_ecdf``.
         divide_by_dimension: divide each pair's ERT (and, pooled, each run's
             evaluations) by its dimension.

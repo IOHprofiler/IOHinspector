@@ -98,7 +98,7 @@ def write_dataset(  # pylint: disable=too-many-arguments,too-many-locals
     get their defaults (``""`` for ``suite``, 1 for ``n_objectives``, null
     otherwise).
 
-    ``descriptors`` holds the runs' descriptors (D17), with the columns of
+    ``descriptors`` holds the runs' descriptors, with the columns of
     ``DESCRIPTORS_SCHEMA``; build it with ``descriptor_frame``. Every run needs an
     ``algorithm_name`` descriptor of type string, usually with origin
     ``algorithm``. A run without an ``algorithm_info`` descriptor gets one with

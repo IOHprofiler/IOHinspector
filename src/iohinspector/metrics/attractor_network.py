@@ -57,9 +57,9 @@ def get_attractor_network(
         eval_max (int, optional): Maximum evaluation number to consider. Defaults to the maximum of eval_var if None.
 
     Returns:
-        tuple[pl.DataFrame, pl.DataFrame]: The nodes and the edges of the network. A
-            node's
-            number (``start`` and ``end`` of an edge) is its row number.
+        tuple[pl.DataFrame, pl.DataFrame]: The nodes and the edges of the
+            network. A node's number (``start`` and ``end`` of an edge) is its
+            row number.
     """
 
     nodes = pd.DataFrame(columns=[*coord_vars, "y", "count", "evals"])

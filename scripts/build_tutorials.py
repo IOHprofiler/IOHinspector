@@ -3,6 +3,9 @@
 Zensical (the site generator) has no notebook plugin, so each notebook becomes a
 markdown page: markdown cells as they are (headings one level down), code cells as
 python blocks, and the outputs the notebook stored as text blocks and PNG files.
+The alt text of a picture is the ``alt`` entry of its cell's metadata, written by
+hand to say what the chart shows (in Jupyter: the cell's metadata in the property
+inspector); a picture without one is an error.
 Nothing is executed here; ``tests/test_tutorials.py`` runs the notebooks, and
 ``tests/test_docs.py`` checks that the committed pages equal what this script writes.
 
@@ -17,21 +20,24 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+REPO = "https://github.com/IOHprofiler/IOHinspector"
 PAGES = {  # notebook -> (page, title, one-line summary)
     "SO_Examples.ipynb": (
         "single-objective",
         "Single-objective data",
         (
-            "Load a folder of IOHexperimenter logs, select runs, and draw the basic plots, "
-            "the EAF, the ECDF and a tournament ranking."
+            "Load a folder of IOHexperimenter logs, select runs, draw fixed-target and "
+            "fixed-budget plots, the EAF and the ECDF, tabulate running times and ECDF "
+            "areas, test the difference, rate the algorithms and draw a figure for a paper."
         ),
     ),
     "MO_Examples.ipynb": (
         "multi-objective",
         "Multi-objective data",
         (
-            "Indicators over time, ECDFs of indicator values, attainment surfaces and "
-            "robust rankings for multi-objective runs."
+            "Hypervolume and IGD+ over time, an ECDF of the hypervolume over two problems, "
+            "attainment functions of all points and of the final populations, their "
+            "difference, and robust rankings, on pymoo runs."
         ),
     ),
 }
@@ -52,15 +58,20 @@ def _demote(markdown: str) -> str:
     return "\n".join(out)
 
 
-def _output(stem: str, n: int, output: dict, images: dict[str, bytes]) -> str:
+def _output(stem: str, n: int, output: dict, images: dict[str, bytes], alt: str) -> str:
     kind = output["output_type"]
     if kind == "stream":
         return f"```text\n{_text(output['text']).rstrip()}\n```"
     data = output.get("data", {})
     if "image/png" in data:
+        if not alt:
+            raise ValueError(
+                f"cell {n} of the {stem} notebook draws a picture but has no alt text: "
+                'add {"alt": "what the chart shows"} to the metadata of the cell'
+            )
         name = f"{stem}-{n}.png"
         images[name] = base64.b64decode(_text(data["image/png"]))
-        return f"![output of cell {n}](../assets/tutorials/{name})"
+        return f"![{alt}](../assets/tutorials/{name})"
     if "text/plain" in data:
         return f"```text\n{_text(data['text/plain']).rstrip()}\n```"
     return ""
@@ -71,14 +82,11 @@ def render_notebook(path: Path) -> tuple[str, dict[str, bytes]]:
     page, title, summary = PAGES[path.name]
     nb = json.loads(path.read_text())
     images: dict[str, bytes] = {}
-    folder = "SO_Data" if page.startswith("single") else "MO_Data"
-    repo = "https://github.com/IOHprofiler/iohinspector"
     intro = (
-        f"{summary} This page is generated from "
-        f"[`examples/{path.name}`]({repo}/blob/main/examples/{path.name}) by "
-        "`scripts/build_tutorials.py`; the outputs are the ones stored in the notebook. "
-        f"The data is in [`examples/{folder}`]({repo}/tree/main/examples/{folder}), "
-        "and the tests run every cell.\n"
+        f"{summary} This page is the notebook "
+        f"[`examples/{path.name}`]({REPO}/blob/main/examples/{path.name}) with the "
+        "outputs stored in it, written by `scripts/build_tutorials.py`; the tests run "
+        "every cell.\n"
     )
     parts = [f"# {title}\n", intro]
     for n, cell in enumerate(nb["cells"], 1):
@@ -92,8 +100,9 @@ def render_notebook(path: Path) -> tuple[str, dict[str, bytes]]:
         if not source:
             continue
         parts.append(f"```python\n{source}\n```\n")
+        alt = cell.get("metadata", {}).get("alt", "")
         for output in cell.get("outputs", []):
-            block = _output(page, n, output, images)
+            block = _output(page, n, output, images, alt)
             if block:
                 parts.append(block + "\n")
     return "\n".join(parts), images

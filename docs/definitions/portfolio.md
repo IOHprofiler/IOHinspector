@@ -1,9 +1,8 @@
 # Shapley values of algorithm portfolios
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix row: "Shapley portfolio values".
-Implemented in: I16.
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: [`iohinspector.metrics.get_shapley_values`](../reference/metrics.md#iohinspector.metrics.get_shapley_values), [`shapley_values`](../reference/metrics.md#iohinspector.metrics.shapley_values),
+[`get_portfolio_ecdf`](../reference/metrics.md#iohinspector.metrics.get_portfolio_ecdf) and [`envelope_value`](../reference/metrics.md#iohinspector.metrics.envelope_value).
 Sources: [IOHanalyzer], [Shapley1953], [Frechette2016]; see
 [references](references.md).
 
@@ -94,7 +93,7 @@ No Shapley or portfolio function.
 
 ## Differences
 
-| Item | IOHanalyzer | Proposed |
+| Item | IOHanalyzer | Decided |
 |---|---|---|
 | ECDF normalisation | successful runs only | all runs (EC-1) |
 | Budget axis | sum over 50 grid points | exact AUC (EC-4) |
@@ -102,34 +101,33 @@ No Shapley or portfolio function.
 
 ## Decisions
 
-- **SH-1.** v(S) is the summed AUC of the virtual-best ECDF over pairs and
+- **SH-1.**{ #sh-1 } v(S) is the summed AUC of the virtual-best ECDF over pairs and
   targets, with ECDFs over all runs.
-- **SH-2.** The default value (SH-1) is computed exactly for any number of
+- **SH-2.**{ #sh-2 } The default value (SH-1) is computed exactly for any number of
   algorithms, in closed form. Other values or marginal contributions (SH-4):
   exact Shapley values up to 15 algorithms (2^15 subsets); seeded stratified
-  sampling over **all** positions above that. Decided by the D6 review
-  (dvermetten, 2026-11-06), and on #44 for the closed form (Q-SH-2,
+  sampling over **all** positions above that. Decided in review (Diederick
+  Vermetten, 2026-11-06), and on IOHinspector#44 for the closed form (Q-SH-2,
   2026-11-19).
-- **SH-3.** Values are normalised by v(N) and sum to 1.
-- **SH-4.** The Shapley functionality is generic: it takes the portfolio value
+- **SH-3.**{ #sh-3 } Values are normalised by v(N) and sum to 1.
+- **SH-4.**{ #sh-4 } The Shapley functionality is generic: it takes the portfolio value
   function and the marginal contribution as arguments, with the ECDF-envelope
   value (SH-1) and v(S ∪ {a}) − v(S) as defaults, so other definitions of
-  marginal contribution can be added later without rewriting it. Decided by the D6 review (dvermetten, 2026-11-06).
+  marginal contribution can be added later without rewriting it. Decided in review (Diederick Vermetten, 2026-11-06).
 
 ## Questions answered
 
-- Q-SH-1 (D6 review, limit for exact Shapley values): 15 is a good limit. See
-  SH-2.
-- Added requirement (D6 review): generic marginal contributions. See SH-4.
+- Q-SH-1 (review of 2026-11-06, limit for exact Shapley values): 15 is a good
+  limit. See SH-2.
+- Added requirement (review of 2026-11-06): generic marginal contributions.
+  See SH-4.
 - Q-SH-2 (review of #44, answered 2026-11-19; enumeration was 13 times slower
   than sampling at 15 algorithms): use the closed form for the default value,
   exact for any number of algorithms. Enumeration up to `exact_limit` and
   sampling above it remain for other values and marginals. See SH-2 and
   "Speed" below.
 
-Remaining points for H1: none.
-
-## Implementation (I16)
+## Implementation
 
 `iohinspector.metrics`, in `metrics/portfolio.py`:
 
@@ -154,7 +152,8 @@ Remaining points for H1: none.
   Returns the values divided by v(N) (SH-3) and a standard error per value (0
   unless sampled); NaN when v(N) = 0.
 - `get_portfolio_ecdf(data, targets, by, *, b_lo, b_hi, scale_eval_log, ...)`:
-  the ECDF data of the game. The players are the groups of `by` (D17). With the
+  the ECDF data of the game. The players are the groups of `by` (any
+  [descriptors](../guide/data-model.md#descriptors)). With the
   targets, the pair selection (`pairs`, EC-2), the hit rule (EC-1) and the
   budget range and axis (EC-4) of `get_ecdf_auc`, each player's ECDF on a
   (pair, target) is a step function on the steps all players share. Returns

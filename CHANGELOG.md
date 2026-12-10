@@ -4,8 +4,8 @@
 
 ### New
 
-- Workbench statistics (`docs/definitions/statistics.md`, ST-1 to ST-11; the
-  D6 review of #59 answered Q-ST-1 to Q-ST-3). `metrics.get_aocc_sample(data,
+- Workbench statistics (the Workbench statistics definitions, ST-1 to ST-11; the
+  review of #59 answered Q-ST-1 to Q-ST-3). `metrics.get_aocc_sample(data,
   budgets)` is each run's AOCC up to each budget of a grid, in one pass; its
   mean over a run set is `get_ecdf_auc(continuous=True,
   stopped="carry_forward")`. With `stopped="restart"` (and `seed`, 0 by
@@ -26,8 +26,8 @@
   algorithm with the lowest mean rank; `get_dsc_ranking(higher_is_better=True)`
   for values such as the AOCC; `get_rank_table(within=...)` ranks within any
   columns, such as blocks and budgets.
-- Rankings over blocks and over the budget (`docs/definitions/statistics.md`,
-  ST-12 to ST-15; Q-ST-4 to Q-ST-7 decided by the user with the recommended defaults).
+- Rankings over blocks and over the budget (the Workbench statistics
+  definitions, ST-12 to ST-15; Q-ST-4 to Q-ST-7 decided by the maintainers with the recommended defaults).
   `metrics.get_block_ratings(sample, value, by, blocks, seed=...)` plays the
   Glicko-2 or Elo tournament on one value per run, such as
   `get_aocc_sample`'s, on the blocks every group has: one game per round,
@@ -40,24 +40,24 @@
   or the mean Friedman rank of the block values, with the share of its runs
   that stopped before the budget.
 
-- Workbench measures (W30's gaps; Q-RT-3, Q-EC-5 and Q-TG-3 decided by the
-  user with the recommended defaults).
+- Workbench measures (Q-RT-3, Q-EC-5 and Q-TG-3 decided by the maintainers
+  with the recommended defaults).
   `metrics.get_ert_over_pairs(data, targets, by)` is the ERT of each group over
   its (function, dimension) pairs: the geometric mean of the per-pair ERTs at
   one target per pair, each pair with equal weight, over the pairs every group
   has; +inf when a group has no success on some pair, with `n_solved`
-  (`docs/definitions/runtime.md`, RT-7). `aggregate="arithmetic"` and
+  (the runtime definitions, RT-7). `aggregate="arithmetic"` and
   `"pooled"` give the alternatives.
   `metrics.get_ecdf_band(data, targets, by, x_values=...)` is `get_ecdf` with a
   pointwise percentile bootstrap band (`lower`, `upper`): the runs of each run
   set resampled with replacement, each replicate the ECDF of the resampled runs
   with restarts drawn from them; `n_bootstrap` (1000), `level` (0.9) and `seed`
-  (0), reproducible across processes (`docs/definitions/ecdf.md`, EC-11).
+  (0), reproducible across processes (the ECDF definitions, EC-11).
   `targets.get_relative_targets(data, levels)` turns relative levels r in
   [0, 1] into a target per pair, between the bounds of its default targets,
   r = 0 the best end, for problems without a known optimum
-  (`docs/definitions/targets.md`, TG-9).
-- `figures.pgfplots()` draws every figure kind (I39), where it drew one panel of
+  (the definitions of targets and budgets, TG-9).
+- `figures.pgfplots()` draws every figure kind, where it drew one panel of
   a line or points figure. Box plots are `boxplot prepared`, violins a filled
   outline, bars (with error bars) `ybar`, and the cells of the heatmaps, the
   target-by-budget map, the EAF difference and the parameter map `patch` plots
@@ -77,6 +77,40 @@
 
 - scikit-learn is now a direct dependency (the random forest of
   `get_sensitivity`); it was installed through skelo already.
+- The plots of `iohinspector.plots` have a new look, the house style of the
+  publication figures: the Okabe-Ito palette with a line style and marker per
+  group (in the sorted order of the group names, so a group keeps its look),
+  the lines named at their ends (a legend of group names past six groups, no
+  seaborn sub-headers), axis labels in words, no default titles, a box frame
+  with inward ticks and a light grid, constrained layout, and figures sized to
+  their content (6.4 by 4 inches by default, was 16 by 9). The style holds
+  inside each call only: the global matplotlib settings are neither used nor
+  changed. `plot_args` still wins over it, `ax=` keeps the caller's figure, and
+  `plot_args={"house_style": False}` draws with the user's settings. The
+  defaults of `figsize`, `grid`, `tight_layout`, `heatmap_palette` and
+  `color_map` are now None (the house's), and the attractor network no longer
+  numbers its nodes (`node_labels=True` does). The returned data and the
+  signatures are unchanged; only the pictures differ.
+- `plot_ecdf` draws the fraction axis linear from 0 to 1 (it was logarithmic
+  when `scale_f_log`, a setting for how the targets are spread, was on).
+- `plot_eaf_diffs` colours every region with the colour bar's own scale, a
+  diverging one centred on 0 with symmetric limits (the colours followed the
+  rank of each value, so they did not match the bar). `plot_eaf_single_objective`
+  and `plot_eaf_pareto` colour each band by the fraction of runs attaining it,
+  k/n, in one hue with a stepped colour bar from 0 (the single-objective EAF put
+  "at least one run" at 0), and take their value range from the data (was 1e-8
+  to 100).
+- `plot_robustrank_changes` keeps one colour per algorithm and labels the ranks
+  (its y labels were the names at the first budget, wrong once the lines
+  cross); `plot_robustrank_over_time` keeps one row order in every panel and
+  reads "95% confidence interval" (was "0.95% CI"); both draw from
+  robustranking's frames. `plot_tournament_ranking` is a dot plot sorted with
+  the best on top.
+- Inter, the typeface of the documentation, ships with iohinspector
+  (`iohinspector/fonts`, Regular, Italic and SemiBold subset to Latin and Greek, about
+  110 KB each, under the SIL Open Font License 1.1) for the plots and for the
+  generic venue preset of the publication figures (was DejaVu Sans), so
+  pictures render the same on every machine.
 
 ### Fixed
 
@@ -138,7 +172,7 @@
   `metrics.cumulative_difference(x_a, x_b)`, RVCompare's bootstrap with a seed.
   Failed runs count as the worst value; unequal groups are subsampled, with a
   warning and the runs used in `result.runs`.
-- Publication figures (`iohinspector.figures`, D11): `FigureSpec` is a
+- Publication figures (`iohinspector.figures`): `FigureSpec` is a
   JSON-serialisable, validated description of a figure, and
   `render(spec, data) -> bytes` draws it as PDF, SVG or PNG, the same bytes on
   every machine. Venue presets (`VENUES`: LNCS, IEEE conference, ACM sigconf,
@@ -148,14 +182,14 @@
   step lines over log10(evaluations / dimension), sparse markers, the final
   value marked, and labels at the right ordered by final value. Gallery:
   `docs/figures/`.
-- TeX export of the figures (D11): `render(spec, data, fmt="pgf")` writes a PGF
+- TeX export of the figures: `render(spec, data, fmt="pgf")` writes a PGF
   picture to `\input` in a LaTeX document, and `figures.pgfplots(spec, data,
   name)` a pgfplots `name.tex` plus `name.csv` of the curves. Both leave the font
   to the document and keep the figure's colours, line widths, dashes, markers,
   sizes and direct labels. `pgf` needs a TeX installation (it measures text); the
   pgfplots export does not. An optional workflow (`tex.yml`) compiles both in a
   pinned TeX Live container.
-- The figure element model for Studio (D11, I35): `FigureSpec` version 2 has
+- The figure element model for Studio: `FigureSpec` version 2 has
   `panels` (each with its kind, data, title, axes and annotations: text, arrow,
   reference line, shaded region), a `layout` (columns, gap, panel labels,
   shared axes), sizes in cm, in or pt, a white, transparent or dark-slide
@@ -172,7 +206,7 @@
   has a stable id in the SVG, and `elements(spec, data)` gives their tree with
   boxes in points. `to_python(spec, data)` writes the figure as matplotlib code
   with `rcParams` and a `STYLE` table.
-- Every Workbench figure kind on the element model (D11, I20): besides the ECDF,
+- Every Workbench figure kind on the element model: besides the ECDF,
   `Panel.kind` is `convergence` (median and quartile band, the target as a
   line), `fixed_budget`, `ert` (over the dimension), `fixed_budget_ecdf`,
   `target_budget` (three modes: best of, one, yours vs best), `pairwise_tests`
@@ -289,10 +323,9 @@
 
 ## 0.2.0
 
-The core metrics, built to the definitions in `docs/definitions/` (work packages
-I10 to I14): alignment and target grids, runtime and fixed-budget summaries, the
+The core metrics, built to the definitions in `docs/definitions/`: alignment and target grids, runtime and fixed-budget summaries, the
 ECDF with its AUC and AOCC, distributions, and parameters. They were reviewed as a
-whole before the release (I29). The COCO reader also reads the `bbob-new` format.
+whole before the release. The COCO reader also reads the `bbob-new` format.
 
 ### New
 
@@ -324,7 +357,7 @@ whole before the release (I29). The COCO reader also reads the `bbob-new` format
   summary (average ties, missing values last). `get_data_ecdf` and `get_aocc` stay
   as they were (legacy).
 - Runtime and fixed-budget summaries as defined in `docs/definitions/runtime.md`
-  and `fixed-budget.md` (WP I11):
+  and `fixed-budget.md`:
   - `aggregate_running_time`: per run set and target `n_runs`, `n_success`,
     `success_ratio`, `ERT`, `par_{k}` (`k=10` by default), `mean`, `median`
     and `sd` of the successful runs, and the Hyndman-Fan type 3 quantiles `q2`

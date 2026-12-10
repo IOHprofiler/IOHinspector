@@ -1,10 +1,7 @@
 # Fixed-budget summaries and overview tables
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix row: "Fixed-budget summary, overviews".
-Implemented in: I11 (`iohinspector.metrics.aggregate_convergence` and
-`get_overview`).
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: [`iohinspector.metrics.aggregate_convergence`](../reference/metrics.md#iohinspector.metrics.aggregate_convergence) and [`get_overview`](../reference/metrics.md#iohinspector.metrics.get_overview).
 Sources: [IOHanalyzer], [cocopp], [iohinspector]; see [references](references.md).
 
 The fixed-budget view asks which function value a run set has reached after b
@@ -39,7 +36,8 @@ Over the defined runs:
 
 Function values are continuous, so an interpolating quantile is appropriate;
 runtimes are integers and use type 3 instead (see [runtime](runtime.md)).
-Together these answer the plan's question on quantile types.
+Together these answer which quantile type to use for runtimes and for
+function values.
 
 ### Stopped runs: carry forward or simulated restarts
 
@@ -136,7 +134,7 @@ positive value for the log axis. Runs are not instance-balanced in this plot
 
 ## Differences
 
-| Item | IOHanalyzer | iohinspector 0.0.8 | Proposed |
+| Item | IOHanalyzer | iohinspector 0.0.8 | Decided |
 |---|---|---|---|
 | Value before a run's first row | the run's minimum (wrong for minimisation) | `inf` | null, excluded, counted |
 | Stopped runs | carried forward | carried forward | carried forward, `n_active` reported |
@@ -147,40 +145,40 @@ positive value for the log axis. Runs are not instance-balanced in this plot
 
 ## Decisions
 
-- **FB-1.** At budget b, statistics are over runs that have started
+- **FB-1.**{ #fb-1 } At budget b, statistics are over runs that have started
   (b ≥ e_i1). Runs that stopped before b are included with their carried-
-  forward final value, and the table shows `n_active`. This answers the plan's
-  question on runs that stopped early: the last value, not missing.
-- **FB-2.** Function-value quantiles are Hyndman–Fan type 7 at the nine
+  forward final value, and the table shows `n_active`. This answers what the
+  value of a run that stopped early is: the last value, not missing.
+- **FB-2.**{ #fb-2 } Function-value quantiles are Hyndman–Fan type 7 at the nine
   IOHanalyzer probabilities. Runtime quantiles stay type 3 (RT-5).
-- **FB-3.** The geometric mean is reported only when every value is strictly
+- **FB-3.**{ #fb-3 } The geometric mean is reported only when every value is strictly
   positive.
-- **FB-4.** Overview columns are as in the table above, with `budget` from run
+- **FB-4.**{ #fb-4 } Overview columns are as in the table above, with `budget` from run
   metadata and the IOHanalyzer `succ` column renamed `n_best`.
-- **FB-5.** IOHanalyzer's run-minimum fill is not ported; golden tests name
+- **FB-5.**{ #fb-5 } IOHanalyzer's run-minimum fill is not ported; golden tests name
   FB-1 where it changes a value.
-- **FB-6.** Runs that stopped before b (B_i < b) are handled by one of two
+- **FB-6.**{ #fb-6 } Runs that stopped before b (B_i < b) are handled by one of two
   options: carry the final value forward (default, FB-1) or perform simulated
   restarts as defined above. A run that stopped is distinguished from a run
   that merely did not improve, using the `stopped` flag that alignment sets
-  from `evals_used` (AL-9). Excluding stopped runs is not offered. Decided by
-  the D6 review (dvermetten, 2026-11-06); mechanics: flag column `stopped`
+  from `evals_used` (AL-9). Excluding stopped runs is not offered. Decided in
+  review (Diederick Vermetten, 2026-11-06); mechanics: flag column `stopped`
   from evals_used plus `is_final` on the last logged row in monotonic load
-  (user, 2026-11-12).
+  (maintainers, 2026-11-12).
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-FB-1 (exclude stopped runs, or carry forward): two options, carry forward
   or simulated restarts, with the run stopping told apart from the run not
   improving; alignment keeps the last evaluation at all times (AL-9). See FB-6.
 
 The restart procedure (draw uniformly with replacement from the run set, one
-chain per run, seeded) was signed off as built (user, 2026-11-12); the review
-named the option but not the procedure. The default stays carry forward for
-the summary. Every ECDF restarts by default with the same procedure,
-computing its expected value (EC-7 in [ecdf](ecdf.md), the D6 reviews of #42
-and #48, dvermetten, 2026-11-19), and the seed is fixed by default (review
-of #48).
+chain per run, seeded) was signed off as built (maintainers, 2026-11-12); the
+review named the option but not the procedure. The default stays carry forward
+for the summary. Every ECDF restarts by default with the same procedure,
+estimating its expected value (EC-7 in [ecdf](ecdf.md); the reviews of
+IOHinspector#42 and #48 by Diederick Vermetten, 2026-11-19), and the seed is
+fixed by default (review of #48).
 
 ## Test tolerance
 

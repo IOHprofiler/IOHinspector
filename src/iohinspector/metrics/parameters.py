@@ -1,5 +1,5 @@
-"""Parameters, positions and constraint penalties (``docs/definitions/parameters.md``),
-and the sensitivity to configuration parameters (``docs/definitions/statistics.md``).
+"""Parameters, positions and constraint penalties (Definitions: Parameters),
+and the sensitivity to configuration parameters (Definitions: Workbench statistics).
 
 The functions but ``get_sensitivity`` take every logged row of the runs, not a
 best-so-far load: ``DataManager.load(monotonic=False)``. Parameters are any extra
@@ -43,8 +43,8 @@ def get_parameter_sample(  # pylint: disable=too-many-arguments
     best-so-far value).
 
     Args:
-        data: every logged row, with ``run_id``, ``eval_var``, ``fval_var``, ``by``
-            and the ``parameters``.
+        data: every logged row (``DataManager.load(monotonic=False)``), with
+            ``run_id``, ``eval_var``, ``fval_var``, ``by`` and the ``parameters``.
         parameters: the columns to look up.
         x_values: the budgets, or the targets; when None 50 log-spaced ones over
             the data (``seq_rt``, ``seq_fv``).
@@ -128,6 +128,12 @@ def get_logged_rows(
     as a parameter and ``raw_y`` (PA-3; no coefficient is computed). For the
     positions view, the default: the positions ``x0`` ... of each run (add
     ``"instance"`` to ``by`` to show them per instance).
+
+    Args:
+        data: every logged row (``DataManager.load(monotonic=False)``).
+        columns: the columns to show; by default the positions ``x0`` ...
+        by: the columns kept per run, such as the groups.
+        eval_var: the column of evaluation numbers.
 
     Returns:
         pl.DataFrame: ``run_id``, ``by``, ``eval_var`` and ``columns``, in data order.
@@ -222,11 +228,13 @@ def get_sensitivity(  # pylint: disable=too-many-arguments
     not the share of the interactions. ``incomplete="forest"`` decomposes the
     full grid of the observed values instead, each cell weighing equally (the
     configurations of a cell equally within it) and each missing cell predicted
-    by a random forest of ``TREES`` trees fitted on the configurations
-    ([Hutter2014]): numeric parameters are numbers to the forest, others
+    by a random forest of ``TREES`` (100) trees fitted on the configurations
+    (scikit-learn's ``RandomForestRegressor``, seeded with ``seed``;
+    [Hutter2014]): numeric parameters are numbers to the forest, others
     categories (one-hot). There the shares add up to at most 1 and the rest is
     the share of the interactions, as on a balanced full grid, where both
-    options give the same shares.
+    options give the same shares. The full grid may have at most ``MAX_CELLS``
+    (one million) cells; a larger one raises a ``ValueError``.
 
     The values must be finite (ST-11): an ERT without success is +inf, and the
     variance is then undefined. With ``fallback``, such as the configurations'

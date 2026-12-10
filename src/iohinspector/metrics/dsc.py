@@ -1,12 +1,12 @@
-"""Deep Statistical Comparison (DSC), computed locally (``docs/definitions/dsc.md``,
-DS-1 to DS-14).
+"""Deep Statistical Comparison (DSC), computed locally (Definitions: Deep
+Statistical Comparison, DS-1 to DS-14).
 
 Four steps, as the DSCTool service has them: ``get_dsc_sample`` prepares one value
 per run and problem (step 1), ``get_dsc_ranking`` ranks the algorithms on each
 problem (step 2, with practical DSC), ``get_dsc_omnibus`` tests the ranks over the
 problems (step 3) and ``get_dsc_posthoc`` compares every algorithm with every other
-as control (step 4). An algorithm is a group of ``by`` (D17); a problem is a
-(function, dimension) pair. Smaller values are better.
+as control (step 4). An algorithm is a group of ``by`` (any descriptors or runs
+columns); a problem is a (function, dimension) pair. Smaller values are better.
 """
 
 import math
@@ -180,7 +180,8 @@ def get_dsc_ranking(  # pylint: disable=too-many-arguments
     seed: int | None = None,
     higher_is_better: bool = False,
 ) -> DscRanking:
-    """DSC ranks of the groups of ``by`` on each problem (``dsc.md`` step 2).
+    """DSC ranks of the groups of ``by`` on each problem (Definitions: Deep
+    Statistical Comparison, step 2).
 
     Every pair of algorithms is tested with a two-sample KS or AD test (DS-9); two
     are equal when p >= ``alpha`` / m, m = k(k - 1)/2. When equality is transitive,
@@ -205,7 +206,10 @@ def get_dsc_ranking(  # pylint: disable=too-many-arguments
         seed: the seed of the shuffles.
 
     Returns:
-        DscRanking: the ranks and the omnibus methods they admit.
+        DscRanking: ``ranked_matrix`` (the ``problem`` columns, the ``by``
+            columns and ``rank``), ``number_algorithms``, ``valid_methods``
+            (the omnibus methods the ranks admit), ``parametric_tests`` and
+            ``dropped_problems`` (the problems that not every algorithm has).
     """
     by, problem = list(by), list(problem)
     if higher_is_better:
@@ -391,9 +395,26 @@ class DscOmnibus:
 def get_dsc_omnibus(
     ranking: DscRanking, *, method: str | None = None, alpha: float = 0.05
 ) -> DscOmnibus:
-    """The omnibus test on the DSC ranks (``dsc.md`` step 3): ``method`` one of
-    ``ranking.valid_methods``, the first by default. ``message`` says whether
-    p <= ``alpha``."""
+    """The omnibus test on the DSC ranks (Definitions: Deep Statistical
+    Comparison, step 3).
+
+    With k >= 3 algorithms the Friedman test, the Friedman aligned ranks test or
+    the Iman-Davenport test; with k = 2 the one-sided Wilcoxon signed-rank test
+    (DS-12). It needs at least two problems (DS-14).
+
+    Args:
+        ranking: the result of ``get_dsc_ranking``.
+        method: one of ``ranking.valid_methods`` (``"friedman"``,
+            ``"friedman-aligned-rank"``, ``"iman-davenport"``, or
+            ``"wilcoxon-signed-rank-less"`` for two algorithms); the first by
+            default.
+        alpha: the level; ``message`` says whether p <= ``alpha``.
+
+    Returns:
+        DscOmnibus: ``method``, ``alpha``, ``message``, ``p_value``, ``t`` (the
+            statistic), ``algorithm_means`` (the ``by`` columns and the ``mean``
+            DSC rank over the problems) and ``n``, the number of problems.
+    """
     if not ranking.valid_methods:
         raise ValueError(NOT_ENOUGH)
     method = ranking.valid_methods[0] if method is None else method
@@ -470,13 +491,27 @@ class DscPosthoc:
 
 
 def get_dsc_posthoc(omnibus: DscOmnibus, *, control: str = "all") -> DscPosthoc:
-    """Every algorithm as control against the others (``dsc.md`` step 4):
+    """Every algorithm as control against the others (Definitions: Deep
+    Statistical Comparison, step 4).
+
     z = (m_control - m_other) / SE from the mean DSC ranks, p = Phi(z), and the
     Holm and Hochberg adjustments of the k - 1 p-values of one control. The
     statistic follows the omnibus method: ``friedman-aligned-rank`` after aligned
-    ranks, ``friedman`` otherwise (DS-7). With ``control="best"`` only the best
-    is the control: the algorithm with the lowest mean rank, the first in name
-    order on a tie (``statistics.md``, ST-7)."""
+    ranks, ``friedman`` otherwise (DS-7).
+
+    Args:
+        omnibus: the result of ``get_dsc_omnibus``.
+        control: ``"all"`` (every algorithm as control) or ``"best"``: only the
+            algorithm with the lowest mean rank, the first in name order on a
+            tie, as the post-hoc tests against the best (Definitions: Workbench
+            statistics, ST-7).
+
+    Returns:
+        DscPosthoc: ``omnibus``, ``method`` and ``adjusted_p_values``: the
+            control's ``by`` columns, the other algorithm's with the suffix
+            ``_vs``, ``ZValue``, ``UnadjustedPValue``, ``Holm`` and
+            ``Hochberg``. A small p-value means the control is better.
+    """
     if control not in ("all", "best"):
         raise ValueError(f"control {control!r}: all or best")
     k, n = omnibus.algorithm_means.height, omnibus.n

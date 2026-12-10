@@ -1,4 +1,4 @@
-"""The BBOB-style ECDF (``docs/definitions/ecdf.md``): one step line per group of
+"""The BBOB-style ECDF (Definitions: ECDF): one step line per group of
 ``by``, from the first logged evaluation to the largest budget of all groups; past
 a group's own budget its runs are restarted (EC-7), as in cocopp.
 

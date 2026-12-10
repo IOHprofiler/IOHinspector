@@ -1,36 +1,33 @@
 # Multi-objective data
 
-Indicators over time, ECDFs of indicator values, attainment surfaces and robust rankings for multi-objective runs. This page is generated from [`examples/MO_Examples.ipynb`](https://github.com/IOHprofiler/iohinspector/blob/main/examples/MO_Examples.ipynb) by `scripts/build_tutorials.py`; the outputs are the ones stored in the notebook. The data is in [`examples/MO_Data`](https://github.com/IOHprofiler/iohinspector/tree/main/examples/MO_Data), and the tests run every cell.
+Hypervolume and IGD+ over time, an ECDF of the hypervolume over two problems, attainment functions of all points and of the final populations, their difference, and robust rankings, on pymoo runs. This page is the notebook [`examples/MO_Examples.ipynb`](https://github.com/IOHprofiler/IOHinspector/blob/main/examples/MO_Examples.ipynb) with the outputs stored in it, written by `scripts/build_tutorials.py`; the tests run every cell.
 
-## Step 0: Getting Performance Data
+## The data
 
-To use IOHinspector, your performance data should be in the IOHexperimenter format. The easiest way to achieve this is by using IOHexperimenter directly to run your benchmarks. For multi-objective problems, we have created a proof-of-concept interface with pymoo, which we use to generate the example data which we use throughout this notebook.
+This tutorial analyses runs of two multi-objective algorithms from [pymoo](https://pymoo.org), NSGA-II (`NSGA2`) and SMS-EMOA, on two bi-objective problems with 30 variables, ZDT1 and ZDT2: 5 runs of each algorithm on each problem, with a population of 10 and a budget of 2000 evaluations. After each run, the algorithm's result, the nondominated points of its final population, was evaluated once more, so the evaluations after 2000 are the run's final output.
 
-This small artificial dataset consists of 2 algorithms run on 2 pymoo functions. This data is included with the 'IOHinspector' package, and can also be found on the IOHdata repository. The code use to generate it can be found in 'scripts/pymoo_wrapper.py'. (For more information on running experiments with IOHexperimenter, see [this tutorial](https://github.com/IOHprofiler/IOHexperimenter/blob/master/example/tutorial.ipynb))
+The runs were logged in the IOHexperimenter format, which iohinspector reads, by a small wrapper around pymoo's problems, [`scripts/pymoo_wrapper.py`](https://github.com/IOHprofiler/IOHinspector/blob/main/scripts/pymoo_wrapper.py). The first objective is the column `raw_y`, and the second is a logged column, `F2`.
 
-IOHexperimenter will also be update to include more flexiblity in its multi-objective logging, including logging only pareto non-dominated points. 
+The data is not part of the installed package. It is in the folder [`examples/MO_Data`](https://github.com/IOHprofiler/IOHinspector/tree/main/examples/MO_Data) of the repository, next to this notebook. To run the notebook, clone the repository, install it and open the notebook:
 
-## Step 1: Loading Data
-
-The main component of IOHinspector is the DataManager. It reads data in any supported format (IOHexperimenter, COCO, Nevergrad, or CSV with a column mapping) into four tables: the runs, their descriptors (such as the algorithm name), the performance trace and the search-space positions. It allows for filtering on the meta-data and later loading of only the required performance data. 
-
-```python
-import os
-import iohinspector
+```bash
+git clone --depth 1 https://github.com/IOHprofiler/IOHinspector
+cd IOHinspector
+pip install . jupyter
+jupyter lab examples/MO_Examples.ipynb
 ```
 
-### Initializing the DataManager
+## Step 1: Loading the data
 
-With the data loaded, we can verify whether all runs are present by checking the 'overview' attribute of the created manager
+As in the [single-objective tutorial](https://iohinspector.readthedocs.io/en/latest/tutorials/single-objective/), a `DataManager` reads the data, lists the runs in its `overview`, selects runs on their metadata and loads their performance data.
 
 ```python
+import polars as pl
+
+import iohinspector
+
 manager = iohinspector.DataManager()
 manager.add_folder("MO_Data")  # any format: a folder, a file or an archive
-```
-
-With the data loaded, we can verify whether all runs are present by checking the 'overview' attribute of the created manager
-
-```python
 manager.overview
 ```
 
@@ -86,8 +83,6 @@ shape: (20, 20)
 └────────────┴───────────┴───────────┴───────────┴───┴───────────┴───────────┴───────────┴─────────┘
 ```
 
-To get some summary information, such as the loaded algorithms or functions, we can use the corresponding attributes of the datamanager:
-
 ```python
 manager.algorithms, manager.functions
 ```
@@ -96,86 +91,15 @@ manager.algorithms, manager.functions
 (('NSGA2', 'SMS-EMOA'), (0, 1))
 ```
 
-### Filtering Data
+### Selecting runs
 
-A data manager object also allows for sub-selection of data. This can be done throught the 'select' function, where any set of function ids, algorithms etc. can be provided.
-Runs are identified by the 'run_id' column of the overview, so `select(run_ids=...)` enables more complex selection rules by utilizing the overview as a polars dataframe. Any other overview column can be selected on as well, for example `select(suite=['BBOB'])`.
-
-```python
-# selecting on function id
-manager_sub = manager.select(function_ids=[0])
-```
+`select` keeps the runs with the values you give, such as `function_ids=[0]` for ZDT1 or `algorithms=["NSGA2"]`, and `select(run_ids=...)` takes any set of run ids from the overview. In this data, `source_run_index` counts the runs of each data file from 0, so this selects the third run of each algorithm on ZDT1:
 
 ```python
-manager_sub.overview
-```
-
-```text
-shape: (10, 20)
-┌────────────┬───────────┬───────────┬───────────┬───┬───────────┬───────────┬───────────┬─────────┐
-│ run_id     ┆ algorithm ┆ algorithm ┆ suite     ┆ … ┆ source_ro ┆ best_eval ┆ best_x    ┆ popsize │
-│ ---        ┆ _name     ┆ _info     ┆ ---       ┆   ┆ ws_sha256 ┆ s         ┆ ---       ┆ ---     │
-│ i64        ┆ ---       ┆ ---       ┆ str       ┆   ┆ ---       ┆ ---       ┆ str       ┆ str     │
-│            ┆ str       ┆ str       ┆           ┆   ┆ str       ┆ i64       ┆           ┆         │
-╞════════════╪═══════════╪═══════════╪═══════════╪═══╪═══════════╪═══════════╪═══════════╪═════════╡
-│ 1403937597 ┆ NSGA2     ┆ 10        ┆ unknown_s ┆ … ┆ 26e5fcbbc ┆ 2010      ┆ [0.128061 ┆ 10      │
-│ 381600811  ┆           ┆           ┆ uite      ┆   ┆ 1f28cc237 ┆           ┆ 777221707 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 9f46e3e2d ┆           ┆ 5, 0.0269 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 142…      ┆           ┆ 614…      ┆         │
-│ 5183724732 ┆ NSGA2     ┆ 10        ┆ unknown_s ┆ … ┆ 466a7b6bf ┆ 2010      ┆ [0.952323 ┆ 10      │
-│ 213235562  ┆           ┆           ┆ uite      ┆   ┆ 0bf89ca6b ┆           ┆ 141352498 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 4704742a7 ┆           ┆ 2, 0.0166 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ e3e…      ┆           ┆ 865…      ┆         │
-│ 4392107816 ┆ NSGA2     ┆ 10        ┆ unknown_s ┆ … ┆ ca54911d0 ┆ 2010      ┆ [0.475123 ┆ 10      │
-│ 645632465  ┆           ┆           ┆ uite      ┆   ┆ 9e7bea430 ┆           ┆ 830547608 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 087f47bf9 ┆           ┆ 87,       ┆         │
-│            ┆           ┆           ┆           ┆   ┆ d85…      ┆           ┆ 0.036754… ┆         │
-│ 5047045137 ┆ NSGA2     ┆ 10        ┆ unknown_s ┆ … ┆ e2f84a6c8 ┆ 2010      ┆ [0.401659 ┆ 10      │
-│ 04407033   ┆           ┆           ┆ uite      ┆   ┆ cace8647e ┆           ┆ 602569393 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 9dee2ea47 ┆           ┆ 8, 0.0093 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 8b9…      ┆           ┆ 648…      ┆         │
-│ 1571152123 ┆ NSGA2     ┆ 10        ┆ unknown_s ┆ … ┆ d0481ef82 ┆ 2010      ┆ [0.889550 ┆ 10      │
-│ 200116442  ┆           ┆           ┆ uite      ┆   ┆ 8f82e22e2 ┆           ┆ 489602355 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 140a0577a ┆           ┆ 2, 0.0019 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ f0c…      ┆           ┆ 132…      ┆         │
-│ 8620228976 ┆ SMS-EMOA  ┆ 10        ┆ unknown_s ┆ … ┆ 766cd6725 ┆ 2010      ┆ [0.093117 ┆ 10      │
-│ 605855019  ┆           ┆           ┆ uite      ┆   ┆ d186c422a ┆           ┆ 986658978 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 701272325 ┆           ┆ 22,       ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 93d…      ┆           ┆ 0.008933… ┆         │
-│ 7053012318 ┆ SMS-EMOA  ┆ 10        ┆ unknown_s ┆ … ┆ d27f5f847 ┆ 2010      ┆ [0.386350 ┆ 10      │
-│ 65578899   ┆           ┆           ┆ uite      ┆   ┆ 81541645f ┆           ┆ 043459770 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 8b31027ef ┆           ┆ 1, 0.0085 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 826…      ┆           ┆ 695…      ┆         │
-│ 3322285811 ┆ SMS-EMOA  ┆ 10        ┆ unknown_s ┆ … ┆ cdeebc126 ┆ 2010      ┆ [0.966331 ┆ 10      │
-│ 769658911  ┆           ┆           ┆ uite      ┆   ┆ 64786fd30 ┆           ┆ 972046823 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 49ab8603a ┆           ┆ , 0.02508 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 057…      ┆           ┆ 127…      ┆         │
-│ 5314409718 ┆ SMS-EMOA  ┆ 10        ┆ unknown_s ┆ … ┆ 10228ee21 ┆ 2010      ┆ [0.596055 ┆ 10      │
-│ 971638274  ┆           ┆           ┆ uite      ┆   ┆ b4e049e24 ┆           ┆ 071222991 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ ed3f61ea8 ┆           ┆ 1, 0.0813 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 18d…      ┆           ┆ 842…      ┆         │
-│ 2973268187 ┆ SMS-EMOA  ┆ 10        ┆ unknown_s ┆ … ┆ 2ad7d3d65 ┆ 2010      ┆ [0.982279 ┆ 10      │
-│ 731488488  ┆           ┆           ┆ uite      ┆   ┆ 3568b16b6 ┆           ┆ 570256290 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ b348b9001 ┆           ┆ 5, 0.0842 ┆         │
-│            ┆           ┆           ┆           ┆   ┆ 8ce…      ┆           ┆ 435…      ┆         │
-└────────────┴───────────┴───────────┴───────────┴───┴───────────┴───────────┴───────────┴─────────┘
-```
-
-```python
-import polars as pl
-```
-
-```python
-# selecting based on arbitrary query on overview dataframe
-# source_run_index counts the runs of a data file from 0
 ids = manager.overview.filter(
     (pl.col("function_name") == "pymoo_ZDT1") & (pl.col("source_run_index") == 2)
 )["run_id"]
-manager_sub2 = manager.select(run_ids=ids)
-```
-
-```python
-manager_sub2.overview
+manager.select(run_ids=ids).overview
 ```
 
 ```text
@@ -197,12 +121,12 @@ shape: (2, 20)
 └────────────┴───────────┴───────────┴───────────┴───┴───────────┴───────────┴───────────┴─────────┘
 ```
 
-### Loading in Performance Data
+### Loading performance data
 
-With a given data manager, we have the option to load all corresponding performance data into memory, using the 'load' function. This function has the option to make the performance data monotonic (which is useful for single-objective data, but should be used with caution in this multi-objective context), whether to include the meta-data (e.g. data about the algorithms and problems). For a more fine-grained control of which meta-data to include, the include-columns argument can be used to determine which exact columns (names as in the datamanager's overview) should be included.  
+Load multi-objective data with `monotonic=False`, which keeps every evaluated point. `monotonic=True` is for one objective: it keeps only the rows where the best-so-far value of `raw_y` improved, which here would drop most of the points. `include_meta_data=True` puts the overview's columns, such as the algorithm name, in front of every row.
 
 ```python
-df = manager.load(False, True)
+df = manager.load(monotonic=False, include_meta_data=True)
 df
 ```
 
@@ -238,185 +162,185 @@ shape: (40_160, 23)
 └────────────┴────────────┴────────────┴───────────┴───┴─────────┴───────────┴──────────┴──────────┘
 ```
 
-### Step 2: Indicators over time
+## Step 2: Indicators over time
 
-To illustrate how to go from the DataManager object to the first plot type, we start by loading data for a single population size value. Then, we can manipulate it just as any polars dataframe (or convert to Pandas if that is your prefered dataFrame library). Here, we will make use of the 'add_normalized_objective' helper function from the 'metrics' module, which will add columns ['obj1', 'obj2', ...] as normalized versions of the provided objective columns. 
+A run of a multi-objective algorithm is judged by the set of points it has found so far, through a quality indicator such as the hypervolume. Indicators need the objectives on a common scale: `add_normalized_objectives` from `iohinspector.metrics` adds the columns `obj1`, `obj2`, ..., each objective scaled to [0, 1] between its smallest and its largest value in the data it is given. Scale each problem on its own:
 
-#### Hypervolume
+```python
+def normalised(function_id):
+    "The runs on one problem, with its objectives scaled to [0, 1] as obj1 and obj2"
+    runs = df.filter(pl.col("function_id") == function_id)
+    return iohinspector.metrics.add_normalized_objectives(
+        runs, obj_vars=["raw_y", "F2"]
+    )
 
-Given this normalized data, we can now add our hypervolume indicator. Since calculating anytime hypervolume can be quite time-consuming, we generally only perform this calculation for the runtime-values which will be included in our plot. To get these values, we can use the 'get_sequence' function, indicating minimum, maximum and number of steps on which we want to plot our runtime-axis. 
-Adding the hypervolume indicator at certain steps can be done using the 'add_indicator' function, where an instantiation of the Anytime_Hypervolume class is provided. This class is the one which should receive the reference point, which we set to 1 + 0.1 for each normalized objective in our experiments. 
+
+zdt1, zdt2 = normalised(0), normalised(1)
+```
+
+### Hypervolume
+
+The hypervolume of a set of points is the size of the region that they dominate, up to a reference point: here 1.1 in each scaled objective, so it lies between 0 and 1.21. Computing it at every evaluation is slow, so compute it at a few budgets only: `get_sequence` makes 10 budgets, log-spaced from 10 to 2000, and `add_indicator` adds the indicator, a `HyperVolume`, to every run at those budgets. The result is a polars DataFrame, drawn here with seaborn:
 
 ```python
 import matplotlib.pyplot as plt
 import seaborn as sbs
-import numpy as np
 
-popsize = 100
-funcname = "pymoo_ZDT1"
-
-df = manager.select(function_ids=[0]).load(False, True)
-# Currently, this normalization function assumes that our function was already scaled to have all 0's as the ideal point.
-df = iohinspector.metrics.add_normalized_objectives(df, obj_vars=["raw_y", "F2"])
-# df = iohinspector.metrics.add_normalized_objectives(df, obj_cols = ['raw_y', 'F2'])
-
-# The cast-to-int is there to handle data type differences and prevent duplicate values for function evaluation count
-evals = iohinspector.metrics.get_sequence(
+budgets = iohinspector.metrics.get_sequence(
     10, 2000, 10, cast_to_int=True, scale_log=True
 )
-
-
-hv_indicator = iohinspector.indicators.anytime.HyperVolume(reference_point=[1.1, 1.1])
-df_hv = iohinspector.indicators.add_indicator(
-    df, hv_indicator, obj_vars=["obj1", "obj2"], evals=evals
+hypervolume = iohinspector.indicators.HyperVolume(reference_point=[1.1, 1.1])
+zdt1_hv = iohinspector.indicators.add_indicator(
+    zdt1, hypervolume, obj_vars=["obj1", "obj2"], evals=budgets
 )
 
-plt.figure(figsize=(16, 9))
+plt.figure(figsize=(6.4, 4), layout="constrained")
 sbs.lineplot(
-    df_hv.to_pandas(), x="evaluations", y=hv_indicator.var_name, hue="algorithm_name"
+    zdt1_hv.to_pandas(),
+    x="evaluations",
+    y="HyperVolume",
+    hue="algorithm_name",
+    style="algorithm_name",
+    markers=True,
 )
-plt.ylabel("Hypervolume")
-plt.xlim(10, 2000)
-plt.xlabel("Evaluations")
 plt.xscale("log")
+plt.xlabel("Function evaluations")
+plt.ylabel("Hypervolume")
+plt.title("Hypervolume on ZDT1");
 ```
 
-![output of cell 24](../assets/tutorials/multi-objective-24.png)
+![Hypervolume on ZDT1 of NSGA2 (solid line, round markers) and SMS-EMOA (dashed line, crosses) at 10 budgets from 10 to 2000 evaluations, on a log scale: the mean over the runs with a shaded band. Both rise from about 0.48 to about 1.1 and their bands overlap; SMS-EMOA ends slightly higher.](../assets/tutorials/multi-objective-12.png)
 
-As seen in the cell above, when plotting, we convert the polars dataframe to pandas, and use seaborn as our plotting interface. Note that specific helper functions for plotting are also available, to further simplify creating standard plots, which handle this internally. An example of this is shown in the cell below. Note that for further customizability, this function returns the exact data used for plotting as a polars dataframe.
+`plot_indicator_over_time` computes and draws the same in one call, and returns the axes and the data it drew. Here on ZDT2, at 50 budgets:
 
 ```python
-df = manager.select(function_ids=[1]).load(False, True)
-df = iohinspector.metrics.add_normalized_objectives(df, obj_vars=["raw_y", "F2"])
-hv_indicator = iohinspector.indicators.anytime.HyperVolume(reference_point=[1.1, 1.1])
-
-df_hv = iohinspector.plots.plot_indicator_over_time(
-    df,
+ax, zdt2_hv = iohinspector.plots.plot_indicator_over_time(
+    zdt2,
     ["obj1", "obj2"],
-    hv_indicator,
+    hypervolume,
     eval_min=10,
     eval_max=2000,
     eval_steps=50,
-    by=["algorithm_name"],
+    plot_args={"title": "Hypervolume on ZDT2"},
 )
 ```
 
-![output of cell 26](../assets/tutorials/multi-objective-26.png)
+![Hypervolume on ZDT2 of NSGA2 (blue, solid) and SMS-EMOA (vermillion, dashed) at 50 budgets from 10 to 2000 evaluations, on a log scale: the mean over the runs with a light band for its 95% confidence interval, each line named at its right end. Both rise from about 0.36 to about 1.03, and their bands overlap throughout.](../assets/tutorials/multi-objective-14.png)
 
-#### IGD+
+### IGD+
 
-Similar to hypervolume, we can calculate IGD+ at a subsampled set of runtime values. However, IGD+ requires a reference set instead of a single point. While for the functions we use from pymoo, some reference sets are provided, this might not generally be the case for any problem. As such, we sometimes need to estimate the reference set from the existing performance data. This leads to an important tradeoff: to get the most accurate reference set, we need to filter the final non-dominated points from all runs on the chosen problem, which can become quite a large set. Subsequent usage of this large reference set for IGD+ calculation can become very CPU-intensive. Because of this, we provide the option to subsample the non-dominated points down to a small subset. 
+IGD+ measures how far the points found are from a reference set, an approximation of the Pareto front; smaller is better. pymoo knows the fronts of its problems, but for other problems the reference set has to come from the data: `get_reference_set` takes the nondominated points of all the runs, and keeps a random subset of at most 1000 of them, because IGD+ is slow on a large reference set.
 
 ```python
-df = manager.select(function_ids=[1]).load(False, True)
-df = iohinspector.metrics.add_normalized_objectives(df, obj_vars=["raw_y", "F2"])
-ref_set = iohinspector.indicators.get_reference_set(df, ["obj1", "obj2"], 1000)
+reference_set = iohinspector.indicators.get_reference_set(zdt2, ["obj1", "obj2"], 1000)
+igd_plus = iohinspector.indicators.IGDPlus(reference_set=reference_set)
 
-igdp_indicator = iohinspector.indicators.anytime.IGDPlus(reference_set=ref_set)
-
-df_igdp = iohinspector.plots.plot_indicator_over_time(
-    df,
+ax, zdt2_igd = iohinspector.plots.plot_indicator_over_time(
+    zdt2,
     ["obj1", "obj2"],
-    igdp_indicator,
+    igd_plus,
     eval_min=10,
     eval_max=2000,
     eval_steps=50,
-    by=["algorithm_name"],
+    plot_args={"title": "IGD+ on ZDT2"},
 )
 ```
 
-![output of cell 28](../assets/tutorials/multi-objective-28.png)
+![IGD+ on ZDT2 of NSGA2 (blue, solid) and SMS-EMOA (vermillion, dashed) at 50 budgets from 10 to 2000 evaluations, on a log scale: the mean over the runs with a light band for its 95% confidence interval, each line named at its right end. Both fall from about 0.65 to about 0.1, and their bands overlap throughout.](../assets/tutorials/multi-objective-16.png)
 
-### Step 3: Aggregation via the ECDF
+## Step 3: An ECDF over both problems
 
-After calculating the indicator values, for example hypervolume, we can also aggregate performance across multiple functions. To avoid problems related to different scaling of indicators between functions (here: between the 2 and 3-objective problems), we can transform the objective values to [0,1]. This is similar to the common ECDF-curves which are used in single-objective optimization (when the target-based version is replaced by a normalization / other transformation function). The resulting curves then showcase the overall performance of the selected algorithm over the full set of aggregated benchmark problems.  
-
-Note: More convenience functions for plotting ECDFs and related visualizations will be added in a future release
+The ECDF of single-objective benchmarking aggregates over problems, and it can do so for an indicator that is on one scale on every problem. With each problem's objectives scaled to [0, 1] and the reference point at 1.1, the hypervolume lies between 0 and 1.21 on both problems. Take it as a value to maximise, with targets spread evenly over [0, 1.21]: the fraction of the targets that a run has reached within a budget is then its hypervolume divided by 1.21, and the ECDF, averaged over the runs and the two problems, is the mean of that fraction. `plot_ecdf` draws it with `maximization=True`, the bounds `f_min=0` and `f_max=1.21`, and `scale_f_log=False` for an even spread:
 
 ```python
-df = manager.load(False, True)
-df = iohinspector.metrics.add_normalized_objectives(df, obj_vars=["raw_y", "F2"])
-evals = iohinspector.metrics.get_sequence(
-    10, 2000, 2000, cast_to_int=True, scale_log=False
+budgets = iohinspector.metrics.get_sequence(
+    10, 2000, 50, cast_to_int=True, scale_log=True
 )
-hv_indicator = iohinspector.indicators.anytime.HyperVolume(reference_point=[1.1, 1.1])
-df_hv = iohinspector.indicators.add_indicator(
-    df, hv_indicator, obj_vars=["obj1", "obj2"], evals=evals
+both_hv = iohinspector.indicators.add_indicator(
+    pl.concat([zdt1, zdt2]), hypervolume, obj_vars=["obj1", "obj2"], evals=budgets
 )
-df_hv = df_hv.with_columns((pl.col("HyperVolume") / 1.21).alias("eaf"))
-```
 
-```python
-_ = iohinspector.plots.plot_single_function_fixed_budget(
-    df_hv, fval_var="eaf", maximization=True
+ax, hv_ecdf = iohinspector.plots.plot_ecdf(
+    both_hv,
+    fval_var="HyperVolume",
+    maximization=True,
+    f_min=0,
+    f_max=1.21,
+    scale_f_log=False,
+    eval_values=budgets,
+    plot_args={"title": "ECDF of the hypervolume on ZDT1 and ZDT2"},
 )
 ```
 
-![output of cell 32](../assets/tutorials/multi-objective-32.png)
+![ECDF of the hypervolume over ZDT1 and ZDT2: the fraction of targets reached, the mean hypervolume divided by 1.21, from 0 to 1, of NSGA2 (blue, solid) and SMS-EMOA (vermillion, dashed) against the evaluations from 10 to 2000, on a log scale. The two lines almost coincide, rising from about 0.35 to about 0.86.](../assets/tutorials/multi-objective-18.png)
 
-### Step 4: Plotting the empirical attainment
+## Step 4: The empirical attainment function
 
-In addition to the over-time analyses, we can also create more standard visualizations. For example, we can plot the EAF, both for the full set of non-dominated points found as well as for the final population only. This can be done here thanks to the way in which we set up our experiments, where after the full budget is used we evaluate the final population (the output of the algoritm) again. By filtering based on evaluation number we can thus distinguish what evaluations belong to the final set proposed by the algorithm. 
-
-In addition to plotting these EAF's separately, we can calculate the EAF-differences and visualize them. 
+The empirical attainment function (EAF) of a set of runs gives, for each point of the objective space, the fraction of the runs that attained it, that is, found a point that dominates it. `plot_eaf_pareto` draws it from all the points that the runs evaluated; here NSGA2 on ZDT1:
 
 ```python
-df = manager.select(function_ids=[0], algorithms=["NSGA2"]).load(False, False)
-df = iohinspector.metrics.add_normalized_objectives(df, obj_vars=["raw_y", "F2"])
-iohinspector.plots.plot_eaf_pareto(df, "obj1", "obj2")
+ax, nsga2_eaf = iohinspector.plots.plot_eaf_pareto(
+    zdt1.filter(pl.col("algorithm_name") == "NSGA2"),
+    "obj1",
+    "obj2",
+    plot_args={"title": "EAF of NSGA2 on ZDT1, all evaluated points"},
+)
 ```
 
-```text
-(<Axes: title={'center': 'Pareto EAF'}, xlabel='obj1', ylabel='obj2'>,
- shape: (278, 3)
- ┌───────────┬──────────┬─────┐
- │ obj1      ┆ obj2     ┆ eaf │
- │ ---       ┆ ---      ┆ --- │
- │ f64       ┆ f64      ┆ f64 │
- ╞═══════════╪══════════╪═════╡
- │ 0.0       ┆ 0.27846  ┆ 0.2 │
- │ 4.9289e-7 ┆ 0.231651 ┆ 0.2 │
- │ 4.9289e-7 ┆ 0.27846  ┆ 0.4 │
- │ 0.000002  ┆ 0.29308  ┆ 0.6 │
- │ 0.000003  ┆ 0.258411 ┆ 0.4 │
- │ …         ┆ …        ┆ …   │
- │ 0.982262  ┆ 0.01558  ┆ 0.6 │
- │ 0.983206  ┆ 0.004345 ┆ 0.4 │
- │ 0.993872  ┆ 0.0      ┆ 0.2 │
- │ 0.994903  ┆ 0.027837 ┆ 1.0 │
- │ 0.997432  ┆ 0.009963 ┆ 0.6 │
- └───────────┴──────────┴─────┘)
-```
+![Heat map of the EAF of NSGA2 on ZDT1 from all evaluated points: objective 1 from 0 to 1 on the x axis, objective 2 from about 0.04 to 0.3 on the y axis, and the colour the fraction of the five runs that attained each region, in steps of 0.2 from light to dark blue, white for none. The region that every run attained lies above a stepped band that falls from objective 2 near 0.3 at objective 1 = 0 to near 0.06 at objective 1 = 1; below the band no run attained anything.](../assets/tutorials/multi-objective-20.png)
 
-![output of cell 34](../assets/tutorials/multi-objective-34.png)
+### The final populations
 
-### Step 5: Robust Ranking
-
-The final visualization we highlight here consists of a robust ranking plot generated at several different budgets. For this, we use the 'robustranking' package. 
+The rows after evaluation 2000 are each run's result, so a filter on `evaluations` gives the EAF of what the algorithm returned:
 
 ```python
-df = manager.select(function_ids=[0]).load(False, True)
-df = iohinspector.metrics.add_normalized_objectives(df, obj_vars=["raw_y", "F2"])
+final = zdt1.filter(pl.col("evaluations") > 2000)
 
-# The cast-to-int is there to handle data type differences and prevent duplicate values for function evaluation count
-evals = [10, 100, 1000, 2000]
-
-ref_set = iohinspector.indicators.get_reference_set(df, ["obj1", "obj2"])
-
-igdp_indicator = iohinspector.indicators.anytime.IGDPlus(reference_set=ref_set)
-
-iohinspector.plots.plot_robustrank_changes(df, ["obj1", "obj2"], evals, igdp_indicator)
+ax, nsga2_final_eaf = iohinspector.plots.plot_eaf_pareto(
+    final.filter(pl.col("algorithm_name") == "NSGA2"),
+    "obj1",
+    "obj2",
+    plot_args={"title": "EAF of NSGA2 on ZDT1, final populations"},
+)
 ```
 
-```text
-(<Axes: >,
- {'10': <robustranking.comparison.bootstrap_comparison.BootstrapComparison at 0x129f29cd0>,
-  '100': <robustranking.comparison.bootstrap_comparison.BootstrapComparison at 0x12d9a31d0>,
-  '1000': <robustranking.comparison.bootstrap_comparison.BootstrapComparison at 0x129f4a870>,
-  '2000': <robustranking.comparison.bootstrap_comparison.BootstrapComparison at 0x124abe660>})
+![Heat map of the EAF of NSGA2 on ZDT1 from the final populations only, on the same axes and scale: the same stepped band, with fewer and coarser steps, as each run returned 10 points.](../assets/tutorials/multi-objective-22.png)
+
+### Differences between the algorithms
+
+`plot_eaf_diffs` shows where the EAFs of two sets of runs differ. The colour of a region is the number of runs of the first set (NSGA2) that attained it, less the number of runs of the second (SMS-EMOA): positive (blue) where NSGA2 attains it more often, negative (vermillion) where SMS-EMOA does, and white where both attain it equally often. The objectives of both were scaled together, in `zdt1`, so their points compare. Here on the final populations:
+
+```python
+ax, final_differences = iohinspector.plots.plot_eaf_diffs(
+    final.filter(pl.col("algorithm_name") == "NSGA2"),
+    final.filter(pl.col("algorithm_name") == "SMS-EMOA"),
+    "obj1",
+    "obj2",
+    plot_args={"title": "EAF of NSGA2 less EAF of SMS-EMOA on ZDT1, final populations"},
+)
 ```
 
-![output of cell 36](../assets/tutorials/multi-objective-36.png)
+![Heat map of the EAF difference on ZDT1 between the final populations of NSGA2 and SMS-EMOA: overlapping rectangles in a band along the front, coloured by the number of NSGA2 runs less the number of SMS-EMOA runs that attained each region, on a scale centred on 0 from -5 (dark vermillion, SMS-EMOA attains more) to 5 (dark blue, NSGA2 attains more), white where both attain it equally often. Most of the band is vermillion, between -1 and -3, where more of SMS-EMOA's runs attain it; a few small regions are blue, +1 or +2.](../assets/tutorials/multi-objective-24.png)
 
-## Further metrics
-This tutorial is a work-in-progress, more examples will be added in future releases. 
+## Step 5: Robust ranking
+
+The `robustranking` package ranks algorithms on an indicator with bootstrap confidence intervals, and puts algorithms whose difference is not significant into one group. `plot_robustrank_changes` draws the ranking at several budgets: each algorithm's rank at each budget (the first at the top) joined by a line to its rank at the next, its name at both ends, and a grey bar behind the algorithms of one group, which are not significantly different. The data must be one problem; here ZDT1, on IGD+ with a reference set from the runs on ZDT1. With 5 runs per algorithm, robustranking warns that its bootstrap has few distinct samples; the warning is turned off here.
+
+```python
+import warnings
+
+warnings.filterwarnings("ignore", module="robustranking")
+
+zdt1_igd_plus = iohinspector.indicators.IGDPlus(
+    reference_set=iohinspector.indicators.get_reference_set(zdt1, ["obj1", "obj2"])
+)
+ax, rankings = iohinspector.plots.plot_robustrank_changes(
+    zdt1, ["obj1", "obj2"], [10, 100, 1000, 2000], zdt1_igd_plus
+)
+```
+
+![Robust ranking on ZDT1 by IGD+ at 10, 100, 1000 and 2000 evaluations, rank 1 on top and each algorithm's name at both ends: NSGA2 is ranked first at 10 evaluations and SMS-EMOA first from 100 on, so their lines cross once; at every budget a grey bar spans both ranks, so the difference is not significant.](../assets/tutorials/multi-objective-26.png)
+
+## Where to go next
+
+The [plots guide](https://iohinspector.readthedocs.io/en/latest/guide/plots/) shows every plot function, and the [metrics guide](https://iohinspector.readthedocs.io/en/latest/guide/metrics/#multi-objective) lists the other indicators, R2 and the epsilon indicator, and the final nondominated points (`NonDominated`).

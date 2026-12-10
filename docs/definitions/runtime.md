@@ -1,12 +1,9 @@
 # Runtime metrics (fixed target)
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix rows: "ERT, PAR-k, runtime summary with quantiles"; the runtime
-half of "Runtime and value samples".
-Implemented in: I10 (hitting times), I11 (summaries:
-`iohinspector.metrics.aggregate_running_time`); the ERT over several pairs
-(RT-7) in I37 (`get_ert_over_pairs`), decided by the user on 2026-12-09.
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: [`iohinspector.align`](../reference/align.md#iohinspector.align) (hitting times) and
+[`iohinspector.metrics.aggregate_running_time`](../reference/metrics.md#iohinspector.metrics.aggregate_running_time) (summaries); the ERT over several
+pairs (RT-7) in [`get_ert_over_pairs`](../reference/metrics.md#iohinspector.metrics.get_ert_over_pairs), decided by the maintainers on 2026-12-09.
 Sources: [IOHanalyzer], [cocopp], [iohinspector], [Hansen2016pa],
 [Fleming1986]; see [references](references.md).
 
@@ -90,15 +87,14 @@ Type 3 always returns an observed run length (or ∞). numpy's `method="closest_
 checked against R's `quantile(type = 3)` on random integer samples of size 1 to
 26 at those nine probabilities; numpy `inverted_cdf`, `linear` and
 `median_unbiased` matched R types 1, 7 and 8 in the same check. polars has no
-type 3, so I11 must use numpy or an explicit formula. The `q50` column (type 3)
+type 3, so iohinspector computes it with an explicit formula. The `q50` column (type 3)
 and the `median` column (type 7) can differ by half the gap between the two
 middle values; both are kept.
 
 ### ERT over several pairs
 
 The Workbench's Measures window gives one ERT(t) per group over the pairs of
-its scope, and can rank the groups by it (W30; Workbench design, ioh-web
-`design/w19/bench/README.md`, sections 7 and 12, "Highlighting"). The
+its scope, and can rank the groups by it (the Workbench design, "Highlighting"). The
 ERT above is defined per run set, on one (function, dimension) pair. Over
 several pairs, for a group A, the pairs P that are compared (EC-2 of
 [ecdf](ecdf.md): the pairs every compared group has, or each group's own with
@@ -191,7 +187,7 @@ EC-2).
   percentile function, Hyndman–Fan type 5 (`cocopp/toolsstats.py` 520–544:
   position −0.5 + pN, linear interpolation). These are percentiles of a
   bootstrapped runtime distribution, not a confidence interval for ERT, and
-  are not part of the IOHanalyzer parity list.
+  are not among the IOHanalyzer features these definitions cover.
 - Over functions: aRT is only computed per (function, dimension, target).
   The ERT loss ratio (`cocopp/pplogloss.py`), the ratio of an algorithm's ERT
   to a reference algorithm's at targets the algorithm reached within each
@@ -217,7 +213,7 @@ Hitting times come from `align_data` (`align.py` 8–67); see
 
 ## Differences
 
-| Item | IOHanalyzer | cocopp | iohinspector 0.0.8 | Proposed |
+| Item | IOHanalyzer | cocopp | iohinspector 0.0.8 | Decided |
 |---|---|---|---|---|
 | Charge of a failed run in ERT | max budget in the run set (JSON data: max logged evaluation) | own `maxevals` | max evaluation in the whole frame | own B_i, capped at C |
 | ERT with no success | Inf | inf | inf | +∞ |
@@ -230,47 +226,47 @@ Hitting times come from `align_data` (`align.py` 8–67); see
 
 ## Decisions
 
-- **RT-1.** A failed run is charged its own evaluations, min(B_i, C), with B_i
+- **RT-1.**{ #rt-1 } A failed run is charged its own evaluations, min(B_i, C), with B_i
   from the run metadata. This is the COCO definition and differs from
   IOHanalyzer whenever budgets differ between runs, and for all
   IOHexperimenter JSON data that log improvements only.
-- **RT-2.** ERT with no success is +∞, shown as "∞"; with no runs it is null.
-- **RT-3.** PAR-k uses one cutoff κ per run set: C when set, otherwise
+- **RT-2.**{ #rt-2 } ERT with no success is +∞, shown as "∞"; with no runs it is null.
+- **RT-3.**{ #rt-3 } PAR-k uses one cutoff κ per run set: C when set, otherwise
   max_i B_i. k is a parameter with default k = 10 (the usual PAR-10) in
   Python and on the website alike; the website's IOHanalyzer default of 1 is
-  not kept. The column is named `par_{k}`. Decided by the D6 review (dvermetten, 2026-11-06).
-- **RT-4.** mean, median and sd are conditional on success and computed over
+  not kept. The column is named `par_{k}`. Decided in review (Diederick Vermetten, 2026-11-06).
+- **RT-4.**{ #rt-4 } mean, median and sd are conditional on success and computed over
   successful runs only, next to `n_runs` and `n_success`.
-- **RT-5.** Runtime quantiles are Hyndman–Fan type 3 at 2, 5, 10, 25, 50,
+- **RT-5.**{ #rt-5 } Runtime quantiles are Hyndman–Fan type 3 at 2, 5, 10, 25, 50,
   75, 90, 95 and 98 %, by default over all runs with unfinished runs counted
   as +∞ (unconditional, so they match the ECDF); `include_unfinished = False`
   restricts them to successful runs. The median stays the conventional sample
-  median, over successful runs (RT-4). Decided by the D6 review (dvermetten, 2026-11-06).
-- **RT-6.** Runs are pooled over instances without balancing. With the usual
+  median, over successful runs (RT-4). Decided in review (Diederick Vermetten, 2026-11-06).
+- **RT-6.**{ #rt-6 } Runs are pooled over instances without balancing. With the usual
   design (equal runs per instance) this equals cocopp's balanced value.
-- **RT-7.** The ERT of a group over several pairs is the geometric mean of
+- **RT-7.**{ #rt-7 } The ERT of a group over several pairs is the geometric mean of
   its per-pair ERTs (RT-1) at one target per pair, over the pairs of EC-2
   (common by default, with the warning), each pair with equal weight;
   optionally of the ERTs divided by the dimension. It is +∞ when the group has
   no success on some pair (RT-2), and the result gives `n_pairs`, `n_solved`,
   `n_runs`, `n_success` and `success_ratio` (the mean of the pairs' p_s).
-  Decided by the user on 2026-12-09 (Q-RT-3); `aggregate = "arithmetic"` and
+  Decided by the maintainers on 2026-12-09 (Q-RT-3); `aggregate = "arithmetic"` and
   `"pooled"` give the alternatives (a) and (b) below.
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-RT-1 (agreeing k defaults): k = 10 is the default. See RT-3.
 - Q-RT-2 (unconditional quantiles): quantiles include unfinished runs by
   default. See RT-5.
 
-Remaining points for H1: none. Q-DS-2 (one PAR-k convention for DSC and the
-summary) is applied on the DSC page.
+Q-DS-2 (one PAR-k convention for DSC and the summary) is applied on the DSC
+page.
 
-## Questions decided by the user
+## Questions decided by the maintainers
 
-- **Q-RT-3. ERT at a target over several pairs (RT-7).** W30 gives the
-  Measures window's ERT(t) on the focus pair only, because nothing was
-  defined. Options:
+- **Q-RT-3. ERT at a target over several pairs (RT-7).**{ #q-rt-3 } The Workbench
+  design of the IOHanalyzer website gave the Measures window's ERT(t) on the
+  focus pair only, because nothing was defined. Options:
   - (geometric, RT-7) the geometric mean of the per-pair ERTs, equal weight
     per pair; scale-free in the sense above, +∞ if any pair is unsolved;
   - (a) the arithmetic mean of the per-pair ERTs (`aggregate =
@@ -291,9 +287,9 @@ summary) is applied on the DSC page.
   Recommendation: the geometric mean with (i); a website that ranks by ERT(t)
   ranks groups with ERT_A = +∞ by `n_solved` (more first), as the rank table
   puts +∞ last (EC-8). The pooled and arithmetic forms are available but not
-  recommended. **Decided** (user, 2026-12-09): the recommendation.
+  recommended. **Decided** (maintainers, 2026-12-09): the recommendation.
 
-## Implementation (I37)
+## Implementation: ERT over several pairs
 
 `metrics.get_ert_over_pairs(data, targets, by)` in `metrics/fixed_target.py`.
 `targets` is a target table (`function_id`, `dimension`, `target`; one target

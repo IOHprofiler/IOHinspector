@@ -5,11 +5,11 @@ or named by ``format``; custom CSV needs a column mapping) and writes the datase
 The input is a file, a folder, or an archive (zip, tar and compressed tar), and
 archives inside folders and archives are opened too (``iohinspector.io.archive``).
 A file inside an archive gets the source path ``<archive path>/<member path>``
-(``docs/guide/format.md``), and the manifest lists the archives.
+(see "Source paths" in the dataset format), and the manifest lists the archives.
 
-Descriptors (D17) can be added to every run: ``tags`` (``key=value``, origin
-``user``) and ``tags_from_path``, a pattern matched against each run's source
-file (origin ``path``). ``docs/guide/convert-verify.md`` describes both.
+Descriptors can be added to every run: ``tags`` (``key=value``, origin ``user``)
+and ``tags_from_path``, a pattern matched against each run's source file (origin
+``path``). The user guide's page "Convert and verify" describes both.
 """
 
 from __future__ import annotations

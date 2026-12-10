@@ -5,7 +5,17 @@ import polars as pl
 
 from .._upgrade import upgrade_hints
 from ..metrics.fixed_target import aggregate_running_time
-from .utils import LinePlotArgs, _canvas, _create_plot_args, _measure_lines, _measures
+from . import style
+from .utils import (
+    LinePlotArgs,
+    _canvas,
+    _create_plot_args,
+    _line_legend,
+    _lines,
+    _measures,
+)
+
+RUNNING_TIMES = {"ERT": "ERT", "median": "Median running time", "par_10": "PAR10"}
 
 
 @upgrade_hints
@@ -29,7 +39,7 @@ def plot_single_function_fixed_target(
 
     Newer: the figure kind "ert" of ``iohinspector.figures`` draws the ERT of one function across dimensions at a target; the ERT over targets has no kind yet, for
     publication and the website: ``render(FigureSpec(panels=[Panel("ert")]), data)``.
-    This function stays as it is.
+    This function keeps its arguments and results.
 
     Visualizes how much computational budget (evaluations) algorithms need to reach specific target
     performance levels, allowing comparison of algorithm efficiency across different difficulty targets.
@@ -39,8 +49,7 @@ def plot_single_function_fixed_target(
         eval_var (str, optional): Which column contains the evaluation counts. Defaults to "evaluations".
         fval_var (str, optional): Which column contains the function/objective values. Defaults to "raw_y".
         by (Sequence[str], optional): The columns whose values tell the lines apart:
-            runs
-            columns or descriptors. Defaults to ["algorithm_name"].
+            runs columns or descriptors. Defaults to ["algorithm_name"].
         f_min (float, optional): Minimum function value bound for target range. If None, uses data minimum. Defaults to None.
         f_max (float, optional): Maximum function value bound for target range. If None, uses data maximum. Defaults to None.
         scale_f_log (bool, optional): Whether function values should be log-scaled for target sampling. Defaults to True.
@@ -53,21 +62,30 @@ def plot_single_function_fixed_target(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (str, optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | LinePlotArgs, optional): Plot styling arguments. Can include:
-            - title (str): Plot title. Defaults to "Fixed-Target Plot".
-            - xlabel (str): X-axis label. Defaults to fval_var value.
-            - ylabel (str): Y-axis label. Defaults to "value".
+
+            - title (str): Plot title. Defaults to none.
+            - xlabel (str): X-axis label. Defaults to "Target value (better →)".
+            - ylabel (str): Y-axis label. Defaults to "ERT (evaluations)", after the
+              measure ("Median running time (evaluations)", "PAR10 (evaluations)");
+              "Running time (evaluations)" for several measures.
             - xscale (str): X-axis scale. Defaults to "log".
             - yscale (str): Y-axis scale ("log" or "linear"). Defaults to "log" if scale_f_log=True.
-            - reverse_xaxis (bool): Whether to reverse x-axis. Defaults to True for minimization, False for maximization.
-            - line_colors (Sequence[str]): Colors for different lines. Defaults to seaborn palette.
-            - figsize (Tuple[float, float]): Figure size. Defaults to (16, 9).
+            - reverse_xaxis (bool): Whether to reverse x-axis, so that better targets lie to
+              the right. Defaults to True for minimization, False for maximization.
+            - line_colors (Sequence[str] | dict): Colors for the groups. Defaults to the
+              house palette (Okabe-Ito); each group also has its own marker, and its own
+              line style for one measure (several measures take a line style each).
+            - figsize (Tuple[float, float]): Figure size. Defaults to (6.4, 4.0).
             - All other LinePlotArgs parameters (xlim, ylim, grid, legend, fontsize, etc.).
+
+            With up to six groups each line is labelled at its right end; set
+            ``legend=True`` for a legend box at ``legend_loc`` instead.
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            processed
-            (melted/filtered) dataframe used to create the plot.
+            processed (melted/filtered) dataframe used to create the plot.
     """
+    # #lizard forgives  (the docstring documents every argument)
 
     dt_agg = aggregate_running_time(
         data,
@@ -81,12 +99,11 @@ def plot_single_function_fixed_target(
         maximization=maximization,
     )
     dt_plot = _measures(dt_agg, fval_var, by, measures)
-    pdf = dt_plot.to_pandas()
 
     plot_args = _create_plot_args(
         LinePlotArgs(
-            xlabel=fval_var,
-            title="Fixed-Target Plot",
+            xlabel="Target value (better \u2192)",
+            ylabel=_running_time(measures),
             xscale="log",
             yscale="log" if scale_f_log else "linear",
             reverse_xaxis=not maximization,
@@ -94,7 +111,19 @@ def plot_single_function_fixed_target(
         plot_args,
     )
 
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name) as ax:
-        _measure_lines(pdf, fval_var, by, plot_args, ax)
+        _line_legend(
+            ax, plot_args, *_lines(ax, dt_plot, fval_var, "value", by, plot_args)
+        )
 
     return ax, dt_plot
+
+
+def _running_time(measures: Iterable[str]) -> str:
+    """The y label: the measure in words, in evaluations."""
+    names = list(dict.fromkeys(measures))
+    if len(names) > 1:
+        return "Running time (evaluations)"
+    name = names[0]
+    return f"{RUNNING_TIMES.get(name, style.measure(name).capitalize())} (evaluations)"

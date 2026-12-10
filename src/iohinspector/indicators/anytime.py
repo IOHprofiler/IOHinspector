@@ -182,6 +182,9 @@ try:
 except ImportError:
 
     class R2:
+        """The R2 indicator over time, which needs pymoo for its reference
+        directions; without pymoo installed it only warns when it is made."""
+
         def __init__(self, *args, **kwargs):
             import warnings
 

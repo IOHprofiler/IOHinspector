@@ -38,4 +38,4 @@ Comparison for the DSC functions and the original EAF papers for the attainment 
 ## Acknowledgments
 
 IOHinspector was established as a collaboration between Diederick Vermetten, Jeroen Rook, Oliver L.
-Preuß, Jacob de Nobel, Carola Doerr, Manuel López-Ibañez, Heike Trautmann and Thomas Bäck.
+Preuß, Jacob de Nobel, Carola Doerr, Manuel López-Ibáñez, Heike Trautmann and Thomas Bäck.

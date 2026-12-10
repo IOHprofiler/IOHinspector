@@ -1,5 +1,5 @@
 """Runtime and value samples, histograms and violin data
-(``docs/definitions/distributions.md``, DI-1 to DI-4)."""
+(Definitions: Distributions, DI-1 to DI-4)."""
 
 import math
 from collections.abc import Iterable, Sequence

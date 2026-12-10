@@ -1,6 +1,6 @@
 # Convert and verify
 
-Two commands turn benchmark logs into datasets of the [storage format](format.md) and check the result against the logs. Both are installed as `iohinspector`, and are also available from Python (`iohinspector.convert.convert`, `iohinspector.verify.verify`).
+Two commands turn benchmark logs into datasets of the [dataset format](format.md) and check the result against the logs. Both are installed as `iohinspector`, and are also available from Python (`iohinspector.convert.convert`, `iohinspector.verify.verify`). [Converting data](../getting-started/converting-data.md) walks through both on the example data; this page has every option and what `verify` checks. Open a converted dataset with `DataManager.add_dataset`.
 
 ```text
 iohinspector convert SOURCE DATASET [--format F] [--mapping FILE] [--dataset-id ID]
@@ -25,7 +25,7 @@ Readers are tried in the order of `iohinspector.io.READERS`, so a new reader is 
 
 ### Descriptors
 
-Every reader stores all the attributes its source has as descriptors (D17). Two options add more, to every run:
+Every reader stores all the attributes its source has as [descriptors](data-model.md#descriptors). Two options add more, to every run:
 
 - `--tag key=value` adds a string; `--tag key:int=value` (or `float`, `bool`) gives it a type. The origin is `user`. Repeat the option for several tags.
 - `--tags-from-path PATTERN` takes descriptors from each run's source path, with the origin `path`. In the pattern, `{key}` captures text within one path part, `{key:int}` (or `float`, `bool`) also types it, and `*` matches any text within one part. The pattern matches the whole source path or its leading parts. For example, `{algorithm_name}/{budget_factor:int}x*` on `cma/100xD/data_f1/IOHprofiler_f1_DIM5.dat` gives `algorithm_name = "cma"` and `budget_factor = 100`. Every run's path must match.
@@ -46,7 +46,7 @@ It checks:
 - the sha256 and size of every source file and archive in the manifest; a listed file that is missing, or a file the manifest records as missing that is now present, is a mismatch;
 - each data file's line count against `sources[].data_rows`;
 - per run of every data file: the number of data rows, the first and last evaluation, and the best value (smallest or largest, by the run's `maximization`; NaN ignored);
-- per run, the hash of its data lines against `runs.source_rows_sha256` (the rule in [format.md](format.md#runsparquet): tokens split at the separator, joined by one space, one `\n`-terminated line per row);
+- per run, the hash of its data lines against `runs.source_rows_sha256` (the rule in [runs.parquet of the dataset format](format.md#runsparquet): tokens split at the separator, joined by one space, one `\n`-terminated line per row);
 - per run, an order-sensitive fingerprint of every (evaluations, value) pair against the trace, so a change on either side is found;
 - that every trace row belongs to a verified source run, and that dataset runs beyond a file's runs have no hash.
 

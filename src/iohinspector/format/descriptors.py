@@ -1,4 +1,4 @@
-"""Descriptors (decision D17): named, typed values that describe runs.
+"""Descriptors: named, typed values that describe runs.
 
 ``descriptors.parquet`` has one row per run and key. The value is kept exactly: its
 type in ``type``, canonical text in ``value``, and a typed copy in ``value_int``,

@@ -42,7 +42,7 @@ def runs_of(
     of the run's group of ``by``) and B_i as ``evals_used``: the evaluations the run
     used by the run metadata (``DataManager.load(include_columns=["evals_used"])``),
     or else (also where it is null) its last logged evaluation, which is less for a
-    source that does not log the final evaluation (``docs/definitions/runtime.md``).
+    source that does not log the final evaluation (Definitions: Runtime).
 
     Metrics align and group on ``run_id`` and ``run_set`` and join the ``by``
     columns afterwards (``name_run_sets``): several times faster than on ``by``."""
@@ -110,7 +110,7 @@ def get_sequence(
 
 
 def group_label(by: Sequence[str], template: str | None = None) -> pl.Expr:
-    """The label of each row's group of ``by`` (D17), from ``template``: text with
+    """The label of each row's group of ``by``, from ``template``: text with
     ``{name}`` placeholders for ``by`` columns, such as ``"{algorithm_name}
     (sigma {sigma})"``. The default joins the values with ``", "``; a missing value
     reads ``null``. The expression is named ``label``.
@@ -207,7 +207,9 @@ def add_normalized_objectives(
         obj_vars (Iterable[str]): Which columns contain the objective values to normalize.
         max_obj (Optional[pl.DataFrame], optional): If provided, these values will be used as the maxima instead of the values found in `data`. Defaults to None.
         min_obj (Optional[pl.DataFrame], optional): If provided, these values will be used as the minima instead of the values found in `data`. Defaults to None.
-        only_nondominated (bool, optional): Whether to only consider non-dominated points for the normalization bounds. Defaults to False.)
+        only_nondominated (bool, optional): Whether to only consider non-dominated
+            points for the normalization bounds. Defaults to False.
+
     Returns:
         pl.DataFrame: The original `data` DataFrame with a new column 'objI' added for each objective, for I=1...len(obj_vars).
     """

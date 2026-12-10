@@ -1,4 +1,4 @@
-"""Simulated restarts in the ECDFs (``docs/definitions/ecdf.md``, EC-7): their
+"""Simulated restarts in the ECDFs (Definitions: ECDF, EC-7): their
 expected value, computed from the runs' runtimes instead of simulated.
 
 A run set is the runs of one group of ``by`` on one (function, dimension) pair, n

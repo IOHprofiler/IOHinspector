@@ -1,5 +1,5 @@
-"""Tournament ratings (``docs/definitions/glicko2.md``, GL-1 to GL-4), over
-blocks and over the budget (``docs/definitions/statistics.md``, ST-12 to ST-15),
+"""Tournament ratings (Definitions: Glicko-2, GL-1 to GL-4), over
+blocks and over the budget (Definitions: Workbench statistics, ST-12 to ST-15),
 and robust rankings."""
 
 import itertools
@@ -353,7 +353,7 @@ def get_tournament_ranking(  # pylint: disable=too-many-arguments
     blocks: Sequence[str] | None = None,
 ) -> pl.DataFrame:
     """Ratings of the groups of ``by`` from a tournament of random games
-    (``docs/definitions/glicko2.md``, GL-1 to GL-4).
+    (Definitions: Glicko-2, GL-1 to GL-4).
 
     Each round, on each (function, dimension) pair and target, every unordered pair
     of groups plays one game: one run of each is drawn at random, with
@@ -364,7 +364,7 @@ def get_tournament_ranking(  # pylint: disable=too-many-arguments
     the same games for both methods (ST-13).
 
     With ``blocks`` the games are played per block and target instead of per pair
-    and target (``docs/definitions/statistics.md``, ST-12): a block is one
+    and target (Definitions: Workbench statistics, ST-12): a block is one
     combination of the ``blocks`` columns, each run plays with its runtime or
     value at its pair's target, and only the blocks (with the target) that every
     group has are played, with a warning that names the others (ST-4). Without,
@@ -441,7 +441,7 @@ def get_block_ratings(  # pylint: disable=too-many-arguments,too-many-locals
     higher_is_better: bool = False,
 ) -> pl.DataFrame:
     """Tournament ratings of the groups of ``by`` over blocks, on one value per run
-    (``docs/definitions/statistics.md``, ST-12 and ST-13).
+    (Definitions: Workbench statistics, ST-12 and ST-13).
 
     GL-1's tournament with blocks in place of (function, dimension) pairs: each
     round, on each block that every group has (ST-4; the others are left out
@@ -520,7 +520,7 @@ def get_ranks_over_budget(  # pylint: disable=too-many-arguments,too-many-locals
     higher_is_better: bool = False,
 ) -> pl.DataFrame:
     """Each group's score and rank at every budget of a grid, by one ranking
-    method over blocks (``docs/definitions/statistics.md``, ST-14 and ST-15).
+    method over blocks (Definitions: Workbench statistics, ST-14 and ST-15).
 
     At each budget, on the blocks every group has there (ST-4), the score of a
     group is, by ``method``:
@@ -638,7 +638,13 @@ def get_tournament_ratings(
     nrounds: int = 25,
     maximization: bool = False,
 ) -> pl.DataFrame:
-    """Calculate ELO tournament ratings for algorithms competing on multiple problems.
+    """Calculate Elo tournament ratings for algorithms competing on multiple problems.
+
+    Deprecated in 0.3.0: use ``get_tournament_ranking(data, method="elo",
+    seed=...)``, which plays the tournament of the Glicko-2 definitions (GL-4),
+    or, on a column of values per run over the blocks ``fid_vars``,
+    ``get_block_ratings(sample, value, by, blocks, method="elo", seed=...)``
+    (Definitions: Workbench statistics, ST-12).
 
     Args:
         data (pl.DataFrame): The data object containing algorithm performance data.
@@ -650,14 +656,8 @@ def get_tournament_ratings(
         maximization (bool, optional): Whether the performance metric is being maximized. Defaults to False.
 
     Returns:
-        pl.DataFrame: A DataFrame with ELO ratings, deviations, and algorithm
+        pl.DataFrame: A DataFrame with Elo ratings, deviations, and algorithm
             identifiers.
-
-    Deprecated: use ``get_tournament_ranking(data, method="elo", seed=...)``, which
-    plays the tournament of ``docs/definitions/glicko2.md`` (GL-4), or, on a
-    column of values per run over the blocks ``fid_vars``,
-    ``get_block_ratings(sample, value, by, blocks, method="elo", seed=...)``
-    (``docs/definitions/statistics.md``, ST-12).
     """
     warnings.warn(
         "get_tournament_ratings is deprecated; use get_tournament_ranking(data, "

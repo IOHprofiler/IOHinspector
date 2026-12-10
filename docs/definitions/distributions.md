@@ -1,9 +1,8 @@
 # Distributions: histograms, PMF and violin data
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix row: "Histograms, violin data".
-Implemented in: I13.
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: [`iohinspector.metrics.get_histogram`](../reference/metrics.md#iohinspector.metrics.get_histogram), [`get_violin`](../reference/metrics.md#iohinspector.metrics.get_violin),
+[`get_runtime_sample`](../reference/metrics.md#iohinspector.metrics.get_runtime_sample) and [`get_value_sample`](../reference/metrics.md#iohinspector.metrics.get_value_sample).
 Sources: [IOHanalyzer], [R], [plotly.js], [iohinspector]; see
 [references](references.md).
 
@@ -80,7 +79,7 @@ There are no histogram, PMF or violin functions in 0.0.8.
 
 ## Differences
 
-| Item | IOHanalyzer | iohinspector 0.0.8 | Proposed |
+| Item | IOHanalyzer | iohinspector 0.0.8 | Decided |
 |---|---|---|---|
 | Histogram breaks | `nclass.FD` + `pretty`, right-closed, per algorithm | none | same as R, ported; pooled over algorithms by default |
 | Violin density | plotly.js, Silverman; ggplot: SJ | none | Silverman, as plotly.js |
@@ -88,25 +87,23 @@ There are no histogram, PMF or violin functions in 0.0.8.
 
 ## Decisions
 
-- **DI-1.** Histogram breaks follow R exactly: `nclass.FD` (R 4.3.3), then
-  `pretty`, right-closed bins. I13 ports `pretty` (R's C routine) rather than
-  using numpy's `"fd"` bins, whose edges differ. Golden tests compare edges and
+- **DI-1.**{ #di-1 } Histogram breaks follow R exactly: `nclass.FD` (R 4.3.3), then
+  `pretty`, right-closed bins. iohinspector ports `pretty` (R's C routine)
+  rather than using numpy's `"fd"` bins, whose edges differ. Golden tests compare edges and
   counts.
-- **DI-2.** Violin data: Gaussian KDE with Silverman's rule, hard span, as
+- **DI-2.**{ #di-2 } Violin data: Gaussian KDE with Silverman's rule, hard span, as
   plotly.js does; Sheather–Jones is not offered.
-- **DI-3.** Runtime distributions use successful runs only, and the view
+- **DI-3.**{ #di-3 } Runtime distributions use successful runs only, and the view
   reports the number of failed runs.
-- **DI-4.** Equal bins are the default whenever two or more algorithms are
+- **DI-4.**{ #di-4 } Equal bins are the default whenever two or more algorithms are
   compared: one set of breaks from the pooled sample of the view, so bins can
   be compared one by one. One algorithm uses its own breaks; per-algorithm
-  breaks stay available as an option. Decided by the D6 review (dvermetten, 2026-11-06).
+  breaks stay available as an option. Decided in review (Diederick Vermetten, 2026-11-06).
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-DI-1 (per-algorithm or equal bins): equal bins by default when two or more
   algorithms are compared. See DI-4.
-
-Remaining points for H1: none.
 
 ## Test tolerance
 

@@ -2,14 +2,19 @@ import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
-import seaborn as sbs
+from matplotlib.cm import ScalarMappable
+from matplotlib.collections import PatchCollection
 from matplotlib.patches import Polygon, Rectangle
+from matplotlib.ticker import MaxNLocator
 
 from ..metrics import get_eaf_data, get_eaf_diff_data, get_eaf_pareto_data
+from . import style
 from .utils import HeatmapPlotArgs, _canvas, _create_plot_args
 
+ATTAINING = "Fraction of runs attaining"
 
-def plot_eaf_single_objective(
+
+def plot_eaf_single_objective(  # pylint: disable=R0913,R0914,R0917
     data: pl.DataFrame,
     eval_var: str = "evaluations",
     fval_var: str = "raw_y",
@@ -26,10 +31,12 @@ def plot_eaf_single_objective(
 
     Newer: the figure kind "eaf" of ``iohinspector.figures`` draws the EAF, for
     publication and the website: ``render(FigureSpec(panels=[Panel("eaf")]), data)``.
-    This function stays as it is.
+    This function keeps its arguments and results.
 
     Creates a heatmap visualization showing the probability of attaining different function values
-    at different evaluation budgets across multiple algorithm runs.
+    at different evaluation budgets across multiple algorithm runs. Each band has the colour
+    of the fraction of runs that attain it, k/n of n runs (white: none); the ink line is
+    the median run's best-so-far value, which at least half of the runs attain.
 
     Args:
         data (pl.DataFrame): Input dataframe containing optimization algorithm trajectory data.
@@ -42,22 +49,25 @@ def plot_eaf_single_objective(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (Optional[str], optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | HeatmapPlotArgs, optional): Plot styling arguments. Can include:
-            - title (str): Plot title. Defaults to "EAF".
-            - xlabel (str): X-axis label. Defaults to eval_var value.
-            - ylabel (str): Y-axis label. Defaults to fval_var value.
+
+            - title (str): Plot title. Defaults to none.
+            - xlabel (str): X-axis label. Defaults to "Function evaluations".
+            - ylabel (str): Y-axis label. Defaults to "Best-so-far value".
             - xscale (str): X-axis scale ("log" or "linear"). Defaults to "log" if scale_eval_log=True.
-            - yscale (str): Y-axis scale. Defaults to "log".
+            - yscale (str): Y-axis scale. Defaults to "log" (linear if no value is positive).
             - xlim (Tuple[float, float]): X-axis limits. Defaults to (eval_min, eval_max).
-            - ylim (Tuple[float, float]): Y-axis limits. Defaults to (1e-8, 1e2).
-            - heatmap_palette (str): Colormap name. Defaults to "viridis_r".
-            - figsize (Tuple[float, float]): Figure size. Defaults to (16, 9).
+            - ylim (Tuple[float, float]): Y-axis limits. Defaults to the data: half the
+              smallest positive value up to the largest (before 0.4.0: (1e-8, 1e2)).
+            - heatmap_palette (str): Colormap name. Defaults to the house scale, one hue
+              (before 0.4.0: "viridis_r").
+            - figsize (Tuple[float, float]): Figure size. Defaults to (6.4, 4.0).
             - All other HeatmapPlotArgs parameters.
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            processed
-            dataframe used to create the plot.
+            processed dataframe used to create the plot.
     """
+    # #lizard forgives  (the docstring documents every argument)
     df = get_eaf_data(
         data,
         eval_var=eval_var,
@@ -67,27 +77,29 @@ def plot_eaf_single_objective(
     )
     eval_min = df[eval_var].min()
     eval_max = df[eval_var].max()
+    ylim, yscale = _value_range(df[fval_var])
 
     plot_args = _create_plot_args(
         HeatmapPlotArgs(
-            xlabel=eval_var,
-            ylabel=fval_var,
-            title="EAF",
+            xlabel=style.words(eval_var),
+            ylabel="Best-so-far value",
             xscale="log" if scale_eval_log else "linear",
-            yscale="log",
+            yscale=yscale,
             xlim=(eval_min, eval_max),
-            ylim=(10**-8, 10**2),
-            heatmap_palette="viridis_r",
+            ylim=ylim,
         ),
         plot_args,
     )
-    f_min, f_max = plot_args.ylim
+    n_runs = int(df.group_by(eval_var).len()["len"].max())
+    background = plot_args.background_color if plot_args.use_background_color else None
+    cmap, norm = style.levels(n_runs, plot_args.heatmap_palette, background)
 
-    with _canvas(ax, plot_args, file_name) as ax:
-        quantiles = np.arange(0, 1 + 1 / ((n_quantiles - 1) * 2), 1 / (n_quantiles - 1))
-        cmap = plt.get_cmap(plot_args.heatmap_palette)
-        norm = plt.Normalize(vmin=0, vmax=1)
-        colors = [cmap(norm(quant)) for quant in quantiles]
+    # pylint: disable-next=redefined-argument-from-local
+    with _canvas(ax, plot_args, file_name, grid=None) as ax:
+        if plot_args.ylim == ylim:  # the default, widened to what shared axes show
+            plot_args.ylim = _shared_limits(ax, ylim)
+        f_min, f_max = plot_args.ylim
+        top = f_max * 10 if plot_args.yscale == "log" else 2 * f_max - f_min
         if not plot_args.use_background_color:
             ax.add_patch(
                 Rectangle(
@@ -98,30 +110,87 @@ def plot_eaf_single_objective(
                     zorder=0,
                 )
             )
-
-        # a run with no value yet (null, AL-5) has attained nothing: the worst value
-        worst = pl.col(fval_var).fill_null(np.inf)
-        levels = df.group_by(eval_var).agg(
-            worst.quantile(q, "nearest").alias(f"_q{i}")
-            for i, q in enumerate(quantiles)
-        )  # all quantiles in one pass over the data
-        levels = levels.sort(eval_var)
-        for i, color in enumerate(colors):
-            poly = np.array(levels[eval_var, f"_q{i}"])
-            poly = np.append(poly, np.array([[max(poly[:, 0]), f_max]]), axis=0)
-            poly = np.append(poly, np.array([[min(poly[:, 0]), f_max]]), axis=0)
+        curves, half = _quantile_curves(df, eval_var, fval_var, n_quantiles, n_runs)
+        evals = curves[eval_var].to_numpy()
+        for level, values in _bands(curves, n_quantiles, n_runs):
+            poly = np.column_stack([evals, values])
+            # attained up to the top, and beyond it: every value above the worst
+            poly = np.append(poly, np.array([[max(poly[:, 0]), top]]), axis=0)
+            poly = np.append(poly, np.array([[min(poly[:, 0]), top]]), axis=0)
             poly2 = np.repeat(poly, 2, axis=0)
             poly2[2::2, 1] = poly[:, 1][:-1]
-            ax.add_patch(Polygon(poly2, facecolor=color))
-
-        sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
-        sm.set_array([])
-        plt.colorbar(sm, ax=ax)
+            ax.add_patch(Polygon(poly2, facecolor=cmap(norm(level)), edgecolor="none"))
+        ax.step(
+            evals,
+            half,
+            where="post",
+            color=style.INK,
+            linewidth=1.0,
+            label="Median run",
+        )
+        cbar = style.colorbar(ax, ScalarMappable(norm, cmap), ATTAINING)
+        style.level_ticks(cbar, n_runs)
+        if not plot_args.legend:
+            ax.legend(loc="lower left")
 
     return ax, df
 
 
-def plot_eaf_pareto(
+def _shared_limits(ax, ylim: tuple[float, float]) -> tuple[float, float]:
+    """``ylim``, widened to the limits that ``ax`` already shows if it shares its
+    y axis with other axes that set them (an EAF per panel, ``sharey=True``)."""
+    if len(ax.get_shared_y_axes().get_siblings(ax)) > 1 and not ax.get_autoscaley_on():
+        low, high = ax.get_ylim()
+        return min(low, ylim[0]), max(high, ylim[1])
+    return ylim
+
+
+def _value_range(values: pl.Series) -> tuple[tuple[float, float], str]:
+    """The default y limits and scale of the single-objective EAF: half the
+    smallest positive value up to the largest, on a log scale; the whole range on
+    a linear scale if no value is positive."""
+    finite = values.filter(values.is_finite())
+    positive = finite.filter(finite > 0)
+    if positive.len():
+        return (positive.min() / 2, finite.max()), "log"
+    return (finite.min(), finite.max()), "linear"
+
+
+def _quantile_curves(
+    df: pl.DataFrame, eval_var: str, fval_var: str, n_quantiles: int, n_runs: int
+) -> tuple[pl.DataFrame, np.ndarray]:
+    """The ``n_quantiles`` quantile curves over the runs per evaluation (column
+    ``_q{i}``) and the median run's curve (the ``ceil(n/2)``-th best)."""
+    quantiles = np.arange(0, 1 + 1 / ((n_quantiles - 1) * 2), 1 / (n_quantiles - 1))
+    half = (np.ceil(n_runs / 2) - 1) / max(n_runs - 1, 1)
+    # a run with no value yet (null, AL-5) has attained nothing: the worst value
+    worst = pl.col(fval_var).fill_null(np.inf)
+    curves = df.group_by(eval_var).agg(
+        *(
+            worst.quantile(q, "nearest").alias(f"_q{i}")
+            for i, q in enumerate(quantiles)
+        ),
+        worst.quantile(half, "nearest").alias("_half"),
+    )  # all quantiles in one pass over the data
+    curves = curves.sort(eval_var)
+    return curves, curves["_half"].to_numpy()
+
+
+def _bands(curves: pl.DataFrame, n_quantiles: int, n_runs: int):
+    """Each distinct quantile curve with the fraction of runs that attain the
+    region above it: the q-quantile ("nearest") is the value of the run of rank
+    floor(q (n - 1) + 1/2), so at least that rank plus one of the n runs."""
+    quantiles = np.arange(0, 1 + 1 / ((n_quantiles - 1) * 2), 1 / (n_quantiles - 1))
+    seen = set()
+    for i, q in enumerate(quantiles):
+        rank = int(np.floor(q * (n_runs - 1) + 0.5))
+        if rank in seen:  # the same curve as a lower quantile's
+            continue
+        seen.add(rank)
+        yield (rank + 1) / n_runs, curves[f"_q{i}"].to_numpy()
+
+
+def plot_eaf_pareto(  # pylint: disable=R0913,R0914
     data: pl.DataFrame,
     obj1_var: str,
     obj2_var: str,
@@ -133,7 +202,9 @@ def plot_eaf_pareto(
     """Plot the Empirical Attainment Function (EAF) for multi-objective optimization with two objectives.
 
     Creates a heatmap visualization showing the probability of attaining different combinations
-    of objective values across multiple algorithm runs in the Pareto front space.
+    of objective values across multiple algorithm runs in the Pareto front space. Each region
+    has the colour of the fraction of runs that attain it, k/n of n runs (the runs of
+    ``run_id``); white is attained by none.
 
     Args:
         data (pl.DataFrame): Input dataframe containing multi-objective optimization trajectory data.
@@ -142,22 +213,24 @@ def plot_eaf_pareto(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (Optional[str], optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | HeatmapPlotArgs, optional): Plot styling arguments. Can include:
-            - title (str): Plot title. Defaults to "Pareto EAF".
-            - xlabel (str): X-axis label. Defaults to obj1_var value.
-            - ylabel (str): Y-axis label. Defaults to obj2_var value.
+
+            - title (str): Plot title. Defaults to none.
+            - xlabel (str): X-axis label. Defaults to "Objective 1" (for raw_y, obj1).
+            - ylabel (str): Y-axis label. Defaults to "Objective 2" (for F2, obj2).
             - xlim (Tuple[float, float]): X-axis limits. Defaults to data range.
             - ylim (Tuple[float, float]): Y-axis limits. Defaults to data range.
-            - heatmap_palette (str): Colormap name. Defaults to "viridis_r".
+            - heatmap_palette (str): Colormap name. Defaults to the house scale, one hue
+              (before 0.4.0: "viridis_r").
             - use_background_color (bool): Whether to use background color. Defaults to True.
             - background_color (str): Background color. Defaults to "white".
-            - figsize (Tuple[float, float]): Figure size. Defaults to (16, 9).
+            - figsize (Tuple[float, float]): Figure size. Defaults to (6.4, 4.0).
             - All other HeatmapPlotArgs parameters.
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            EAF
-            dataframe used to create the plot.
+            EAF dataframe used to create the plot.
     """
+    # #lizard forgives  (the docstring documents every argument)
 
     eaf_data_df = get_eaf_pareto_data(data, obj1_var, obj2_var)
 
@@ -167,30 +240,30 @@ def plot_eaf_pareto(
     y_min = eaf_data_df[obj2_var].min()
 
     min_eaf = eaf_data_df["eaf"].min()
+    n_runs = (
+        data["run_id"].n_unique() if "run_id" in data.columns else round(1 / min_eaf)
+    )
 
     plot_args = _create_plot_args(
         HeatmapPlotArgs(
-            xlabel=obj1_var,
-            ylabel=obj2_var,
-            title="Pareto EAF",
+            xlabel=style.objective(obj1_var, 1),
+            ylabel=style.objective(obj2_var, 2),
             xlim=(x_min, x_max),
             ylim=(y_min, y_max),
-            heatmap_palette="viridis_r",
         ),
         plot_args,
     )
 
     x_min, x_max = plot_args.xlim
     y_min, y_max = plot_args.ylim
+    background = plot_args.background_color if plot_args.use_background_color else None
+    cmap, norm = style.levels(n_runs, plot_args.heatmap_palette, background)
 
-    with _canvas(ax, plot_args, file_name) as ax:
+    # pylint: disable-next=redefined-argument-from-local
+    with _canvas(ax, plot_args, file_name, grid=None) as ax:
         eaf_data_df = eaf_data_df.sort(obj1_var, maintain_order=True)
 
-        cmap = plt.get_cmap(plot_args.heatmap_palette)
-        norm = plt.Normalize(
-            vmin=(min_eaf if plot_args.use_background_color else 0), vmax=1
-        )
-        unique_eafs = eaf_data_df["eaf"].unique(maintain_order=True)
+        unique_eafs = eaf_data_df["eaf"].unique().sort()  # nested: the lowest first
         colors = [cmap(norm(v)) for v in unique_eafs]
 
         ax.add_patch(
@@ -214,19 +287,16 @@ def plot_eaf_pareto(
             poly = np.append(poly, np.array([[min(poly[:, 0]), y_max]]), axis=0)
             poly2 = np.repeat(poly, 2, axis=0)
             poly2[2::2, 1] = poly[:, 1][:-1]
-            ax.add_patch(Polygon(poly2, facecolor=color))
+            ax.add_patch(Polygon(poly2, facecolor=color, edgecolor="none"))
 
-        sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
-        sm.set_array([])
-        plt.colorbar(sm, ax=ax)
-        # set a background rectangle behind the EAF polygons
-
+        cbar = style.colorbar(ax, ScalarMappable(norm, cmap), ATTAINING)
+        style.level_ticks(cbar, n_runs)
         ax.set_facecolor("white")
 
     return ax, eaf_data_df
 
 
-def plot_eaf_diffs(
+def plot_eaf_diffs(  # pylint: disable=R0913,R0914
     data1: pl.DataFrame,
     data2: pl.DataFrame,
     obj1_var: str,
@@ -240,11 +310,14 @@ def plot_eaf_diffs(
 
     Newer: the figure kind "eaf_difference" of ``iohinspector.figures`` draws the EAF difference of two groups, for
     publication and the website: ``render(FigureSpec(panels=[Panel("eaf_difference")]), data)``.
-    This function stays as it is.
+    This function keeps its arguments and results.
 
     Creates a heatmap visualization showing the statistical differences in attainment probabilities
     between two algorithms in the objective space, highlighting regions where one algorithm
-    performs better than the other.
+    performs better than the other. The colour scale is centred on 0 with symmetric limits:
+    blue where the first attains a region in more runs, vermillion where the second does,
+    white where they attain it equally often. Regions unbounded above or to the right are
+    drawn up to the axes' limits.
 
     Args:
         data1 (pl.DataFrame): Input dataframe containing trajectory data for the first algorithm.
@@ -254,24 +327,28 @@ def plot_eaf_diffs(
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (Optional[str], optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | HeatmapPlotArgs, optional): Plot styling arguments. Can include:
-            - title (str): Plot title. Defaults to "EAF Differences".
-            - xlabel (str): X-axis label. Defaults to obj1_var value.
-            - ylabel (str): Y-axis label. Defaults to obj2_var value.
-            - xlim (Tuple[float, float]): X-axis limits. Defaults to data range.
-            - ylim (Tuple[float, float]): Y-axis limits. Defaults to data range.
-            - heatmap_palette (str): Colormap name. Defaults to "viridis".
-            - figsize (Tuple[float, float]): Figure size. Defaults to (16, 9).
+
+            - title (str): Plot title. Defaults to none.
+            - xlabel (str): X-axis label. Defaults to "Objective 1" (for raw_y, obj1).
+            - ylabel (str): Y-axis label. Defaults to "Objective 2" (for F2, obj2).
+            - xlim (Tuple[float, float]): X-axis limits. Defaults to the range of the
+              bounded regions.
+            - ylim (Tuple[float, float]): Y-axis limits. Defaults to the range of the
+              bounded regions.
+            - heatmap_palette (str): Colormap name. Defaults to the house diverging scale,
+              vermillion to blue (before 0.4.0: "viridis").
+            - figsize (Tuple[float, float]): Figure size. Defaults to (6.4, 4.0).
             - All other HeatmapPlotArgs parameters.
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
-            EAF
-            differences dataframe used to create the plot.
+            EAF differences dataframe used to create the plot.
 
     Note:
         The plot shows regions where data1 performs better (positive differences) and regions
         where data2 performs better (negative differences) in different colors.
     """
+    # #lizard forgives  (the docstring documents every argument)
     # TODO: add an approximation version to speed up plotting
     eaf_diff_rect_data = get_eaf_diff_data(
         data1,
@@ -286,51 +363,55 @@ def plot_eaf_diffs(
         pl.col(cols).cast(pl.Float64).replace([np.inf, -np.inf], np.nan)
     )
 
-    x_min = eaf_diff_rect_data["x_min"].min()
-    x_max = eaf_diff_rect_data["x_max"].max()
-    y_min = eaf_diff_rect_data["y_min"].min()
-    y_max = eaf_diff_rect_data["y_max"].max()
+    bounded = eaf_diff_rect_data.filter(
+        pl.all_horizontal(pl.col(cols).is_not_nan())
+    )  # regions without an infinite side
+    x_min = bounded["x_min"].min()
+    x_max = bounded["x_max"].max()
+    y_min = bounded["y_min"].min()
+    y_max = bounded["y_max"].max()
 
     plot_args = _create_plot_args(
         HeatmapPlotArgs(
-            xlabel=obj1_var,
-            ylabel=obj2_var,
-            title="EAF Differences",
+            xlabel=style.objective(obj1_var, 1),
+            ylabel=style.objective(obj2_var, 2),
             xlim=(x_min, x_max),
             ylim=(y_min, y_max),
         ),
         plot_args,
     )
-    eaf_min_diff = eaf_diff_rect_data["eaf_diff"].min()
-    eaf_max_diff = eaf_diff_rect_data["eaf_diff"].max()
+    cmap, norm = style.difference(eaf_diff_rect_data["eaf_diff"].to_numpy())
+    if plot_args.heatmap_palette is not None:
+        cmap = plt.get_cmap(plot_args.heatmap_palette)
 
-    color_dict = {
-        k: v
-        for k, v in zip(
-            np.unique(eaf_diff_rect_data["eaf_diff"]),
-            sbs.color_palette(
-                plot_args.heatmap_palette,
-                n_colors=len(np.unique(eaf_diff_rect_data["eaf_diff"])),
-            ),
-        )
-    }
-
-    with _canvas(ax, plot_args, file_name) as ax:
-        for rect in eaf_diff_rect_data.iter_rows(named=True):
-            ax.add_patch(
-                Rectangle(
-                    (rect["x_min"], rect["y_min"]),
-                    rect["x_max"] - rect["x_min"],
-                    rect["y_max"] - rect["y_min"],
-                    facecolor=color_dict[rect["eaf_diff"]],
-                )
-            )
-
-        sm = plt.cm.ScalarMappable(
-            cmap=plot_args.heatmap_palette,
-            norm=plt.Normalize(vmin=eaf_min_diff, vmax=eaf_max_diff),
-        )
-        sm.set_array([])
-        plt.colorbar(sm, ax=ax)
+    # pylint: disable-next=redefined-argument-from-local
+    with _canvas(ax, plot_args, file_name, grid=None) as ax:
+        cells = _cells(eaf_diff_rect_data, plot_args.xlim, plot_args.ylim)
+        cells.set(cmap=cmap, norm=norm)
+        ax.add_collection(cells)
+        cbar = style.colorbar(ax, cells, "EAF difference in runs", shrink=0.8)
+        cbar.ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+        style.end_notes(cbar, "first attains more", "second attains more")
 
     return ax, eaf_diff_rect_data
+
+
+def _cells(rects: pl.DataFrame, xlim, ylim) -> PatchCollection:
+    """The regions where the two EAFs differ as one collection coloured by
+    ``eaf_diff`` (the colour bar's mapping); an infinite side (NaN) is drawn at
+    the limit ``xlim`` or ``ylim``."""
+    rects = rects.filter(pl.col("eaf_diff") != 0).with_columns(
+        pl.col("x_min").fill_nan(xlim[0]),
+        pl.col("x_max").fill_nan(xlim[1]),
+        pl.col("y_min").fill_nan(ylim[0]),
+        pl.col("y_max").fill_nan(ylim[1]),
+    )
+    patches = [
+        Rectangle((x0, y0), x1 - x0, y1 - y0)
+        for x0, y0, x1, y1 in rects.select(
+            "x_min", "y_min", "x_max", "y_max"
+        ).iter_rows()
+    ]
+    cells = PatchCollection(patches, edgecolor="face", linewidth=0.25)
+    cells.set_array(rects["eaf_diff"].to_numpy())
+    return cells

@@ -1,4 +1,4 @@
-"""Shapley values of algorithm portfolios (``docs/definitions/portfolio.md``,
+"""Shapley values of algorithm portfolios (Definitions: Portfolios,
 SH-1 to SH-4)."""
 
 import math
@@ -114,12 +114,12 @@ def shapley_values(  # pylint: disable=too-many-arguments
     seed: int | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Shapley values of a cooperative game, normalised by v(N)
-    (``docs/definitions/portfolio.md``, SH-2 to SH-4).
+    (Definitions: Portfolios, SH-2 to SH-4).
 
     φ_a = Σ_{S ⊆ N∖{a}} |S|! (|N| − |S| − 1)! / |N|! · m(S, a), divided by v(N), so
     that the values sum to 1 when m is the default v(S ∪ {a}) − v(S).
 
-    Three computations (SH-2, Q-SH-2), chosen by ``method``:
+    Three computations (Definitions: Portfolios, SH-2 and Q-SH-2), chosen by ``method``:
 
     - ``closed``: the default portfolio value (``envelope_value``) with the default
       marginal has a closed form, exact for any number of players. Any other value
@@ -196,7 +196,7 @@ def _method(method: str, closed: bool, n_players: int, exact_limit: int) -> str:
 
 class _Envelope:
     """SH-1's value v(S) = Σ width · max_{a ∈ S} ecdf[a], with its Shapley values
-    in closed form (Q-SH-2)."""
+    in closed form (Definitions: Portfolios, Q-SH-2)."""
 
     def __init__(self, ecdf: np.ndarray, width: np.ndarray):
         self.ecdf, self.width = ecdf, width
@@ -237,7 +237,8 @@ def envelope_value(ecdf: np.ndarray, width: np.ndarray) -> Value:
     """The portfolio value of SH-1 on the output of ``get_portfolio_ecdf``:
     v(S) = Σ width · max_{a ∈ S} ecdf[a], the area under the virtual best of S.
     With the default marginal, ``shapley_values`` computes its Shapley values in
-    closed form, exactly for any number of players (Q-SH-2)."""
+    closed form, exactly for any number of players (Definitions: Portfolios,
+    Q-SH-2)."""
     return _Envelope(ecdf, width)
 
 
@@ -350,7 +351,9 @@ def get_portfolio_ecdf(
     **options,
 ) -> tuple[pl.DataFrame, np.ndarray, np.ndarray]:
     """The ECDF data of the portfolio game of ``get_shapley_values``, to define
-    another portfolio value or marginal contribution on (SH-4).
+    another portfolio value or marginal contribution on, to pass to
+    ``shapley_values`` (Definitions: Portfolios, SH-4, "Another value or
+    marginal contribution").
 
     The single-target ECDF of each group of ``by`` on every (pair, target) is a step
     function over [``b_lo``, ``b_hi``]. All groups share the steps of a (pair,
@@ -394,7 +397,7 @@ def get_shapley_values(  # pylint: disable=too-many-arguments
     **options,
 ) -> pl.DataFrame:
     """The Shapley value of each group of ``by`` (a player, such as an algorithm) in
-    the portfolio of all groups (``docs/definitions/portfolio.md``).
+    the portfolio of all groups (Definitions: Portfolios).
 
     The value of a portfolio S is the virtual best of S (SH-1): on every (function,
     dimension) pair and target, the largest single-target ECDF of a member (the
@@ -408,8 +411,8 @@ def get_shapley_values(  # pylint: disable=too-many-arguments
     ``shapley_values`` on the output of ``get_portfolio_ecdf``.
 
     Args:
-        data, targets, by: as in ``get_ecdf``; ``by`` is the players (D17), at least
-            one column.
+        data, targets, by: as in ``get_ecdf``; ``by`` is the players (descriptors or
+            runs columns), at least one column.
         b_lo, b_hi, scale_eval_log: the budget range and axis, as in
             ``get_ecdf_auc``.
         marginal, method, exact_limit, samples, seed: as in ``shapley_values``

@@ -1,9 +1,9 @@
 """``DataManager``: the one way in for Python users.
 
-A manager holds datasets of format v1 (``docs/guide/format.md``) and shows them as one set
-of the four tables (``runs``, ``descriptors``, ``trace``, ``positions``), as polars
-LazyFrames. ``select`` narrows the runs; ``load`` builds the wide frame the metrics
-and plots take. Runs are keyed by ``run_id``, a stable hash.
+A manager holds datasets of format v1 (see "Dataset format" in the user guide) and
+shows them as one set of the four tables (``runs``, ``descriptors``, ``trace``,
+``positions``), as polars LazyFrames. ``select`` narrows the runs; ``load`` builds
+the wide frame the metrics and plots take. Runs are keyed by ``run_id``, a stable hash.
 """
 
 from __future__ import annotations
@@ -36,7 +36,16 @@ _removed = removed_names("DataManager", AttributeError)
 
 @dataclass
 class DataManager:
-    """Datasets read from sources or opened from converted folders."""
+    """Datasets read from sources or opened from converted folders.
+
+    ``add_folder`` reads a source in any format and ``add_dataset`` opens a folder
+    that ``iohinspector convert`` wrote; ``a + b`` is a manager with the datasets
+    of both. The tables (``runs``, ``descriptors``, ``trace`` and ``positions``)
+    are polars LazyFrames over every dataset; ``overview`` has one row per run.
+    ``select`` narrows the runs and ``load`` returns their trace as one polars
+    DataFrame, the input of the metrics and plots, which return polars
+    DataFrames too (``.to_pandas()`` converts one).
+    """
 
     datasets: list[StoredDataset] = field(default_factory=list, repr=False)
 
@@ -46,11 +55,13 @@ class DataManager:
     def add_folder(self, path: str | os.PathLike[str], **options: Any) -> None:
         """Add a source in any format: a file, a folder or an archive.
 
-        ``options`` go to ``iohinspector.convert.convert``: ``format`` (default:
-        detected), ``mapping`` for custom CSV, ``dataset_id`` (default: the name of
-        ``path``), ``tags`` and ``tags_from_path``. Source warnings, such as
-        limited precision, are not shown; they are in each dataset's
-        ``manifest["warnings"]``.
+        The source is converted to a temporary dataset on every call. A dataset
+        that ``iohinspector convert`` wrote is not a source: open it with
+        ``add_dataset``. ``options`` go to ``iohinspector.convert.convert``:
+        ``format`` (default: detected), ``mapping`` for custom CSV, ``dataset_id``
+        (default: the name of ``path``), ``tags`` and ``tags_from_path``. Source
+        warnings, such as limited precision, are not shown; they are in each
+        dataset's ``manifest["warnings"]``.
         """
         self._add(read_dataset(path, **options))
 
@@ -60,7 +71,8 @@ class DataManager:
             self.add_folder(path, **options)
 
     def add_dataset(self, path: str | os.PathLike[str]) -> None:
-        """Add a converted dataset folder (``iohinspector convert``)."""
+        """Add a converted dataset folder (``iohinspector convert``), without
+        reading the source again."""
         self._add(scan_dataset(path, warn=False))
 
     def _add(self, dataset: StoredDataset) -> None:
@@ -85,14 +97,20 @@ class DataManager:
 
     @property
     def runs(self) -> pl.LazyFrame:
+        """One row per run: ``run_id``, the problem (``suite``, ``function_id``,
+        ``function_name``, ``instance``, ``dimension``, ``maximization``,
+        ``optimum``), ``budget``, ``evals_used``, ``best_y`` and the source. The
+        algorithm is a descriptor."""
         return self._table("runs")
 
     @property
     def descriptors(self) -> pl.LazyFrame:
+        """The descriptors of the runs, one row per run and ``key``."""
         return self._table("descriptors")
 
     @property
     def trace(self) -> pl.LazyFrame:
+        """Every logged row of every run, as stored (not best-so-far)."""
         return self._table("trace")
 
     @property
@@ -158,31 +176,39 @@ class DataManager:
 
     @property
     def functions(self) -> tuple[int, ...]:
+        """The distinct ``function_id`` values, sorted."""
         return self._distinct("function_id")
 
     @property
     def algorithms(self) -> tuple[str, ...]:
+        """The distinct ``algorithm_name`` values, sorted."""
         return self._distinct("algorithm_name")
 
     @property
     def dimensions(self) -> tuple[int, ...]:
+        """The distinct ``dimension`` values, sorted."""
         return self._distinct("dimension")
 
     @property
     def instances(self) -> tuple[int, ...]:
+        """The distinct ``instance`` values, sorted."""
         return self._distinct("instance")
 
     @property
     def descriptor_keys(self) -> tuple[str, ...]:
+        """The descriptor keys of the runs, sorted: the extra columns of
+        ``overview`` and the names ``select`` accepts besides the runs columns."""
         keys = self.descriptors.select(pl.col("key").unique()).collect()["key"]
         return tuple(keys.sort())
 
     @property
     def n_runs(self) -> int:
+        """The number of runs."""
         return self.runs.select(pl.len()).collect().item()
 
     @property
     def any(self) -> bool:
+        """Whether there is at least one run."""
         return self.n_runs > 0
 
     # ----------------------------------------------------------------- loading
@@ -196,13 +222,31 @@ class DataManager:
     ) -> pl.DataFrame:
         """The trace of the selected runs in one frame, positions ``x0`` ... joined.
 
-        ``monotonic`` makes ``raw_y`` the best-so-far value and keeps, per run, the
-        rows where it changes and the last logged row, which ``is_final`` marks
-        (AL-9). ``x_values`` aligns each run to those evaluations (``align_data``;
-        implies ``monotonic``), with ``stopped`` where an evaluation exceeds the
-        run's ``evals_used``.
+        ``monotonic`` makes ``raw_y`` the best-so-far value, in the direction of each
+        run's ``maximization``, and keeps, per run, the rows where it changes and the
+        last logged row, which ``is_final`` marks (Definitions: Alignment, AL-9).
+        It is for one objective: load multi-objective runs with ``monotonic=False``.
+        ``x_values`` aligns each run to those evaluations (``align_data``; implies
+        ``monotonic``), with ``stopped`` where an evaluation exceeds the run's
+        ``evals_used``.
         ``include_meta_data`` puts every ``overview`` column in front,
-        ``include_columns`` only the ones named.
+        ``include_columns`` only the ones named. The metrics need ``function_id``,
+        ``dimension`` and their ``by`` columns, so load with one of them.
+
+        Args:
+            monotonic: best-so-far values (default) or every logged row, as the
+                parameter metrics need.
+            include_meta_data: put every ``overview`` column in front.
+            include_columns: put only these ``overview`` columns in front, such
+                as ``["evals_used"]`` for the runtime metrics.
+            x_values: evaluations to align each run to.
+
+        Returns:
+            pl.DataFrame: ``run_id``, the requested ``overview`` columns, the
+                trace columns (``evaluations``, ``raw_y`` and any other logged
+                column) and the positions ``x0`` ...; with ``monotonic``,
+                ``is_final`` marks each run's last logged row, and with
+                ``x_values``, ``stopped`` the evaluations past ``evals_used``.
         """
         if not self.any:
             return pl.DataFrame()

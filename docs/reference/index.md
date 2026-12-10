@@ -1,8 +1,9 @@
 # API reference
 
 Written from the docstrings of the package. The functions that compute a metric name the definition they
-implement (for example `docs/definitions/ecdf.md`, EC-1 to EC-10), and the [user guide](../guide/metrics.md)
-says which to use when.
+implement by its page and number, such as "Definitions: ECDF, EC-5" for decision EC-5 on the page
+[ECDF, AUC and AOCC](../definitions/ecdf.md), and the [metrics guide](../guide/metrics.md) says which
+to use when.
 
 | module | contents |
 |---|---|

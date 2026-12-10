@@ -10,7 +10,6 @@ repo_url = "https://github.com/IOHprofiler/iohinspector"
 repo_name = "IOHprofiler/iohinspector"
 edit_uri = "edit/main/docs/"
 copyright = "Copyright &copy; the IOHinspector authors"
-extra_javascript = ["https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"]
 nav = [
   { "Home" = "index.md" },
   { "Getting started" = [
@@ -21,16 +20,17 @@ nav = [
   { "User guide" = [
     { "The data model" = "guide/data-model.md" },
     { "Readers" = "guide/readers.md" },
+    { "IOHexperimenter reader" = "guide/readers-ioh.md" },
     { "COCO reader" = "guide/readers-coco.md" },
     { "CSV readers" = "guide/readers-csv.md" },
     { "Convert and verify" = "guide/convert-verify.md" },
     { "Metrics" = "guide/metrics.md" },
     { "Statistics and rankings" = "guide/statistics.md" },
+    { "Multi-objective data" = "guide/multi-objective.md" },
     { "Plots" = "guide/plots.md" },
     { "Publication figures and Studio specs" = "guide/figures.md" },
     { "Uploading to the website" = "guide/upload.md" },
-    { "Function guide" = "guide/function-guide.md" },
-    { "Dataset format" = "guide/format.md" },
+    { "Dataset format (specification)" = "guide/format.md" },
   ] },
   { "Definitions" = [
     "definitions/index.md",
@@ -74,16 +74,19 @@ nav = [
     { "convert, verify, upload" = "reference/tools.md" },
     { "Command line" = "reference/cli.md" },
   ] },
-  { "Performance" = "performance.md" },
-  { "Migrating" = "migration.md" },
-  { "Changelog" = "changelog.md" },
-  { "Citing" = "citing.md" },
-  { "Contributing" = "contributing.md" },
-  { "Maintainers" = [
-    "maintainers/index.md",
-    { "Building the docs" = "maintainers/docs.md" },
-    { "The test tiers" = "maintainers/testing.md" },
-    { "CI and the release" = "maintainers/ci-release.md" },
+  { "About" = [
+    { "Performance" = "performance.md" },
+    { "Migrating" = "migration.md" },
+    { "Changelog" = "changelog.md" },
+    { "Citing" = "citing.md" },
+    { "Contributing" = "contributing.md" },
+    { "Maintainers" = [
+      "maintainers/index.md",
+      { "Building the docs" = "maintainers/docs.md" },
+      { "The test tiers" = "maintainers/testing.md" },
+      { "CI and the release" = "maintainers/ci-release.md" },
+      { "Dataset format: design history" = "maintainers/format-history.md" },
+    ] },
   ] },
 ]
 
@@ -125,7 +128,6 @@ footnotes = {}
 md_in_html = {}
 tables = {}
 toc.permalink = true
-pymdownx.arithmatex.generic = true
 pymdownx.details = {}
 pymdownx.highlight.anchor_linenums = true
 pymdownx.inlinehilite = {}
@@ -150,4 +152,5 @@ signature_crossrefs = true
 members_order = "source"
 filters = ["!^_"]
 show_if_no_docstring = false
+merge_init_into_class = true
 heading_level = 2

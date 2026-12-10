@@ -59,6 +59,10 @@ iohinspector = "iohinspector.cli:main"
 Homepage = "https://github.com/IOHprofiler/iohinspector"
 Issues = "https://github.com/IOHprofiler/iohinspector/issues"
 
+[tool.setuptools.package-data]
+# Inter, bundled for the plots and figures (scripts/subset_fonts.py), and its licence
+"iohinspector.fonts" = ["*.ttf", "OFL.txt"]
+
 [tool.ruff.lint.per-file-ignores]
 # the legacy plots draw on ``with _canvas(ax, ...) as ax``: the given axes or new ones
 "src/iohinspector/plots/*" = ["PLR1704"]

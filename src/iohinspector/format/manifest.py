@@ -24,7 +24,6 @@ from .schema import (
     MANIFEST_FILE,
 )
 
-#: The normative JSON Schema of the manifest, identical to the one in docs/guide/format.md.
 MANIFEST_SCHEMA: dict[str, Any] = json.loads(
     r"""
 {
@@ -187,6 +186,8 @@ MANIFEST_SCHEMA: dict[str, Any] = json.loads(
 }
 """
 )
+"""The normative JSON Schema of the manifest, the same as on the page "Dataset format"
+of the user guide."""
 
 
 class UnsupportedFormatVersion(ValueError):

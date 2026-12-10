@@ -81,7 +81,7 @@ class Kind:
 
 def with_labels(panel, frame: pl.DataFrame) -> pl.DataFrame:
     """``frame`` with the ``label`` and ``family`` of each row: its own columns,
-    else from the ``by`` columns and the label template (D17); the family is the
+    else from the ``by`` columns and the label template; the family is the
     first ``by`` column's value."""
     by, template = panel.data.by, panel.data.label
     if "label" not in frame.columns:

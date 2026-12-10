@@ -1,11 +1,8 @@
 # Statistical comparisons: KS tests, Holm correction, win fractions
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix rows: "KS tests with Holm correction", "Win-fraction heatmap"
-(and the dominance graph drawn from the same tests).
-Implemented in: I15 (`iohinspector.metrics.ks_test`, `holm`, `get_ks_tests`,
-`get_win_fractions`).
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: [`iohinspector.metrics.ks_test`](../reference/metrics.md#iohinspector.metrics.ks_test), [`holm`](../reference/metrics.md#iohinspector.metrics.holm), [`get_ks_tests`](../reference/metrics.md#iohinspector.metrics.get_ks_tests) and
+[`get_win_fractions`](../reference/metrics.md#iohinspector.metrics.get_win_fractions) (and the dominance graph drawn from the same tests).
 Sources: [IOHanalyzer], [R], [iohinspector]; see [references](references.md).
 Glicko-2 has its own page, [glicko2](glicko2.md).
 
@@ -48,8 +45,8 @@ tie pattern is `diff(sort(z)) != 0`, and ∞ − ∞ is NaN, so the pattern has 
 there, which the C routine reads as "not tied". For x = (1, 2, 3, ∞, ∞),
 y = (2, 3, ∞, ∞, ∞) (D⁺ = 0.2) R gives p = 0.8333 exact; with the +∞ as ties,
 as R gives when 10⁹ stands in for ∞, p = 0.7183 (= 181/252). The asymptotic
-p-value, 0.8187, does not depend on ties. I15 follows the definition: equal
-+∞ values are ties (found in I15; for the reviewer).
+p-value, 0.8187, does not depend on ties. iohinspector follows the
+definition: equal +∞ values are ties.
 
 ### Holm correction
 
@@ -117,10 +114,10 @@ registry, so a later measure needs no change to the win-fraction code.
 
 ## Why one tool gave 0.146 and another 0.226
 
-The plan reports one-sided KS p-values of 0.146 and 0.226 "on the same input"
-without recording the input. iohinspector 0.0.8 has no KS test, so the second
-value came from another implementation, presumably scipy. The p-value method
-alone moves the result by that much. For a = (10, 12, 15, 30, 40) and
+Earlier notes reported one-sided KS p-values of 0.146 and 0.226 "on the same
+input" without recording the input. iohinspector 0.0.8 has no KS test, so the
+second value came from another implementation, presumably scipy. The p-value
+method alone moves the result by that much. For a = (10, 12, 15, 30, 40) and
 c = (14, 35, 45, 50, 60), D⁺ = 0.6 and:
 
 | Implementation | p |
@@ -132,18 +129,18 @@ c = (14, 35, 45, 50, 60), D⁺ = 0.6 and:
 
 scipy's "asymp" uses the one-sample one-sided distribution with
 n = nm/(n+m), not the limit exp(−2nD²), and scipy's default for small samples
-is "exact". So the same data give three p-values; I15 must hand-code R's
-formula to match IOHanalyzer.
+is "exact". So the same data give three p-values; iohinspector hand-codes
+R's formula to match IOHanalyzer.
 
 ## How iohinspector 0.0.8 implements it
 
 No KS test, no Holm correction, no win-fraction matrix. `metrics/ranking.py`
 offers robust-ranking bootstrap comparisons (`get_robustrank_over_time`,
-`get_robustrank_changes`), which are outside the parity list.
+`get_robustrank_changes`), which these definitions do not cover.
 
 ## Differences
 
-| Item | IOHanalyzer | Proposed |
+| Item | IOHanalyzer | Decided |
 |---|---|---|
 | KS p-value | asymptotic one-sided | exact when n · m < 10000, else asymptotic |
 | Failed runs (fixed target) | dropped (default) or simulated restarts | +∞ |
@@ -155,25 +152,25 @@ offers robust-ranking bootstrap comparisons (`get_robustrank_over_time`,
 
 ## Decisions
 
-- **CM-1.** One-sided two-sample KS. The exact p-value is used when the sample
+- **CM-1.**{ #cm-1 } One-sided two-sample KS. The exact p-value is used when the sample
   sizes are sufficiently small, defined as n · m < 10000 (R's `ks.test` rule);
   above that, R's asymptotic p-value exp(−2 nm/(n+m) D⁺²). The parameter
   `exact` (`None` = this rule, `True`, `False`) overrides it, and the output
-  names the method used per test. Decided by the D6 review (dvermetten, 2026-11-06).
-- **CM-2.** Fixed target: failed runs count as +∞. IOHanalyzer's
+  names the method used per test. Decided in review (Diederick Vermetten, 2026-11-06).
+- **CM-2.**{ #cm-2 } Fixed target: failed runs count as +∞. IOHanalyzer's
   drop-failures behaviour is available only as an explicit option for golden
   tests.
-- **CM-3.** Fixed budget: the orientation follows the maximisation flag.
-- **CM-4.** Holm correction over all ordered pairs with a p-value, per (pair,
+- **CM-3.**{ #cm-3 } Fixed budget: the orientation follows the maximisation flag.
+- **CM-4.**{ #cm-4 } Holm correction over all ordered pairs with a p-value, per (pair,
   target); α default 0.01; heat map S − Sᵀ and dominance graph as above.
-- **CM-5.** Win fractions use a selectable performance measure `measure`:
+- **CM-5.**{ #cm-5 } Win fractions use a selectable performance measure `measure`:
   fixed target ERT (default), mean hitting time, PAR-k or median; fixed budget
   mean (default), median or best. Ties score 0.5; averaged over targets, then
-  pairs with equal weight. The website offers the choice. Decided by the D6 review (dvermetten, 2026-11-06).
-- **CM-6.** No bootstrap option for now (simulated restarts are not ported).
-  It is a potential addition for a later version. Decided by the D6 review (dvermetten, 2026-11-06).
+  pairs with equal weight. The website offers the choice. Decided in review (Diederick Vermetten, 2026-11-06).
+- **CM-6.**{ #cm-6 } No bootstrap option for now (simulated restarts are not ported).
+  It is a potential addition for a later version. Decided in review (Diederick Vermetten, 2026-11-06).
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-CM-1 (asymptotic or exact KS p-value): use the exact setting when the
   sample sizes are sufficiently small. See CM-1.
@@ -181,11 +178,11 @@ offers robust-ranking bootstrap comparisons (`get_robustrank_over_time`,
 - Q-CM-3 (ERT-based win fractions): the heat map takes a variable performance
   measure, so users choose between ERT, mean hitting time and others. See CM-5.
 
-Remaining points for H1: "sufficiently small" is n · m < 10000 as in R's
-`ks.test`; the measure list in CM-5 is a proposal (the review named ERT and
-mean hitting time).
+Defaults chosen where the review left a detail open: "sufficiently small" is
+n · m < 10000 as in R's `ks.test`; the measure list in CM-5 was proposed here
+(the review named ERT and mean hitting time).
 
-## How iohinspector implements it (I15)
+## How iohinspector implements it
 
 `metrics/stats.py`:
 

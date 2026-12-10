@@ -1,4 +1,4 @@
-"""Empirical attainment functions (``docs/definitions/eaf.md``, EA-1 to EA-5):
+"""Empirical attainment functions (Definitions: EAF, EA-1 to EA-5):
 the single-objective EAF and EAF differences of the groups of ``by``, precise or
 discretised, and the multi-objective EAF of 0.0.8."""
 
@@ -537,7 +537,7 @@ def get_eaf(
     percentiles: Iterable[float] = PERCENTILES,
     **options,
 ) -> pl.DataFrame:
-    """The single-objective EAF of each group of ``by`` (``docs/definitions/eaf.md``).
+    """The single-objective EAF of each group of ``by`` (Definitions: EAF).
 
     alpha(b, y) is the fraction of the group's runs whose best-so-far value within b
     evaluations is y or better (EA-1): (evaluations, f) as two objectives, each
@@ -547,11 +547,12 @@ def get_eaf(
         data: the runs' logged rows in evaluation order (``DataManager.load``): at
             least ``run_id``, ``by``, ``eval_var`` and ``fval_var``, and
             ``function_id`` and ``dimension`` when there are several pairs.
-        by: the columns that make a group (D17). When a group spans several
-            (function, dimension) pairs, f is replaced by the normalised quality q
-            of each pair (EA-3) in a column ``quality``: 0 at the pair's largest
-            target and 1 at its smallest (the reverse when maximising), log10 with
-            ``scale_f_log``, so larger is better, as for the continuum ECDF.
+        by: the columns that make a group: descriptors or runs columns. When a
+            group spans several (function, dimension) pairs, f is replaced by the
+            normalised quality q of each pair (EA-3) in a column ``quality``: 0 at
+            the pair's largest target and 1 at its smallest (the reverse when
+            maximising), log10 with ``scale_f_log``, so larger is better, as for
+            the continuum ECDF.
         mode: ``"precise"``: the attainment surfaces at ``percentiles``, exact at
             every budget (``moocore.eaf``). ``"discretised"``: alpha on a grid of
             budgets x values (EA-5).
@@ -660,7 +661,7 @@ def get_eaf_difference(
     **options,
 ) -> pl.DataFrame:
     """The EAF difference of exactly two groups A and B of ``by``
-    (``docs/definitions/eaf.md``, EA-2): alpha_A - alpha_B for A and its negative
+    (Definitions: EAF, EA-2): alpha_A - alpha_B for A and its negative
     for B, positive where the group attains more often. To compare more than two
     groups, see ``get_eaf_margin``.
 
@@ -696,7 +697,7 @@ def get_eaf_margin(
     **options,
 ) -> pl.DataFrame:
     """The margin of each group's EAF over the best of the other groups of ``by``
-    (``docs/definitions/eaf.md``, EA-2): alpha_a - max over c != a of alpha_c, on
+    (Definitions: EAF, EA-2): alpha_a - max over c != a of alpha_c, on
     the grid of ``get_eaf(mode="discretised")``, for two or more groups.
 
     Positive where a attains more often than every other group, by its lead over

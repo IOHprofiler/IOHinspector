@@ -1,6 +1,6 @@
 # CSV readers
 
-Two readers turn CSV files into datasets of the [storage format](format.md). Both live in `iohinspector.io`, are listed in `READERS`, and read every data line (no deduplication, no repair of values).
+Two readers turn CSV files into datasets of the [dataset format](format.md). Both live in `iohinspector.io`, are listed in `READERS`, and read every data line (no deduplication, no repair of values).
 
 | Reader | Function | Source |
 |---|---|---|
@@ -13,7 +13,20 @@ Values follow the format's value rules: float64 tokens are plain decimals, `inf`
 
 One row is one run with one trace row. `loss` is `raw_y`, `budget` is the evaluations and the run's budget, `optimizer_name` is `algorithm_name`, and the objective is minimised. The function is `name` (or `function_class`), with `_rescaled` added when `rescale` (or `transform`) is true. Function ids are assigned from the sorted names and listed in `manifest.extra.function_ids`. Every other column is a descriptor with origin `experiment`, typed by the whole column; an empty cell gives no descriptor. Only the fixed-budget result is in these files, so no convergence data exists.
 
-`scripts/download_nevergrad.py` downloads sample files for the tests.
+```python
+import polars as pl
+from iohinspector import DataManager
+
+manager = DataManager()
+manager.add_folder("allxps.csv.gz")    # a Nevergrad result file; the format is detected
+runs = manager.load(include_meta_data=True)    # one row per run: the loss at its budget
+table = runs.group_by("algorithm_name", "function_name", "dimension", "budget").agg(
+    median_loss=pl.col("raw_y").median()
+)
+```
+
+`iohinspector convert allxps.csv.gz nevergrad-dataset` stores the file as a dataset, which
+`add_dataset` opens. `scripts/download_nevergrad.py` downloads sample files for the tests.
 
 ## Custom CSV
 
@@ -56,8 +69,14 @@ RandomSearch,sphere,5,1,100,5.1,
 - `evaluations` and `value` name the columns with the evaluation count and the objective value (`raw_y`).
 - `run_by` lists the columns that together identify a run: rows with the same values are one run. Here that gives three runs.
 - `fields` fills the run's fields, from a column or as `{"constant": ...}`. `algorithm_name`, `dimension` and `maximization` are required. Without `function_id`, the function names get ids 1, 2, ... in sorted order.
+- `maximization` is each run's direction. `load` uses it for the best-so-far values, but the metrics, plots and figures do not read it: for data where larger is better, also pass `maximization=True` to them (and `Data(maximization=True)` to a figure). See [the data model](data-model.md#minimisation-and-maximisation).
 - `descriptors` keeps columns as run descriptors (here `seed`), so you can select and group by them. `"rest"` keeps every column not used otherwise.
 - `trace_columns` keeps columns per evaluation (here `sigma`; an empty cell is null).
+- `positions` names the columns of the evaluated point, `x0`, `x1`, ..., one per dimension.
+- `delimiter` is one character, `,` by default.
+
+A column whose name the format reserves (such as `budget` or `row`) is kept with the suffix `_src` and
+listed in `manifest.renamed_columns`.
 
 In Python, give the mapping as a path or as a dict:
 
@@ -82,4 +101,4 @@ manager = DataManager()
 manager.add_dataset("results-dataset")
 ```
 
-Every mapping key, with its rules, is documented in the module docstring of `iohinspector.io.custom_csv`. A mapping that is not valid, or names a column the file lacks, fails with the reason and, for a misspelt name, a suggestion. `validate_mapping(mapping, columns)` checks a mapping, and optionally the column names of a file, without reading data; the website uses it while a user builds the mapping. The mapping is stored in `manifest.reader.options.mapping`.
+Every mapping key, with its rules, is in the [custom CSV reference](../reference/io.md#custom-csv-mappings). A mapping that is not valid, or names a column the file lacks, fails with the reason and, for a misspelt name, a suggestion. `validate_mapping(mapping, columns)` checks a mapping, and optionally the column names of a file, without reading data; the website uses it while a user builds the mapping. The mapping is stored in `manifest.reader.options.mapping`.

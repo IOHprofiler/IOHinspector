@@ -8,7 +8,7 @@ pip install iohinspector
 
 This installs the dependencies it uses: polars, numpy, pandas, scipy, scikit-learn, matplotlib,
 seaborn, moocore (hypervolume and attainment functions), pyarrow, jsonschema, networkx,
-robustranking and skelo. polars 1 and 2 are both supported.
+robustranking and skelo. It needs polars 1.33 or newer, polars 2 included.
 
 ## From the repository
 
@@ -21,7 +21,10 @@ pip install -e ".[dev]"
 ```
 
 The `dev` extra adds pytest, hypothesis, ruff and pyright, and `ioh` and `pymoo`, which the
-tests use to generate data. The folder `examples/` holds the data of the tutorials.
+tests use to generate data. `pymoo` is also what the `R2` indicator needs for its reference
+directions. The folder `examples/` holds the data of the tutorials and of the examples in these
+pages; pip does not install it, so to run the examples without a development install, a shallow
+clone is enough: `git clone --depth 1 https://github.com/IOHprofiler/iohinspector`.
 
 ## Check the installation
 

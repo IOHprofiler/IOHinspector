@@ -7,5 +7,6 @@ story of a problem and its solution.
 * [Simulated restarts](simulated-restarts.md): the cost problem of the ECDF with restarts, what caused it,
   and the algorithm that replaced the first version.
 
-More are added when a decision needs its story told. The [dataset format](../guide/format.md) page ends
-with the decisions of its review, and [Performance](../performance.md) with the measurements.
+More are added when a decision needs its story told. The decisions of the review of the
+[dataset format](../guide/format.md) are in its [design history](../maintainers/format-history.md),
+and [Performance](../performance.md) ends with the measurements.

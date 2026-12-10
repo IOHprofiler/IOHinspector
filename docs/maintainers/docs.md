@@ -21,19 +21,26 @@ Read the Docs both build with it. The requirements are pinned, as `.readthedocs.
 |---|---|
 | `zensical.toml` | the site's settings, theme, markdown extensions, mkdocstrings options and navigation |
 | `docs/index.md`, `getting-started/`, `guide/` | the written guides |
-| `docs/definitions/` | the metric definitions; docstrings refer to them by path |
+| `docs/definitions/` | the metric definitions; docstrings refer to them by name and number |
 | `docs/reference/` | one page per module, each a `:::` directive for mkdocstrings |
 | `docs/tutorials/` | `single-objective.md` and `multi-objective.md` are generated; `custom-csv.md` is written |
 | `docs/figures/` | the figure gallery, which is also the baseline of the snapshot tests |
-| `docs/assets/` | images of the function guide (`examples/`) and of the generated tutorials (`tutorials/`) |
+| `docs/assets/` | the pictures of the plots guide (`examples/`) and of the generated tutorials (`tutorials/`) |
 | `CHANGELOG.md` | included by `docs/changelog.md` |
 
 ## Tutorials from notebooks
 
 Zensical has no notebook plugin, so `scripts/build_tutorials.py` writes the two tutorial pages from
-`examples/SO_Examples.ipynb` and `examples/MO_Examples.ipynb`: markdown cells as they are, code cells as
-code, and the outputs stored in the notebook as text and PNG files in `docs/assets/tutorials/`. After
-changing a notebook (and running it, so its outputs are current):
+`examples/SO_Examples.ipynb` and `examples/MO_Examples.ipynb`: markdown cells as they are (headings one
+level down), code cells as code, and the outputs stored in the notebook as text and PNG files in
+`docs/assets/tutorials/`.
+
+The alt text of each picture is the `alt` entry of the metadata of the code cell that draws it, written
+by hand to say what the chart shows, such as
+`{"alt": "Line chart of the hypervolume against the evaluations, one line per algorithm: ..."}`. In
+Jupyter, edit it in the cell's metadata (the property inspector). The script fails, naming the cell,
+when a cell draws a picture and has no `alt` entry, so a new plot needs its alt text before the pages
+can be built. After changing a notebook (and running it, so its outputs are current):
 
 ```bash
 python scripts/build_tutorials.py            # rewrite the pages
@@ -43,16 +50,59 @@ python scripts/build_tutorials.py --check    # fail if they are out of date
 `tests/test_docs.py` runs the check, so a notebook and its page cannot drift apart, and
 `tests/test_tutorials.py` runs every cell of the notebooks.
 
+## The plots gallery and the figure examples
+
+The pictures of the [plots guide](../guide/plots.md) and of the worked examples of the
+[publication figures](../guide/figures.md) are drawn by the code blocks above them.
+`scripts/build_plot_gallery.py` runs the blocks of each page in order, on the example data. For the
+plots it saves the figure of each block that a picture of `docs/assets/examples/` follows; for the
+figures, a picture of `docs/assets/figures/` is the file of the same name that the block wrote. After
+changing a plot function, a figure kind or an example, redraw them and check the alt text of each
+picture still describes it:
+
+```bash
+python scripts/build_plot_gallery.py
+```
+
+## The plots' look and the bundled font
+
+The plots draw in a house style, `src/iohinspector/plots/style.py`: the palette, line styles and markers
+of the figures (`figures/venues.py`), the sizes and colours of text and frame, and the value scales. Each
+plot applies it in a `matplotlib.rc_context`, so a user's settings are neither used nor changed;
+`tests/test_plots/test_style.py` checks that, and that the text is set in Inter.
+
+Inter, the typeface of the site, of the plots and of the generic publication figures, ships with the
+package in `src/iohinspector/fonts/`: Regular, Italic and SemiBold of Inter 4.0, subset to Basic Latin, Latin-1,
+Latin Extended-A, Greek, punctuation, super- and subscripts, arrows and the maths signs the labels use,
+with their kerning, and converted to TrueType outlines so that every backend embeds them (a PDF with
+`pdf.fonttype` 42 too). The subset is about 110 KB a weight. Inter is licensed under the SIL Open Font
+License 1.1, which allows bundling it with BSD software if the licence goes with it: `OFL.txt` beside the
+fonts, Inter's own `LICENSE.txt`. The licence names no Reserved Font Name, so the subset keeps the name
+"Inter". `pyproject.toml` lists the fonts and the licence as package data, so they are in the wheel.
+
+`iohinspector.fonts.register_fonts` adds the files to matplotlib's font manager when a plot or figure is
+first drawn, ahead of any Inter installed on the machine, so the pictures and the snapshot baselines are
+the same everywhere. To update Inter, take the static OpenType files of a release (`extras/otf`) or of
+Debian's `fonts-inter`, and rewrite the subset:
+
+```bash
+python scripts/subset_fonts.py [FOLDER]     # default /usr/share/fonts/opentype/inter
+```
+
+Then redraw the pictures (above) and the snapshot baselines (`python -m tests.test_figures.sample`, see
+[Testing](testing.md)).
+
 ## Code in the pages
 
-`tests/test_docs.py` runs the `python` code blocks of the getting-started page, the metrics, statistics,
-plots and figures guides and the CSV tutorial, in the folder `examples/`, so the code shown works with the
-current version. A block that cannot run (it needs a file that does not exist yet) uses the fence
+`tests/test_docs.py` runs the `python` code blocks of the pages in its list `RUNNABLE` (the home page,
+the getting-started pages, most guides and the CSV tutorial) in the folder `examples/`, so the code
+shown works with the current version. A block that cannot run (it needs a file that does not exist yet) uses the fence
 `py` instead of `python`. A test also checks that every image in `docs/figures/` and `docs/assets/` is used
 by a page, and that no page links to a file that is not in the site.
 
 ## Docstrings
 
 Docstrings are in Google style: `Args:`, `Returns:`, `Raises:`. Write a docstring so that it reads well as
-markdown: a blank line before a list, backticks for code, and the definition it implements by path and
-number (``docs/definitions/ecdf.md``, EC-11).
+markdown: a blank line before a list, backticks for code, and the definition it implements by the name
+of its page and its number ("Definitions: ECDF, EC-11"), not by path, since the docstring is also read
+outside the site.

@@ -11,7 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 # pages whose python blocks are run, in the folder of the examples
 RUNNABLE = [
+    "index.md",
     "getting-started/quickstart.md",
+    "getting-started/converting-data.md",
+    "guide/data-model.md",
+    "guide/readers.md",
+    "guide/readers-ioh.md",
+    "guide/multi-objective.md",
     "guide/metrics.md",
     "guide/statistics.md",
     "guide/plots.md",

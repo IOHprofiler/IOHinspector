@@ -1,10 +1,7 @@
 # Alignment: hit rule, best-so-far, runtime and value samples
 
-Status: **proposed**, for sign-off at checkpoint H1; the open questions were
-answered by the D6 review (dvermetten, 2026-11-06).
-Parity-matrix rows: "Runtime and value samples"; the alignment part of every
-fixed-target and fixed-budget row.
-Implemented in: I10 (`iohinspector.align`).
+Status: **decided**. Reviewed by Diederick Vermetten (2026-11-06, IOHinspector#16).
+Implemented in: [`iohinspector.align`](../reference/align.md#iohinspector.align).
 Sources: [IOHanalyzer], [cocopp], [iohinspector]; see [references](references.md).
 
 Every other page builds on two functions defined here: the first hitting time
@@ -15,8 +12,8 @@ budget (fixed-budget view) [Doerr2018, Wang2022].
 
 - Run i has logged rows j = 1..m_i with evaluation counts e_ij
   (non-decreasing) and objective values f_ij, in source order. Storage format
-  v1 keeps every logged row (Principle 1), so these are the raw values, not a
-  best-so-far trace.
+  v1 keeps every logged row ([dataset format](../guide/format.md)), so these
+  are the raw values, not a best-so-far trace.
 - B_i is the number of evaluations run i used (run metadata; see
   [runtime](runtime.md)).
 - "Better" means smaller when minimising and larger when maximising. The
@@ -78,7 +75,7 @@ than an easier one.
 
 The runtime sample of a run set at target t is the table of T_i(t), one row
 per run, with ∞ where the run never reached t, as T_i(t) above and the runtime
-summary ([runtime](runtime.md), RT-5) count it (user, 2026-11-12). The value sample at budget b
+summary ([runtime](runtime.md), RT-5) count it (maintainers, 2026-11-12). The value sample at budget b
 is the table of V_i(b), one row per run. Both are tidy tables with the run
 identifiers (`run_id`, instance) and are what the website offers for download.
 
@@ -88,7 +85,8 @@ The hit rule applies to the stored objective value. For COCO data, cocopp and
 IOHanalyzer compare targets with the precision Δf = f − f_opt
 (`cocopp/dataformatsettings.py` 44–46; IOHanalyzer reads COCO's
 "best noise-free fitness − Fopt" column). For COCO data, targets therefore
-apply to Δf; how Δf is stored or derived is decided by the COCO reader (I07).
+apply to Δf; how Δf is stored or derived is decided by the COCO reader
+([COCO reader](../guide/readers-coco.md)).
 
 ## How IOHanalyzer implements it
 
@@ -117,7 +115,7 @@ apply to Δf; how Δf is stored or derived is decided by the COCO reader (I07).
   f < t (`temp < targets_`, `R/DataSetList.R:1409`; `temp > targets_` when
   maximising, `:1405`), and in its fixed-budget form only when T < b
   (`:1419`). The rest of IOHanalyzer uses ≤. This is the "strict comparison"
-  R-core finding in the rebuild plan.
+  of IOHanalyzer's ECDF.
 
 ## How cocopp implements it
 
@@ -153,11 +151,11 @@ apply to Δf; how Δf is stored or derived is decided by the COCO reader (I07).
   ("Assumes the data is monotonic!"). On raw rows f = 10, 3, 7 it returns 7 at
   b = 3 instead of 3.
 - Under polars 2.1.0, `align_data` with a fixed-target grid fails with "argument
-  in operation 'asof_join' is not sorted" (handled in I01).
+  in operation 'asof_join' is not sorted" (fixed in iohinspector 0.1.0).
 
 ## Differences
 
-| Item | IOHanalyzer | cocopp | iohinspector 0.0.8 | Proposed |
+| Item | IOHanalyzer | cocopp | iohinspector 0.0.8 | Decided |
 |---|---|---|---|---|
 | Hit rule | ≤ (ECDF: <) | ≤, rel. tol. 1e-9 | ≤ (max: ≥) | ≤ everywhere, exact |
 | Target between levels | exact | rounded to stricter grid level | exact | exact |
@@ -168,41 +166,39 @@ apply to Δf; how Δf is stored or derived is decided by the COCO reader (I07).
 
 ## Decisions
 
-- **AL-1.** The hit rule is inclusive, f ≤ t (minimisation) and f ≥ t
-  (maximisation), in every metric, the ECDF included. This answers the plan's
-  first question. IOHanalyzer's strict ECDF comparison is not ported
+- **AL-1.**{ #al-1 } The hit rule is inclusive, f ≤ t (minimisation) and f ≥ t
+  (maximisation), in every metric, the ECDF included. This answers whether a
+  target is hit by f < t or f ≤ t. IOHanalyzer's strict ECDF comparison is not ported
   (see [ecdf](ecdf.md)).
-- **AL-2.** Comparisons are exact on float64. Targets are used as given, not
+- **AL-2.**{ #al-2 } Comparisons are exact on float64. Targets are used as given, not
   snapped to a grid.
-- **AL-3.** Ties resolve to the first row that reaches the target.
-- **AL-4.** A run that stopped before budget b contributes its final best value
+- **AL-3.**{ #al-3 } Ties resolve to the first row that reaches the target.
+- **AL-4.**{ #al-4 } A run that stopped before budget b contributes its final best value
   at b (carried forward).
-- **AL-5.** Before a run's first logged row its value is null.
-- **AL-6.** Best-so-far is always computed at analysis time from the raw rows;
+- **AL-5.**{ #al-5 } Before a run's first logged row its value is null.
+- **AL-6.**{ #al-6 } Best-so-far is always computed at analysis time from the raw rows;
   no metric assumes monotone input.
-- **AL-7.** For COCO data targets apply to Δf = f − f_opt.
-- **AL-8.** No tolerance is added to the hit rule for COCO-derived data;
+- **AL-7.**{ #al-7 } For COCO data targets apply to Δf = f − f_opt.
+- **AL-8.**{ #al-8 } No tolerance is added to the hit rule for COCO-derived data;
   cocopp's relative 1e-9 is not ported and AL-2 holds for every source. A
-  tolerance can be offered later as an explicit option. Decided by the D6 review (dvermetten, 2026-11-06).
-- **AL-9.** Alignment keeps the information on every run's final evaluation,
+  tolerance can be offered later as an explicit option. Decided in review (Diederick Vermetten, 2026-11-06).
+- **AL-9.**{ #al-9 } Alignment keeps the information on every run's final evaluation,
   whether or not the run improved there. It is what lets fixed-budget views
-  separate "the run stopped" from "the run did not improve" (FB-6). Decided by
-  the D6 review (dvermetten, 2026-11-06); mechanics: flag column `stopped`
+  separate "the run stopped" from "the run did not improve" (FB-6). Decided in
+  review (Diederick Vermetten, 2026-11-06); mechanics: flag column `stopped`
   from evals_used plus `is_final` on the last logged row in monotonic load
-  (user, 2026-11-12).
+  (maintainers, 2026-11-12).
 
-## Questions answered by the D6 review
+## Questions answered in review
 
 - Q-AL-1 (cocopp's 1e-9 tolerance for COCO targets): no additional
   tolerances for now. See AL-8.
 - Added by the same comment thread (fixed-budget Q-FB-1): the last evaluation
   stays present in the aligned data. See AL-9.
 
-Remaining points for H1: none.
-
 ## Test tolerance
 
 Hitting times and counts must match exactly. Values at a budget are stored
 values and must match exactly. Golden tests against IOHanalyzer's RT and FV
-matrices (I03) compare on the IOHanalyzer row grid; the ECDF tests name AL-1
+matrices compare on the IOHanalyzer row grid; the ECDF tests name AL-1
 where the strict comparison changes a value.

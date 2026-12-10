@@ -1,6 +1,6 @@
 """Statistical comparisons of the groups of ``by``: one-sided two-sample KS tests
-with Holm correction, and win fractions (``docs/definitions/comparisons.md``,
-CM-1 to CM-5), also over blocks (``docs/definitions/statistics.md``, ST-4 to
+with Holm correction, and win fractions (Definitions: Comparisons,
+CM-1 to CM-5), also over blocks (Definitions: Workbench statistics, ST-4 to
 ST-6)."""
 
 import math
@@ -98,7 +98,8 @@ def holm(p) -> np.ndarray:
 
 def hochberg(p) -> np.ndarray:
     """Hochberg's step-up adjustment of the p-values ``p`` (R's
-    ``p.adjust(p, "hochberg")``), with NaN values as in ``holm``."""
+    ``p.adjust(p, "hochberg")``), with NaN values as in ``holm``. The DSC
+    post-hoc test (``get_dsc_posthoc``) reports it next to Holm's."""
     return _adjust(p, step_up=True)
 
 
@@ -231,9 +232,6 @@ def get_ks_tests(  # pylint: disable=too-many-arguments,too-many-locals
     return out.cast(types | {"decision": pl.Int8})
 
 
-#: The performance measures of the win fractions per perspective (CM-5): the
-#: column of ``aggregate_running_time`` (fixed target) or ``aggregate_convergence``
-#: (fixed budget) that is compared. The first is the default; ``{k}`` is PAR-k's k.
 MEASURES = {
     "fixed_target": {
         "ert": "ERT",
@@ -243,6 +241,10 @@ MEASURES = {
     },
     "fixed_budget": {"mean": "mean", "median": "median", "best": "best"},
 }
+"""The performance measures of the win fractions per perspective (CM-5), for the
+``measure`` of ``get_win_fractions``: each key names the column of
+``aggregate_running_time`` (fixed target) or ``aggregate_convergence`` (fixed
+budget) that is compared. The first key is the default; ``{k}`` is PAR-k's k."""
 
 
 def per_pair(data: pl.DataFrame, targets: pl.DataFrame):

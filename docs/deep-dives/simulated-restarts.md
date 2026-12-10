@@ -1,14 +1,16 @@
 # Simulated restarts: the cost problem and how it was solved
 
-A note for the review of IOHinspector#48 (WP I33). The definitions are in
-[`docs/definitions/ecdf.md`](../definitions/ecdf.md), section "Simulated
-restarts" and EC-7. This note covers the cost problem reported in #48, what
-caused it, and what changed.
+How the simulated restarts of the ECDFs were made fast enough to use by
+default. The definitions are on the page
+[ECDF, AUC and AOCC](../definitions/ecdf.md), section "Simulated restarts" and
+[EC-7](../definitions/ecdf.md#ec-7). This note covers the cost problem reported in pull request
+[#48](https://github.com/IOHprofiler/iohinspector/pull/48), what caused it, and
+what changed.
 
 ## The problem
 
 The first version of #48 restarted the runs of the fixed-budget ECDF by
-simulating them. It reused FB-6's procedure from `aggregate_convergence`:
+simulating them. It reused [FB-6](../definitions/fixed-budget.md#fb-6)'s procedure from `aggregate_convergence`:
 every run that stopped before the largest budget got one chain. The chain
 appended runs drawn at random from the run set until the largest budget, and
 then the chain's trace was aligned at the budgets. The pull request reported
@@ -52,7 +54,7 @@ expensive.
 
 ## The solution
 
-**Method (step 7).** For a run set of n runs and a target t, let F be the
+**Method.** For a run set of n runs and a target t, let F be the
 runs that do not reach t. A restarted run reaches t within b with probability
 
     E_t(b) = (1/n) Σ_{i ∉ F} 1[T_i(t) ≤ b]  +  (1/n) Σ_{j ∈ F} E_t(b − B_j).
@@ -60,7 +62,7 @@ runs that do not reach t. A restarted run reaches t within b with probability
 The first term is the ordinary single-target ECDF of the run set. The second
 continues each failed run's share 1/n after its B_j evaluations. A run that
 reaches t is never restarted for it, and a target that no run reaches stays
-at 0. This is the expected value of cocopp's `drawSP` and of FB-6's chains,
+at 0. This is the expected value of cocopp's `drawSP` and of [FB-6](../definitions/fixed-budget.md#fb-6)'s chains,
 so the ECDF calculation is adapted directly and nothing is simulated:
 
 - Over the integer evaluations the increments r of E_t solve
@@ -79,14 +81,14 @@ so the ECDF calculation is adapted directly and nothing is simulated:
   each piece a range of values that a run reaches at one evaluation with a
   fixed F.
 
-**Scope (step 5).** The same computation is now used by every ECDF:
+**Scope.** The same computation is now used by every ECDF:
 `get_ecdf` and `get_ecdf_auc` (targets and continuum, so also the AOCC), the
 portfolio game behind `get_shapley_values`, and `get_fixed_budget_ecdf` and
 its AUC. All of them take `stopped="restart"` (the default) or
 `"carry_forward"`. The deprecated `get_aocc` and `get_data_ecdf` keep their
 0.0.8 behaviour without restarts.
 
-**Seed (step 6).** The ECDFs no longer need a seed: they are the same on every
+**Seed.** The ECDFs no longer need a seed: they are the same on every
 call. Simulation is still needed in one place: `aggregate_convergence` with
 `stopped="restart"`, because its statistics (mean, quantiles, best, worst)
 need one value per run. Its seed is now 0 by default. A run whose final value
@@ -124,3 +126,11 @@ failed run of a single evaluation, takes 1.8 s for the fixed-budget ECDF at
 budgets up to 10⁵ and 26 s at budgets up to 10⁶ (the target ECDF: 0.14 s and
 2.0 s). If this matters in practice, the passes for the different F of a run
 set can be run as one array operation.
+
+## Afterwards
+
+Since this change the ECDFs sample the restarts by default, as cocopp's `drawSP` does:
+`restarts.SAMPLES` (1000) draws per run set and number of failed runs, with a fixed seed, so every call
+still gives the same result and a group's curve does not depend on the other groups. The exact pass
+above grows with the horizon, so it is now the option `stopped="restart_exact"`, which warns with a
+`RestartCostWarning` when it will be slow; `metrics.get_restart_cost` estimates its time beforehand.

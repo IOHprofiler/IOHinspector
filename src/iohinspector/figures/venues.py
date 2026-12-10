@@ -5,11 +5,13 @@ options; the comment on each preset names the class and the lines that set
 them (checked against the CTAN versions of November 2026). Widths are in TeX
 points (72.27 per inch).
 
-The figure is drawn with a font that ships with matplotlib, so that a render is
-the same on every machine: ``cmr10`` for Computer Modern and ``STIXGeneral``
-for Times (STIX is a Times design). ACM's Linux Libertine does not ship with
-matplotlib; STIX stands in for it. ``Text.family`` can name any installed font
-instead, and the PGF export (I21) uses the document's own fonts.
+The figure is drawn with a font that ships with matplotlib or with iohinspector,
+so that a render is the same on every machine: ``cmr10`` for Computer Modern,
+``STIXGeneral`` for Times (STIX is a Times design) and Inter (bundled,
+``iohinspector.fonts``) for the generic preset, the typeface of the plots and
+the documentation. ACM's Linux Libertine does not ship with matplotlib; STIX
+stands in for it. ``Text.family`` can name any installed font instead, and the
+PGF export uses the document's own fonts.
 """
 
 from dataclasses import dataclass
@@ -106,15 +108,16 @@ VENUES = {
     # \columnwidth 229.5pt. article sets captions at the body size; the preset
     # takes \small, 9pt, like the other presets (LNCS and ACM 9pt, IEEE and
     # Elsevier 8pt), so figure text stays below the body text. Not tied to a
-    # venue's font, so matplotlib's default sans-serif.
+    # venue's font, so Inter, the plots' and the documentation's sans-serif, with
+    # Inter for mathtext too ("custom").
     "generic": Venue(
         name="Generic (article)",
         document_class="article[twocolumn]",
         column_pt=229.5,
         text_pt=469,
-        font="DejaVu Sans",
-        mpl_font="DejaVu Sans",
-        mathtext="dejavusans",
+        font="Inter",
+        mpl_font="Inter",
+        mathtext="custom",
         size=10,
         caption_size=9,
     ),

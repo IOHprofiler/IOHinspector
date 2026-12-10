@@ -1,4 +1,4 @@
-"""``FigureSpec``: a JSON-serialisable description of a publication figure (D11).
+"""``FigureSpec``: a JSON-serialisable description of a publication figure.
 
 A spec has one or more ``panels``, each saying what is plotted (``kind`` and
 ``Data``) on which axes, with its annotations; the figure says for which venue
@@ -86,7 +86,7 @@ def _colour(name: str, value) -> None:
 @dataclass
 class Data:
     """What is plotted. ``by`` makes the groups (one curve each) and ``label`` is
-    their label template (D17, ``metrics.group_label``), such as
+    their label template (``metrics.group_label``), such as
     ``"{algorithm_name} ($\\sigma$ = {sigma})"``. ``where`` keeps the runs whose
     column value is listed, for example ``{"dimension": [10]}``.
 
@@ -264,12 +264,12 @@ class Series:
 
 @dataclass
 class Legend:
-    """``direct``: BBOB-style labels at the right of the lines, placed by final
-    value. ``box``: a legend in the axes at ``loc``; ``outside``: one legend at
-    the right of the figure. ``order``: by final value, yours first, by name or
-    in drawing order (front first). ``others``: one "n others" entry for the
-    series highlighted ``other``. ``shared``: one box legend for all panels,
-    below them."""
+    """The legend. ``mode``: ``direct``, BBOB-style labels at the right of the
+    lines, placed by final value; ``box``, a legend in the axes at ``loc``;
+    ``outside``, one legend at the right of the figure; or ``none``. ``order``:
+    by final value, yours first, by name or in drawing order (front first).
+    ``others``: one "n others" entry for the series highlighted ``other``.
+    ``shared``: one box legend for all panels, below them."""
 
     mode: str = "direct"
     loc: str = "best"
@@ -289,15 +289,19 @@ class Legend:
 class FigureSpec:
     """A publication figure: what, for which venue, and how it looks.
 
-    ``span`` is one column or the full text width of the venue; ``width`` (in
-    ``unit``) overrides it. The height is ``height``, else width times
+    ``venue`` is a key of ``figures.VENUES`` (``lncs``, ``ieee``, ``acm``,
+    ``elsevier``, ``generic``). ``span`` is ``"single"`` (one column) or
+    ``"double"`` (the full text width) of the venue; ``width`` (in ``unit``:
+    ``cm``, ``in`` or ``pt``) overrides it. The height is ``height``, else width times
     ``aspect``. ``background``: white, none (transparent) or a dark slide.
     ``frame``: a box around each plot, the left and bottom spines, or none.
     ``palette`` is a palette name (``figures.PALETTES``; ``highlight`` also
     styles the series highlighted yours and other, ``family`` colours by the
     first ``by`` column and varies the line style within it) or a list of
     colours. ``markers`` is the number of sparse markers per line. ``render``
-    writes ``formats[0]`` unless told otherwise; ``dpi`` applies to PNG.
+    writes ``formats[0]`` (``pdf``, ``svg``, ``png`` or ``pgf``) unless told
+    otherwise; ``dpi`` applies to PNG. Every value is checked when the spec is
+    made: an invalid one raises a ``ValueError``.
     """
 
     version: int = VERSION
@@ -346,18 +350,25 @@ class FigureSpec:
             _one_of("format", fmt, FORMATS)
 
     def to_dict(self) -> dict[str, Any]:
+        """The spec as a dict of plain values, nested specs included."""
         return dataclasses.asdict(self)
 
     def to_json(self, **kwargs) -> str:
+        """The spec as JSON (``json.dumps`` of ``to_dict``, with ``kwargs``);
+        ``from_json`` reads it back."""
         return json.dumps(self.to_dict(), **kwargs)
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "FigureSpec":
-        """The spec ``value`` describes, upgraded from an older version."""
+        """The spec ``value`` describes, upgraded from an older version (version
+        1 specs). Unknown keys raise a ``ValueError`` that names their path,
+        and so do invalid values."""
         return _build(cls, upgrade(value), "spec")
 
     @classmethod
     def from_json(cls, text: str) -> "FigureSpec":
+        """The spec of the JSON ``text``, as ``from_dict``:
+        ``FigureSpec.from_json(spec.to_json()) == spec``."""
         return cls.from_dict(json.loads(text))
 
 
