@@ -106,6 +106,7 @@ def plot_ecdf(
     if plot_args.yscale == "log" and plot_args.ylim == (0, 1):
         plot_args.ylim = None  # a log scale asked for, as before 0.4.0
 
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name) as ax:
         lines = _lines(
             ax, dt_plot, eval_var, "eaf", by, plot_args, drawstyle="steps-post"

@@ -259,6 +259,7 @@ def plot_eaf_pareto(  # pylint: disable=R0913,R0914
     background = plot_args.background_color if plot_args.use_background_color else None
     cmap, norm = style.levels(n_runs, plot_args.heatmap_palette, background)
 
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name, grid=None) as ax:
         eaf_data_df = eaf_data_df.sort(obj1_var, maintain_order=True)
 
@@ -383,6 +384,7 @@ def plot_eaf_diffs(  # pylint: disable=R0913,R0914
     if plot_args.heatmap_palette is not None:
         cmap = plt.get_cmap(plot_args.heatmap_palette)
 
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name, grid=None) as ax:
         cells = _cells(eaf_diff_rect_data, plot_args.xlim, plot_args.ylim)
         cells.set(cmap=cmap, norm=norm)

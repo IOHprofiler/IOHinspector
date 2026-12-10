@@ -101,6 +101,7 @@ def plot_single_function_fixed_budget(
         ),
         plot_args,
     )
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name) as ax:
         _line_legend(
             ax, plot_args, *_lines(ax, dt_plot, eval_var, "value", by, plot_args)

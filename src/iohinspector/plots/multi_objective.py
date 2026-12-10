@@ -72,6 +72,7 @@ def plot_paretofronts_2d(
         plot_args,
     )
 
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name) as ax:
         looks = _fronts(ax, df, obj1_var, obj2_var, by, plot_args.point_colors)
         handles = [
@@ -203,6 +204,7 @@ def plot_indicator_over_time(
         plot_args,
     )
 
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name) as ax:
         lines = _bands(ax, df, indicator.var_name, by, plot_args.line_colors)
         _line_legend(ax, plot_args, *lines)
