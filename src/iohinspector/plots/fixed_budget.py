@@ -5,7 +5,15 @@ import polars as pl
 
 from .._upgrade import upgrade_hints
 from ..metrics.fixed_budget import aggregate_convergence
-from .utils import LinePlotArgs, _canvas, _create_plot_args, _measure_lines, _measures
+from . import style
+from .utils import (
+    LinePlotArgs,
+    _canvas,
+    _create_plot_args,
+    _line_legend,
+    _lines,
+    _measures,
+)
 
 
 @upgrade_hints
@@ -49,14 +57,20 @@ def plot_single_function_fixed_budget(
         file_name (str, optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | LinePlotArgs, optional): Plot styling arguments. Can include:
 
-            - title (str): Plot title. Defaults to "Fixed-Budget Plot".
-            - xlabel (str): X-axis label. Defaults to eval_var value.
-            - ylabel (str): Y-axis label. Defaults to fval_var value.
+            - title (str): Plot title. Defaults to none.
+            - xlabel (str): X-axis label. Defaults to "Function evaluations".
+            - ylabel (str): Y-axis label. Defaults to "Best-so-far value (geometric mean)",
+              the measure named in words; "Best-so-far value" for several measures.
             - xscale (str): X-axis scale. Defaults to "log".
             - yscale (str): Y-axis scale. Defaults to "log".
-            - line_colors (Sequence[str]): Colors for different lines. Defaults to seaborn palette.
-            - figsize (Tuple[float, float]): Figure size. Defaults to (16, 9).
+            - line_colors (Sequence[str] | dict): Colors for the groups. Defaults to the
+              house palette (Okabe-Ito); each group also has its own marker, and its own
+              line style for one measure (several measures take a line style each).
+            - figsize (Tuple[float, float]): Figure size. Defaults to (6.4, 4.0).
             - All other LinePlotArgs parameters (xlim, ylim, grid, legend, fontsize, etc.).
+
+            With up to six groups each line is labelled at its right end; set
+            ``legend=True`` for a legend box at ``legend_loc`` instead.
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
@@ -72,19 +86,23 @@ def plot_single_function_fixed_budget(
         maximization=maximization,
     )
     dt_plot = _measures(dt_agg, eval_var, by, measures)
-    pdf = dt_plot.to_pandas()
 
+    names = list(dict.fromkeys(measures))
+    ylabel = "Best-so-far value"
+    if len(names) == 1:
+        ylabel += f" ({style.measure(names[0])})"
     plot_args = _create_plot_args(
         LinePlotArgs(
-            xlabel=eval_var,
-            ylabel=fval_var,
-            title="Fixed-Budget Plot",
+            xlabel=style.words(eval_var),
+            ylabel=ylabel,
             xscale="log",
             yscale="log",
         ),
         plot_args,
     )
     with _canvas(ax, plot_args, file_name) as ax:
-        _measure_lines(pdf, eval_var, by, plot_args, ax)
+        _line_legend(
+            ax, plot_args, *_lines(ax, dt_plot, eval_var, "value", by, plot_args)
+        )
 
     return ax, dt_plot

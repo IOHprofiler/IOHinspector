@@ -2,11 +2,12 @@ from collections.abc import Iterable, Sequence
 
 import matplotlib
 import polars as pl
-import seaborn as sbs
+from matplotlib.ticker import MultipleLocator
 
 from .._upgrade import upgrade_hints
 from ..metrics.ecdf import _ecdf_on_grid  # get_data_ecdf without its warning
-from .utils import LinePlotArgs, _canvas, _create_plot_args, _hue
+from . import style
+from .utils import LinePlotArgs, _canvas, _create_plot_args, _line_legend, _lines
 
 
 @upgrade_hints
@@ -46,7 +47,9 @@ def plot_ecdf(
         maximization (bool, optional): Whether the optimization problem is maximization. Defaults to False.
         f_min (int, optional): Minimum function value bound. If None, uses data minimum. Defaults to None.
         f_max (int, optional): Maximum function value bound. If None, uses data maximum. Defaults to None.
-        scale_f_log (bool, optional): Whether function values should be log-scaled before normalization. Defaults to True.
+        scale_f_log (bool, optional): Whether function values should be log-scaled before
+            normalization (how the targets are spread; the fraction axis stays linear).
+            Defaults to True.
         eval_values (Iterable[int], optional): Specific evaluation points to plot. If None, uses eval_min/eval_max
             with scale_eval_log to sample points. Defaults to None.
         eval_min (int, optional): Minimum evaluation bound. If None, uses data minimum. Defaults to None.
@@ -56,14 +59,19 @@ def plot_ecdf(
         file_name (Optional[str], optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | LinePlotArgs, optional): Plot styling arguments. Can include:
 
-            - title (str): Plot title. Defaults to "ECDF".
-            - xlabel (str): X-axis label. Defaults to eval_var value.
-            - ylabel (str): Y-axis label. Defaults to "eaf".
+            - title (str): Plot title. Defaults to none.
+            - xlabel (str): X-axis label. Defaults to "Function evaluations".
+            - ylabel (str): Y-axis label. Defaults to "Fraction of (run, target) pairs reached".
             - xscale (str): X-axis scale ("log" or "linear"). Defaults to "log" if scale_eval_log=True.
-            - yscale (str): Y-axis scale ("log" or "linear"). Defaults to "log" if scale_f_log=True.
-            - line_colors (Sequence[str]): Colors for different lines. Defaults to seaborn palette.
-            - figsize (Tuple[float, float]): Figure size. Defaults to (16, 9).
+            - yscale (str): Y-axis scale. Defaults to "linear", from 0 to 1 (before 0.4.0:
+              "log" if scale_f_log=True).
+            - line_colors (Sequence[str] | dict): Colors for the groups. Defaults to the
+              house palette (Okabe-Ito); each group also has its own line style and marker.
+            - figsize (Tuple[float, float]): Figure size. Defaults to (6.4, 4.0).
             - All other LinePlotArgs parameters (xlim, ylim, grid, legend, fontsize, etc.).
+
+            With up to six groups each line is labelled at its right end; set
+            ``legend=True`` for a legend box at ``legend_loc`` instead.
 
     Returns:
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
@@ -87,26 +95,22 @@ def plot_ecdf(
 
     plot_args = _create_plot_args(
         LinePlotArgs(
-            xlabel=eval_var,
-            ylabel="eaf",
-            title="ECDF",
+            xlabel=style.words(eval_var),
+            ylabel="Fraction of (run, target) pairs reached",
             xscale="log" if scale_eval_log else "linear",
-            yscale="log" if scale_f_log else "linear",
+            ylim=(0, 1),
         ),
         plot_args,
     )
+    if plot_args.yscale == "log" and plot_args.ylim == (0, 1):
+        plot_args.ylim = None  # a log scale asked for, as before 0.4.0
 
     with _canvas(ax, plot_args, file_name) as ax:
-        by = list(by)
-        pdf = dt_plot.to_pandas()
-        sbs.lineplot(
-            pdf,
-            x=eval_var,
-            y="eaf",
-            style=by[0],
-            hue=_hue(pdf, by[1:] or by),
-            palette=plot_args.line_colors,
-            ax=ax,
+        lines = _lines(
+            ax, dt_plot, eval_var, "eaf", by, plot_args, drawstyle="steps-post"
         )
+        if ax.get_yscale() == "linear" and plot_args.yscale is None:
+            ax.yaxis.set_major_locator(MultipleLocator(0.2))  # 0, 0.2, ..., 1
+        _line_legend(ax, plot_args, *lines)
 
     return ax, dt_plot

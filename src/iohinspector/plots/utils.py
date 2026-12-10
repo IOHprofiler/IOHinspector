@@ -1,19 +1,24 @@
-from collections.abc import Iterable, Sequence
-from contextlib import contextmanager
+from collections.abc import Iterable, Mapping, Sequence
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, fields
 from typing import Any, TypeVar, Union
 
 import matplotlib.pyplot as plt
 import polars as pl
-import seaborn as sbs
 
 from ..metrics.utils import group_label
+from . import style
 
 T = TypeVar("T", bound="BasePlotArgs")
 
 
 @dataclass
-class BasePlotArgs:
+class BasePlotArgs:  # pylint: disable=too-many-instance-attributes
+    """How a plot looks. A field left at None takes the house style's value
+    (``iohinspector.plots.style``): its size, labels, grid and layout; any value
+    given wins over it. ``house_style=False`` draws with matplotlib's settings
+    of the moment instead, as the plots did before 0.4.0."""
+
     title: str | None = None
     xlabel: str | None = None
     ylabel: str | None = None
@@ -24,10 +29,10 @@ class BasePlotArgs:
     xscale: str = None
     yscale: str = None
 
-    figsize: tuple[float, float] | None = (16, 9)
+    figsize: tuple[float, float] | None = None
     dpi: int | None = None
 
-    grid: bool | str = False
+    grid: bool | str | None = None
     legend: bool = False
     legend_loc: str = "best"
     legend_kwargs: dict[str, Any] = field(default_factory=dict)
@@ -42,7 +47,9 @@ class BasePlotArgs:
     reverse_xaxis: bool = False
     reverse_yaxis: bool = False
 
-    tight_layout: bool = True
+    tight_layout: bool | None = None
+
+    house_style: bool = True
 
     def __post_init__(self) -> None:
         for name in ("xlim", "ylim", "xticks", "yticks"):
@@ -76,6 +83,7 @@ class BasePlotArgs:
             "xticks": self.xticks,
             "yticks": self.yticks,
             "tight_layout": self.tight_layout,
+            "house_style": self.house_style,
         }
 
     def apply(self, ax):
@@ -112,10 +120,12 @@ class BasePlotArgs:
         """The title and axis labels, in ``fontsize`` (the title in
         ``title_fontsize`` if given)."""
         size = {} if self.fontsize is None else {"fontsize": self.fontsize}
+        if self.house_style:
+            size["fontfamily"] = style.FONTS
         if self.title is not None:
-            title = size
+            title = dict(size)
             if self.title_fontsize is not None:
-                title = {"fontsize": self.title_fontsize}
+                title["fontsize"] = self.title_fontsize
             ax.set_title(self.title, **title)
         for axis in "xy":
             label = getattr(self, f"{axis}label")
@@ -165,7 +175,10 @@ class BasePlotArgs:
 
 @dataclass
 class LinePlotArgs(BasePlotArgs):
-    line_colors: Sequence[str] | None = None
+    """``line_colors``: a colour per group in their sorted order, or a dict of
+    group label to colour; the others take the palette's."""
+
+    line_colors: Sequence[str] | Mapping[str, str] | None = None
 
     def as_dict(self):
         """Convert the line plot arguments to a dictionary representation.
@@ -180,7 +193,10 @@ class LinePlotArgs(BasePlotArgs):
 
 @dataclass
 class HeatmapPlotArgs(BasePlotArgs):
-    heatmap_palette: str | None = "viridis"
+    """``heatmap_palette``: any matplotlib colormap name; None takes the house
+    scale (one hue, or vermillion to blue for a difference)."""
+
+    heatmap_palette: str | None = None
     use_background_color: bool = True
     background_color: str = "white"
 
@@ -197,7 +213,9 @@ class HeatmapPlotArgs(BasePlotArgs):
 
 @dataclass
 class ScatterPlotArgs(BasePlotArgs):
-    point_colors: Sequence[str] | None = None
+    """``point_colors``: as ``LinePlotArgs.line_colors``."""
+
+    point_colors: Sequence[str] | Mapping[str, str] | None = None
 
     def as_dict(self):
         """Convert the scatter plot arguments to a dictionary representation.
@@ -210,13 +228,10 @@ class ScatterPlotArgs(BasePlotArgs):
         return results
 
 
-def _hue(df: Any, by: Sequence[str]) -> Any:
-    """The seaborn ``hue`` for the groups ``by`` of the pandas frame ``df``: the
-    column, or a label per row (``group_label``) for several columns."""
-    by = list(by)
-    if len(by) == 1:
-        return by[0]
-    return pl.from_pandas(df[by]).select(group_label(by)).to_series().to_numpy()
+def _labels(frame: pl.DataFrame, by: Sequence[str]) -> pl.Series:
+    """The label of each row's group of ``by`` (``group_label``: the values
+    joined with ", ")."""
+    return frame.select(group_label(list(by))).to_series()
 
 
 def _measures(
@@ -236,17 +251,62 @@ def _measures(
     )
 
 
-def _measure_lines(pdf, x: str, by: Sequence[str], plot_args, ax) -> None:
-    """One line per group of ``by`` and measure (line style) of ``_measures``."""
-    sbs.lineplot(
-        pdf,
-        x=x,
-        y="value",
-        style="variable",
-        hue=_hue(pdf, by),
-        palette=plot_args.line_colors,
-        ax=ax,
+def _lines(  # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals
+    ax, frame: pl.DataFrame, x: str, y: str, by, plot_args, **kwargs
+):
+    """One line per group of ``by`` in its look (``style.group_styles``), and per
+    measure (the column ``variable``, if ``frame`` has it) in a line style of its
+    own. Returns the looks, the measures and each group's first line."""
+    frame = frame.with_columns(_labels(frame, by).alias("_group"))
+    looks = style.group_styles(frame["_group"].unique(), plot_args.line_colors)
+    measures = (
+        list(dict.fromkeys(frame["variable"])) if "variable" in frame.columns else []
     )
+    first = []
+    for group, look in looks.items():
+        rows = frame.filter(pl.col("_group") == group)
+        for j, name in enumerate(measures or [None]):
+            line = rows if name is None else rows.filter(pl.col("variable") == name)
+            line = line.sort(x)
+            dashes = (
+                style.LINESTYLES[j % len(style.LINESTYLES)]
+                if len(measures) > 1
+                else look["linestyle"]
+            )
+            (drawn,) = ax.plot(
+                line[x].to_numpy(),
+                line[y].to_numpy(),
+                color=look["color"],
+                linestyle=dashes,
+                marker=look["marker"],
+                markevery=look["markevery"],
+                markeredgecolor="white",
+                markeredgewidth=0.8,
+                label=group if j == 0 else "_nolegend_",
+                **kwargs,
+            )
+            if j == 0:
+                first.append((group, drawn))
+    ax.set_xmargin(0)
+    return looks, measures, first
+
+
+def _line_legend(ax, plot_args, looks: dict, measures, first) -> None:
+    """The groups' names: at the lines' ends (up to ``style.DIRECT_LABELS``
+    groups) or in a legend right of the axes; the measures' line styles in a
+    second legend if there are several. ``plot_args.legend`` asks for a box
+    legend at ``legend_loc`` instead (``BasePlotArgs.apply``)."""
+    if len(measures) > 1:
+        style.measure_legend(ax, measures)
+    if plot_args.legend:
+        return
+    if not plot_args.house_style:
+        ax.legend()
+        return
+    if len(looks) <= style.DIRECT_LABELS:
+        style.label_lines(ax, first)
+    else:
+        style.legend(ax, [style.handle(look, group) for group, look in looks.items()])
 
 
 def _save_fig(fig=None, file_name: str | None = None, plot_args: BasePlotArgs = None):
@@ -263,17 +323,41 @@ def _save_fig(fig=None, file_name: str | None = None, plot_args: BasePlotArgs = 
         fig.savefig(file_name, dpi=plot_args.dpi)
 
 
+def _figure(plot_args: BasePlotArgs, figsize, **kwargs):
+    """A new figure of ``plot_args.figsize`` (else ``figsize``), laid out by
+    matplotlib's constrained layout, or by tight layout if ``plot_args`` asks."""
+    if plot_args.tight_layout:
+        layout = "tight"
+    else:
+        layout = "constrained" if plot_args.house_style else None
+    return plt.figure(figsize=plot_args.figsize or figsize, layout=layout, **kwargs)
+
+
 @contextmanager
-def _canvas(ax, plot_args: BasePlotArgs, file_name: str | None):
-    """The axes to draw on: ``ax``, or those of a new figure of ``plot_args``'s
-    size. On exit ``plot_args`` is applied to them, and a new figure is saved to
-    ``file_name`` if given."""
-    fig = None
-    if ax is None:
-        fig, ax = plt.subplots(figsize=plot_args.figsize)
-    yield ax
-    plot_args.apply(ax)
-    _save_fig(fig, file_name, plot_args)
+def _canvas(
+    ax,
+    plot_args: BasePlotArgs,
+    file_name: str | None,
+    *,
+    grid: str | None = "both",
+    figsize: tuple[float, float] = style.FIGSIZE,
+):
+    """The axes to draw on: ``ax``, or those of a new figure (``_figure``), in
+    the house style (``style.house_style``). On exit the axes are styled
+    (``style.style_axes`` with ``grid``), ``plot_args`` is applied, the lines are
+    labelled, and a new figure is saved to ``file_name`` if given."""
+    house = plot_args.house_style
+    with style.house_style() if house else nullcontext():
+        fig = None
+        if ax is None:
+            fig = _figure(plot_args, figsize)
+            ax = fig.add_subplot()
+        yield ax
+        if house:
+            style.style_axes(ax, grid)
+        plot_args.apply(ax)
+        style.finish(ax)
+        _save_fig(fig, file_name, plot_args)
 
 
 def _create_plot_args(

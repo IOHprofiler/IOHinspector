@@ -17,12 +17,20 @@ decisions 1-6. Steps:
 
 ## Done
 - step 1: Inter bundled (fonts package, subset script, package data, tests)
+- step 2: plots/style.py, _canvas in house_style(); ecdf, fixed budget/target, indicator, pareto fronts
 
 ## Next step
-Step 2: plots/style.py and the line plots.
+Step 3: EAF plots (single, pareto, diffs), single-run heat map, attractor network.
 
 ## Decisions
 - The bundled Inter files go first in matplotlib's font list (register_fonts), so a
   system Inter (CFF outlines, other hinting) does not change the pictures or snapshots.
+
+- Font stack [Inter, DejaVu Sans]: fonts that may be missing (Helvetica, Arial, ...)
+  make matplotlib log a findfont warning for every text; Inter always ships.
+- Direct labels: a line ending at the right edge is named in the right margin (BBOB
+  style, figures/labels.py); one that stops earlier (an ERT that reaches no harder
+  target) is named at its end, so no leader crosses the plot.
+- Returned data checked with a scratch script (compare_returns.py) against origin/main.
 
 ## Open questions / Blocked
