@@ -25,7 +25,7 @@ Read the Docs both build with it. The requirements are pinned, as `.readthedocs.
 | `docs/reference/` | one page per module, each a `:::` directive for mkdocstrings |
 | `docs/tutorials/` | `single-objective.md` and `multi-objective.md` are generated; `custom-csv.md` is written |
 | `docs/figures/` | the pictures of the figure gallery, which are also the baseline of the snapshot tests |
-| `docs/assets/` | the pictures of the plots guide (`examples/`) and of the generated tutorials (`tutorials/`) |
+| `docs/assets/` | the pictures of the plots guide (`examples/`), the figures guide (`figures/`), the quickstart (`quickstart/`) and the generated tutorials (`tutorials/`) |
 | `CHANGELOG.md` | included by `docs/changelog.md` |
 
 ## Tutorials from notebooks
@@ -50,13 +50,14 @@ python scripts/build_tutorials.py --check    # fail if they are out of date
 `tests/test_docs.py` runs the check, so a notebook and its page cannot drift apart, and
 `tests/test_tutorials.py` runs every cell of the notebooks.
 
-## The plots gallery and the figure examples
+## The plots gallery, the figure examples and the quickstart
 
-The pictures of the [plots guide](../guide/plots.md) and of the worked examples of the
-[publication figures](../guide/figures.md) are drawn by the code blocks above them.
-`scripts/build_plot_gallery.py` runs the blocks of each page in order, on the example data. For the
-plots it saves the figure of each block that a picture of `docs/assets/examples/` follows; for the
-figures, a picture of `docs/assets/figures/` is the file of the same name that the block wrote. After
+The pictures of the [plots guide](../guide/plots.md), of the worked examples of the
+[publication figures](../guide/figures.md) and of the [quickstart](../getting-started/quickstart.md)
+are drawn by the code blocks above them. `scripts/build_plot_gallery.py` runs the blocks of each page
+in order, on the example data. For the plots it saves the figure of each block that a picture of
+`docs/assets/examples/` follows; for the figures and the quickstart, a picture of
+`docs/assets/figures/` or `docs/assets/quickstart/` is the file of the same name that the block wrote. After
 changing a plot function, a figure kind or an example, redraw them and check the alt text of each
 picture still describes it:
 
