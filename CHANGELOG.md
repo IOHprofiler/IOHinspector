@@ -1,8 +1,30 @@
 # Changelog
 
-## Unreleased (0.4.0)
+## 0.4.0
+
+The statistics, rankings and measures of the IOHanalyzer website's Workbench,
+pgfplots for every figure kind, a documentation site, and a new look for the plots.
+
+- **Statistics and rankings:** per-run AOCC over a budget grid, comparisons over
+  blocks (KS tests, win fractions, DSC post-hoc against the best), Glicko-2 and Elo
+  tournaments over blocks, ranks over the budget, and parameter sensitivity.
+- **Measures:** the ERT over several problems, a bootstrap band around the ECDF,
+  and relative targets.
+- **Figures:** `figures.pgfplots()` draws every figure kind, to edit in LaTeX.
+- **Documentation** at <https://iohinspector.readthedocs.io/>: getting started, a
+  user guide, the definition of every metric, tutorials and the API reference.
+- **Plots:** one house style, colour-blind safe, set in Inter, with fixes to the
+  ECDF and EAF-difference scales.
+- **License:** BSD 3-Clause, now in a `LICENSE` file.
 
 ### New
+
+- A documentation site (Zensical, on Read the Docs): getting started, the user
+  guide (data model, readers, metrics, statistics, plots, publication figures,
+  multi-objective data, upload, the dataset format), the metric definitions with
+  an anchor for every decision ID, the two tutorials rendered from their
+  notebooks, and the API reference from the docstrings. `FUNCTION_REFERENCE.md`
+  and `example_plots/` are folded into it.
 
 - Workbench statistics (the Workbench statistics definitions, ST-1 to ST-11; the
   review of #59 answered Q-ST-1 to Q-ST-3). `metrics.get_aocc_sample(data,
@@ -77,6 +99,8 @@
 
 - scikit-learn is now a direct dependency (the random forest of
   `get_sensitivity`); it was installed through skelo already.
+- The package declares its license as BSD-3-Clause (PEP 639; the classifier said
+  MIT) and ships the `LICENSE` file; building needs setuptools 77 or newer.
 - The plots of `iohinspector.plots` have a new look, the house style of the
   publication figures: the Okabe-Ito palette with a line style and marker per
   group (in the sorted order of the group names, so a group keeps its look),
@@ -114,6 +138,8 @@
 
 ### Fixed
 
+- Targets and budgets may mix ints and floats: `aggregate_running_time(runs,
+  targets=[10, 1, 0.1])` raised a polars `TypeError`.
 - A null `evals_used` (a run whose B_i is unknown) is the run's last logged
   evaluation, as when the column is missing (RT-1, EC-7), for every metric and for
   `align_data`. Simulated restarts failed with a `UFuncTypeError` on such data.
