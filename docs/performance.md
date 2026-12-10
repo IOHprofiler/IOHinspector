@@ -69,7 +69,7 @@ of f24 d2).
 
 ## What the pass changed
 
-- **Simulated restarts** ([EC-7](definitions/ecdf.md#ec-7), [ECDF definitions](definitions/ecdf.md)). The
+- **Simulated restarts** ([EC-7](developer/definitions/ecdf.md#ec-7), [ECDF definitions](definitions/ecdf.md)). The
   renewal pass that computes the restarts' increments runs in windows of
   `restarts.CHUNK` evaluations and keeps only as much history as the largest
   failing budget, so memory no longer grows with the horizon. A sampled ECDF

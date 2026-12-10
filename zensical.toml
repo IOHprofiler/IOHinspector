@@ -87,6 +87,23 @@ nav = [
       { "CI and the release" = "maintainers/ci-release.md" },
       { "Dataset format: design history" = "maintainers/format-history.md" },
     ] },
+    { "Developer reference" = [
+      "developer/index.md",
+      { "Alignment" = "developer/definitions/alignment.md" },
+      { "Targets and budgets" = "developer/definitions/targets.md" },
+      { "Runtime" = "developer/definitions/runtime.md" },
+      { "Fixed budget" = "developer/definitions/fixed-budget.md" },
+      { "ECDF, AUC and AOCC" = "developer/definitions/ecdf.md" },
+      { "Distributions" = "developer/definitions/distributions.md" },
+      { "Parameters" = "developer/definitions/parameters.md" },
+      { "EAF" = "developer/definitions/eaf.md" },
+      { "Comparisons" = "developer/definitions/comparisons.md" },
+      { "Glicko-2" = "developer/definitions/glicko2.md" },
+      { "Deep Statistical Comparison" = "developer/definitions/dsc.md" },
+      { "Portfolios" = "developer/definitions/portfolio.md" },
+      { "Cumulative difference" = "developer/definitions/cdp.md" },
+      { "Workbench statistics" = "developer/definitions/statistics.md" },
+    ] },
   ] },
 ]
 

@@ -22,6 +22,7 @@ Read the Docs both build with it. The requirements are pinned, as `.readthedocs.
 | `zensical.toml` | the site's settings, theme, markdown extensions, mkdocstrings options and navigation |
 | `docs/index.md`, `getting-started/`, `guide/` | the written guides |
 | `docs/definitions/` | the metric definitions; docstrings refer to them by name and number |
+| `docs/developer/` | the developer reference: the decisions behind each definition (with their `{ #id }` anchors), the comparisons with IOHanalyzer and cocopp, the implementation notes and test tolerances |
 | `docs/reference/` | one page per module, each a `:::` directive for mkdocstrings |
 | `docs/tutorials/` | `single-objective.md` and `multi-objective.md` are generated; `custom-csv.md` is written |
 | `docs/figures/` | the figure gallery, which is also the baseline of the snapshot tests |

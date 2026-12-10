@@ -3,7 +3,7 @@
 The comparisons of the Workbench, the analysis view of the
 [IOHanalyzer website](https://coaxium.liacs.nl): which algorithm is better, on how many problems, by
 how much, and how sure we are. Each is defined, with numbered decisions, in
-[Workbench statistics](../definitions/statistics.md) ([ST-1](../definitions/statistics.md#st-1) to [ST-15](../definitions/statistics.md#st-15)) and the pages it links. The
+[Workbench statistics](../definitions/statistics.md) ([ST-1](../developer/definitions/statistics.md#st-1) to [ST-15](../developer/definitions/statistics.md#st-15)) and the pages it links. The
 examples use the data of the [quickstart](../getting-started/quickstart.md).
 
 ```python
@@ -31,7 +31,7 @@ print(sample.head(3))
 
 The mean of the sample over a run set is `get_ecdf_auc(continuous=True, stopped="carry_forward")`.
 With `stopped="restart"` (and `seed`, 0 by default) a run that stopped before a budget is continued by its own
-seeded chain of simulated restarts ([ST-9](../definitions/statistics.md#st-9)), the same in every process and for every grid.
+seeded chain of simulated restarts ([ST-9](../developer/definitions/statistics.md#st-9)), the same in every process and for every grid.
 `get_runtime_sample` and `get_value_sample` give runtimes and values in the same shape.
 
 ## Blocks
@@ -63,7 +63,7 @@ print(tests.head(2), wins.head(2))
 
 `get_block_ratings(sample, value, by, blocks, seed=...)` plays the Glicko-2 (or, with
 `method="elo"`, Elo) tournament on one value per run, on the blocks every group has: one game per
-round, block and pair of groups, between one random run of each ([ST-12](../definitions/statistics.md#st-12), [ST-13](../definitions/statistics.md#st-13)). Each `view`, such as each
+round, block and pair of groups, between one random run of each ([ST-12](../developer/definitions/statistics.md#st-12), [ST-13](../developer/definitions/statistics.md#st-13)). Each `view`, such as each
 budget, is a tournament of its own from the same seed, so the same runs meet at every budget.
 `get_tournament_ranking(blocks=...)` plays per block and target on raw runs.
 
@@ -78,7 +78,7 @@ print(ratings.select("budget", "algorithm_name", "rating", "deviation").head(4))
 
 `get_ranks_over_budget(sample, value, method=...)` gives each group's score and rank at every
 budget of a grid, by Glicko-2, Elo, the mean DSC rank or the mean Friedman rank of the block
-values, with the share of its runs that stopped before the budget ([ST-14](../definitions/statistics.md#st-14), [ST-15](../definitions/statistics.md#st-15)). It is the view
+values, with the share of its runs that stopped before the budget ([ST-14](../developer/definitions/statistics.md#st-14), [ST-15](../developer/definitions/statistics.md#st-15)). It is the view
 of who is best *when*: a method that is best early is rarely best late.
 
 ```python
@@ -117,9 +117,9 @@ random games on every function, dimension and target ([Glicko-2](../definitions/
 
 `get_sensitivity(configurations, value, parameters)` is the share of the variance of `value` that each
 configuration parameter's main effect explains, on a balanced full grid of configurations. On any other
-grid it warns that the main effects are confounded ([ST-10](../definitions/statistics.md#st-10)); with `incomplete="forest"` it decomposes the full
+grid it warns that the main effects are confounded ([ST-10](../developer/definitions/statistics.md#st-10)); with `incomplete="forest"` it decomposes the full
 grid with the missing cells predicted by a seeded random forest. `fallback` names a column, such as PAR-k,
-whose log10 replaces a value that is not finite ([ST-11](../definitions/statistics.md#st-11)).
+whose log10 replaces a value that is not finite ([ST-11](../developer/definitions/statistics.md#st-11)).
 
 ```python
 rng = np.random.default_rng(1)
