@@ -1,5 +1,6 @@
-"""Draw the pictures of the plot gallery (``docs/guide/plots.md``) and of the worked
-examples of the publication figures (``docs/guide/figures.md``) from their own code.
+"""Draw the pictures of the plot gallery (``docs/guide/plots.md``), of the worked
+examples of the publication figures (``docs/guide/figures.md``) and of the quickstart
+(``docs/getting-started/quickstart.md``) from their own code.
 
 The python blocks of each page run in order, in a folder that links the example data
 of ``examples/``. When a picture follows a block, the figure that block drew is saved
@@ -8,8 +9,8 @@ there, so each picture is what the code above it draws:
 - plots: a picture of ``docs/assets/examples/`` is matplotlib's current figure, in
   the plots' house style (its size and fonts), at 200 dots per inch, so that it
   stays sharp at the width the page shows it at.
-- figures: a picture of ``docs/assets/figures/`` is the file of that name that the
-  block wrote with ``render``, copied.
+- figures and quickstart: a picture of ``docs/assets/figures/`` or
+  ``docs/assets/quickstart/`` is the file of that name that the block wrote, copied.
 
     python scripts/build_plot_gallery.py
 """
@@ -28,11 +29,11 @@ matplotlib.use("Agg")  # no figure exists yet, so pyplot may still switch
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "docs" / "assets"
-PAGES = ("plots.md", "figures.md")
+PAGES = ("guide/plots.md", "guide/figures.md", "getting-started/quickstart.md")
 # a python block, and the folder and name of the picture that follows it, if one does
 STEP = re.compile(
     r"^```python\n(.*?)^```\n+"
-    r"(?:!\[[^\n]*?\]\(\.\./assets/(examples|figures)/([\w-]+\.png)\))?",
+    r"(?:!\[[^\n]*?\]\(\.\./assets/(examples|figures|quickstart)/([\w-]+\.png)\))?",
     re.MULTILINE | re.DOTALL,
 )
 
@@ -60,7 +61,7 @@ def run(page: Path) -> None:
 
 
 def main() -> int:
-    """Draw the pictures of both pages in a temporary folder with the example data."""
+    """Draw the pictures of the pages in a temporary folder with the example data."""
     here = Path.cwd()
     with tempfile.TemporaryDirectory() as folder:
         for name in ("SO_Data", "MO_Data"):
@@ -68,7 +69,7 @@ def main() -> int:
         os.chdir(folder)
         try:
             for page in PAGES:
-                run(ROOT / "docs" / "guide" / page)
+                run(ROOT / "docs" / page)
         finally:
             os.chdir(here)
     return 0

@@ -34,7 +34,7 @@ What differs on purpose:
   `run_id`.
 
 New in iohinspector, with no IOHanalyzer counterpart: the [statistics and rankings](guide/statistics.md)
-of the Workbench, the analysis view of the [new IOHanalyzer website](https://coaxium.liacs.nl) (ranks
+of the Workbench, the analysis view of the new IOHanalyzer website (ranks
 over budget, block rankings, sensitivity), the
 ECDF band, the ERT over pairs, relative targets, the [publication figures](guide/figures.md) and the
 [converter](getting-started/converting-data.md).

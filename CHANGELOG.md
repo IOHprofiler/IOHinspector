@@ -342,7 +342,7 @@ pgfplots for every figure kind, a documentation site, and a new look for the plo
   `empty_value_rows`; `verify` agrees. A `loss` that is not a number still fails.
 - `iohinspector upload SOURCE`: uploads a file, folder (zipped first) or archive to
   an IOHanalyzer website with a personal upload token (`--token` or `IOH_TOKEN`,
-  `--url` or `IOH_URL`; default `https://coaxium.liacs.nl`). It converts and verifies
+  `--url` or `IOH_URL`; default the new IOHanalyzer website). It converts and verifies
   locally first and refuses to upload when verify fails, sends the original in
   chunks with progress on stderr, continues after an interruption, and confirms
   the upload with `--title`, `--visibility`, `--tag`, `--rename`, `--compare-by`.

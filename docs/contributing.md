@@ -21,8 +21,9 @@ some memory; `pytest -q tests/test_metrics/test_ecdf.py` runs one file.
 
 * **Tests.** Every change has one; metrics are tested against the written [definition](definitions/index.md)
   and, where one exists, against IOHanalyzer, `cocopp` or published results ([the test tiers](maintainers/testing.md)).
-* **A definition.** A metric's behaviour is decided in `docs/definitions/`, not in the code. A change to
-  a number starts with a change to its definition, reviewed by the maintainers of the metrics.
+* **A definition.** A metric's behaviour is decided in `docs/definitions/`, not in the code, and the
+  decision is recorded in the [developer reference](developer/index.md). A change to a number starts
+  with a change to its definition, reviewed by the maintainers of the metrics.
 * **Style.** `ruff check src tests` passes, and docstrings are in Google style (`Args:`, `Returns:`),
   which the reference renders. A new public function is added to `__all__` and has a docstring.
 * **Docs.** A new feature is findable in the guides, and has a line in the changelog under

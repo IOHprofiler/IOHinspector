@@ -1,12 +1,13 @@
 # Uploading to the website
 
-`iohinspector upload` sends your data to the new IOHanalyzer website,
-[coaxium.liacs.nl](https://coaxium.liacs.nl), where the same metrics and figures are computed.
-The old IOHanalyzer, the Shiny app at [iohanalyzer.liacs.nl](https://iohanalyzer.liacs.nl), is a
-different site; this command does not send to it.
+`iohinspector upload` sends your data to the new IOHanalyzer website, where the same metrics and
+figures are computed. Its address is built in as the default; `--url` (or `$IOH_URL`) sends to
+another one. The old IOHanalyzer, the Shiny app at
+[iohanalyzer.liacs.nl](https://iohanalyzer.liacs.nl), is a different site; this command does not
+send to it.
 
-First create a personal upload token: sign in on the website and open your
-[account page](https://coaxium.liacs.nl/account). Then:
+First create a personal upload token on the website's account page (sign in, then open your
+account). Then:
 
 ```bash
 export IOH_TOKEN=ioh_...        # or pass --token
@@ -25,7 +26,8 @@ The source is a file, a folder or an archive, in any [supported format](readers.
 
 | option | meaning |
 |---|---|
-| `--token`, `--url` | default `$IOH_TOKEN`, and `$IOH_URL` or `https://coaxium.liacs.nl` |
+| `--token` | your upload token; default `$IOH_TOKEN` |
+| `--url` | the website to send to; default `$IOH_URL`, else the new IOHanalyzer website |
 | `--title` | the title of the upload; default the name of the input |
 | `--visibility` | `private` (the default), `unlisted` or `public` |
 | `--tag KEY[:TYPE]=VALUE` | a tag on the dataset, such as `budget=1000` |

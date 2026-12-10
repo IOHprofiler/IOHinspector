@@ -76,8 +76,30 @@ lists what there is.
 
 ## Plot
 
-A figure for a paper is a `FigureSpec`: by default the ECDF of each algorithm over the default
-targets, as in the [publication figures](../guide/figures.md):
+For exploring in a notebook, the functions of `iohinspector.plots` draw quick plots and return the
+axes and the data they drew. `plot_ecdf` draws, for each algorithm, how far its runs' best-so-far
+values have come between the best and the worst value seen on each function (on a log scale), at
+50 budgets: `metrics.get_ecdf(..., continuous=True, stopped="carry_forward")`. The
+[plots guide](../guide/plots.md) shows each function.
+
+```python
+import matplotlib
+
+matplotlib.use("Agg")
+from iohinspector.plots import plot_ecdf
+
+ax, ecdf_data = plot_ecdf(runs, by=["algorithm_name"])
+ax.figure.savefig("ecdf-plot.png", dpi=200)
+```
+
+![Line chart from plot_ecdf: the fraction of (run, target) pairs reached, from 0 to 1, against the function evaluations from 1 to 1000 on a log scale, for HillClimber (blue, solid, round markers) and RandomSearch (vermillion, dashed, square markers), each named at the right end of its line. RandomSearch is slightly ahead up to about 15 evaluations; HillClimber is ahead after that and ends near 0.83, RandomSearch near 0.68.](../assets/quickstart/ecdf-plot.png){ width="600" }
+
+## A figure for a paper
+
+A figure for a paper is a `FigureSpec`, drawn in the width and fonts of a venue: by default the
+ECDF of each algorithm over the default targets of each (function, dimension) pair, which is not
+the ECDF of `plot_ecdf` above. The [publication figures](../guide/figures.md) guide has the rest,
+and its [gallery](../guide/figure-gallery.md) a figure of each kind with its code.
 
 ```python
 from pathlib import Path
@@ -88,21 +110,7 @@ spec = FigureSpec(venue="lncs", formats=["png"])
 Path("ecdf.png").write_bytes(render(spec, runs))
 ```
 
-For exploring in a notebook, the functions of `iohinspector.plots` draw quick plots and return the
-axes and the data they drew. `plot_ecdf` draws, for each algorithm, how far its runs' best-so-far
-values have come between the best and the worst value seen on each function (on a log scale), at
-50 budgets: `metrics.get_ecdf(..., continuous=True, stopped="carry_forward")`, which is not the
-target ECDF above. The [plots guide](../guide/plots.md) shows each function.
-
-```python
-import matplotlib
-
-matplotlib.use("Agg")
-from iohinspector.plots import plot_ecdf
-
-ax, ecdf_data = plot_ecdf(runs, by=["algorithm_name"])
-ax.figure.savefig("ecdf-plot.png")
-```
+![BBOB-style ECDF in the LNCS preset, set in a serif font: the fraction of targets reached, from 0 to 1, against log10 of the evaluations per dimension, one step line per algorithm labelled at its right end. HillClimber (blue, solid, circles) ends near 0.81 and RandomSearch (vermillion, dashed, squares) near 0.65; RandomSearch is slightly ahead below about 10 evaluations per dimension.](../assets/quickstart/ecdf.png){ width="500" }
 
 ## Next
 
