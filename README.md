@@ -20,7 +20,7 @@ IOHinspector loads the logs of iterative optimization heuristics, from
 files, keeps them in one open dataset format, and computes what
 [IOHanalyzer](https://iohanalyzer.liacs.nl/) shows: running times, fixed-budget values, ECDFs,
 attainment functions, rankings and statistical comparisons, for single- and multi-objective runs.
-It is the analysis engine of the [new IOHanalyzer website](https://coaxium.liacs.nl), and a Python
+It is the analysis engine of the new IOHanalyzer website, and a Python
 library for notebooks and for data too large for a website.
 
 <p align="center">
@@ -99,7 +99,7 @@ here.
 - **Fast on large data.** Built on polars, with lazy scans and one pass per metric.
   [Performance](https://iohinspector.readthedocs.io/en/latest/performance/)
 - **To the website.** `iohinspector upload` checks your data locally and sends it to the new
-  IOHanalyzer website, [coaxium.liacs.nl](https://coaxium.liacs.nl).
+  IOHanalyzer website.
   [Uploading](https://iohinspector.readthedocs.io/en/latest/guide/upload/)
 
 ## Tutorials

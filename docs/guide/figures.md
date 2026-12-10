@@ -1,10 +1,10 @@
 # Publication figures and Studio specs
 
 `iohinspector.figures` draws figures for papers from a `FigureSpec`, a JSON-serialisable and validated
-description of a figure. Studio, the figure editor of the [IOHanalyzer website](https://coaxium.liacs.nl),
-edits the same spec, so a figure made there and a figure made in Python are the same bytes. The examples
-use the data of the [quickstart](../getting-started/quickstart.md), and each picture under a block of
-code is what that code draws.
+description of a figure. Studio, the figure editor of the IOHanalyzer website, edits the same spec, so a
+figure made there and a figure made in Python are the same bytes. The examples use the data of the
+[quickstart](../getting-started/quickstart.md), and each picture under a block of code is what that code
+draws.
 
 ```python
 from pathlib import Path
@@ -170,8 +170,8 @@ exports.
 
 ## Figure kinds
 
-Every figure kind of the Workbench, the analysis view of the [IOHanalyzer website](https://coaxium.liacs.nl),
-is a `Panel.kind`, and each draws the result of one metric.
+Every figure kind of the Workbench, the analysis view of the IOHanalyzer website, is a `Panel.kind`,
+and each draws the result of one metric.
 
 | kind | shows | metric |
 |---|---|---|

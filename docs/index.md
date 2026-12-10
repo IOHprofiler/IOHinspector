@@ -6,7 +6,7 @@ logs of iterative optimization heuristics, from
 files, keeps them in one open dataset format, and computes what
 [IOHanalyzer](https://iohanalyzer.liacs.nl/) shows: running times, fixed-budget values, ECDFs,
 attainment functions, rankings and statistical comparisons, for single- and multi-objective runs.
-It is the analysis engine of the [new IOHanalyzer website](https://coaxium.liacs.nl), and a Python
+It is the analysis engine of the new IOHanalyzer website, and a Python
 library for notebooks and for data too large for a website.
 
 ![ECDF of HillClimber and RandomSearch: the fraction of (run, target) pairs reached against the function evaluations; HillClimber ends near 0.8, RandomSearch near 0.55](assets/examples/ecdf.png){ width="24%" }
@@ -79,7 +79,7 @@ pip install iohinspector
 
     Plots for exploration, and a `FigureSpec` that draws publication figures for LNCS, IEEE, ACM
     and Elsevier, as PDF, SVG, PNG, PGF or editable pgfplots, from the same description that
-    Studio, the figure editor of the [IOHanalyzer website](https://coaxium.liacs.nl), edits.
+    Studio, the figure editor of the IOHanalyzer website, edits.
     [Plots →](guide/plots.md) · [Figures →](guide/figures.md)
 
 - **To the website**
@@ -87,7 +87,7 @@ pip install iohinspector
     ---
 
     `iohinspector upload` checks your data locally and sends it to the new IOHanalyzer website,
-    [coaxium.liacs.nl](https://coaxium.liacs.nl), where the same metrics and figures are computed.
+    where the same metrics and figures are computed.
     [Uploading →](guide/upload.md)
 
 </div>

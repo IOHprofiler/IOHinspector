@@ -1,8 +1,7 @@
 # Statistics and rankings
 
-The comparisons of the Workbench, the analysis view of the
-[IOHanalyzer website](https://coaxium.liacs.nl): which algorithm is better, on how many problems, by
-how much, and how sure we are. Each is defined, with numbered decisions, in
+The comparisons of the Workbench, the analysis view of the IOHanalyzer website: which algorithm
+is better, on how many problems, by how much, and how sure we are. Each is defined, with numbered decisions, in
 [Workbench statistics](../definitions/statistics.md) ([ST-1](../definitions/statistics.md#st-1) to [ST-15](../definitions/statistics.md#st-15)) and the pages it links. The
 examples use the data of the [quickstart](../getting-started/quickstart.md).
 
