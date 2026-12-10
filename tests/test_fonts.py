@@ -22,9 +22,14 @@ SIGNS = "−×±→≤≥∞⁰¹²³⁴⁵⁶⁷⁸⁹⁻αβγμσ"
 
 
 def test_the_files_and_their_licence_ship_together():
-    """Regular, SemiBold and the OFL, with no Reserved Font Name."""
+    """Regular, Italic, SemiBold and the OFL, with no Reserved Font Name."""
     names = sorted(p.name for p in FOLDER.iterdir() if p.suffix in (".ttf", ".txt"))
-    assert names == ["Inter-Regular.ttf", "Inter-SemiBold.ttf", "OFL.txt"]
+    assert names == [
+        "Inter-Italic.ttf",
+        "Inter-Regular.ttf",
+        "Inter-SemiBold.ttf",
+        "OFL.txt",
+    ]
     licence = (FOLDER / "OFL.txt").read_text()
     assert "SIL OPEN FONT LICENSE Version 1.1" in licence
     assert "Reserved Font Name" not in licence.splitlines()[0]
@@ -44,12 +49,34 @@ def test_the_subset_keeps_the_family_name_the_signs_and_the_kerning():
 
 
 def test_matplotlib_finds_the_bundled_files():
-    """Registered once, and found ahead of a system Inter."""
+    """Registered once, and found ahead of a system Inter: every weight and style
+    the plots and figures ask for, the maths italic (``mathtext.it``) included, so
+    a picture does not depend on which Inter files the machine has."""
     paths = register_fonts()
     assert register_fonts() is paths  # once
-    for weight, name in (("normal", "Inter-Regular"), ("semibold", "Inter-SemiBold")):
-        found = Path(findfont(FontProperties(family=FAMILY, weight=weight)))
-        assert found == FOLDER / f"{name}.ttf"
+    for weight, style, name in (
+        ("normal", "normal", "Inter-Regular"),
+        ("semibold", "normal", "Inter-SemiBold"),
+        ("normal", "italic", "Inter-Italic"),
+    ):
+        props = FontProperties(family=FAMILY, weight=weight, style=style)
+        assert Path(findfont(props)) == FOLDER / f"{name}.ttf"
+
+
+def test_the_maths_fonts_are_bundled_ones():
+    """Every mathtext font of the house style and of the generic venue names a
+    weight and style that ships, so maths looks the same on every machine."""
+    register_fonts()
+    shipped = {p.stem for p in FOLDER.glob("*.ttf")}
+    rc = rc_params(FigureSpec())
+    for key in ("mathtext.rm", "mathtext.it", "mathtext.bf"):
+        family, _, variant = rc[key].partition(":")
+        props = FontProperties(
+            family=family,
+            style="italic" if variant == "italic" else "normal",
+            weight=variant if variant not in ("", "italic") else "normal",
+        )
+        assert Path(findfont(props)).stem in shipped, key
 
 
 def test_pdf_and_svg_carry_inter():

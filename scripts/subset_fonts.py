@@ -2,7 +2,7 @@
 
 The source is Inter 4.0 (https://github.com/rsms/inter), as the static OpenType
 files of a release's ``extras/otf`` folder or of Debian's ``fonts-inter`` package
-(``/usr/share/fonts/opentype/inter``, the default). Each of Regular and SemiBold is
+(``/usr/share/fonts/opentype/inter``, the default). Each of Regular, Italic and SemiBold is
 
 1. subset to the characters the plots and figures write: Basic Latin, Latin-1,
    Latin Extended-A, Greek, General Punctuation, superscripts and subscripts,
@@ -30,7 +30,7 @@ from fontTools.ttLib import TTFont, newTable
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "src" / "iohinspector" / "fonts"
 SOURCE = Path("/usr/share/fonts/opentype/inter")
-WEIGHTS = ("Regular", "SemiBold")
+WEIGHTS = ("Regular", "Italic", "SemiBold")
 UNICODES = [
     *range(0x0020, 0x007F),  # Basic Latin
     *range(0x00A0, 0x0100),  # Latin-1 Supplement (×, ±, ·, °)

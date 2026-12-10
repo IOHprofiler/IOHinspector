@@ -96,7 +96,7 @@ ax, ecdf = plot_ecdf(
 )
 ```
 
-Inter ships with iohinspector (Regular and SemiBold, subset to Latin and Greek) under the
+Inter ships with iohinspector (Regular, Italic and SemiBold, subset to Latin and Greek) under the
 [SIL Open Font License 1.1](https://openfontlicense.org), so the pictures look the same on every
 machine; its licence is `iohinspector/fonts/OFL.txt`. Text in other scripts falls back to DejaVu Sans,
 which ships with matplotlib.

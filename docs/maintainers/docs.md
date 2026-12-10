@@ -72,7 +72,7 @@ plot applies it in a `matplotlib.rc_context`, so a user's settings are neither u
 `tests/test_plots/test_style.py` checks that, and that the text is set in Inter.
 
 Inter, the typeface of the site, of the plots and of the generic publication figures, ships with the
-package in `src/iohinspector/fonts/`: Regular and SemiBold of Inter 4.0, subset to Basic Latin, Latin-1,
+package in `src/iohinspector/fonts/`: Regular, Italic and SemiBold of Inter 4.0, subset to Basic Latin, Latin-1,
 Latin Extended-A, Greek, punctuation, super- and subscripts, arrows and the maths signs the labels use,
 with their kerning, and converted to TrueType outlines so that every backend embeds them (a PDF with
 `pdf.fonttype` 42 too). The subset is about 110 KB a weight. Inter is licensed under the SIL Open Font

@@ -1,9 +1,9 @@
 """Inter, the typeface of the plots, the generic publication figures and the
 documentation site, bundled so that a picture looks the same on every machine.
 
-The files are Inter 4.0 (https://github.com/rsms/inter) in Regular and SemiBold,
-subset to Latin, Greek and the signs the labels use and converted to TrueType
-outlines by ``scripts/subset_fonts.py``. Inter is licensed under the SIL Open
+The files are Inter 4.0 (https://github.com/rsms/inter) in Regular, Italic (for
+maths) and SemiBold, subset to Latin, Greek and the signs the labels use and
+converted to TrueType outlines by ``scripts/subset_fonts.py``. Inter is licensed under the SIL Open
 Font License 1.1, whose text is ``OFL.txt`` beside them.
 
 Nothing happens at import: ``register_fonts`` adds the files to matplotlib's font

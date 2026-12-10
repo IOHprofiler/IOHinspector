@@ -107,7 +107,7 @@
   robustranking's frames. `plot_tournament_ranking` is a dot plot sorted with
   the best on top.
 - Inter, the typeface of the documentation, ships with iohinspector
-  (`iohinspector/fonts`, Regular and SemiBold subset to Latin and Greek, about
+  (`iohinspector/fonts`, Regular, Italic and SemiBold subset to Latin and Greek, about
   110 KB each, under the SIL Open Font License 1.1) for the plots and for the
   generic venue preset of the publication figures (was DejaVu Sans), so
   pictures render the same on every machine.
