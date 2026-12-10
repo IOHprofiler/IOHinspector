@@ -33,7 +33,7 @@ def plot_ecdf(
 
     Newer: the figure kind "ecdf" of ``iohinspector.figures`` draws the same ECDF, for
     publication and the website: ``render(FigureSpec(panels=[Panel("ecdf")]), data)``.
-    This function stays as it is.
+    This function keeps its arguments and results.
 
     Creates line plots showing the cumulative probability of achieving different performance levels
     at various evaluation budgets, allowing comparison between algorithms or configurations.

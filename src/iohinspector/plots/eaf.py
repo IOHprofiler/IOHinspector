@@ -31,7 +31,7 @@ def plot_eaf_single_objective(  # pylint: disable=too-many-locals
 
     Newer: the figure kind "eaf" of ``iohinspector.figures`` draws the EAF, for
     publication and the website: ``render(FigureSpec(panels=[Panel("eaf")]), data)``.
-    This function stays as it is.
+    This function keeps its arguments and results.
 
     Creates a heatmap visualization showing the probability of attaining different function values
     at different evaluation budgets across multiple algorithm runs. Each band has the colour
@@ -308,7 +308,7 @@ def plot_eaf_diffs(  # pylint: disable=too-many-locals
 
     Newer: the figure kind "eaf_difference" of ``iohinspector.figures`` draws the EAF difference of two groups, for
     publication and the website: ``render(FigureSpec(panels=[Panel("eaf_difference")]), data)``.
-    This function stays as it is.
+    This function keeps its arguments and results.
 
     Creates a heatmap visualization showing the statistical differences in attainment probabilities
     between two algorithms in the objective space, highlighting regions where one algorithm

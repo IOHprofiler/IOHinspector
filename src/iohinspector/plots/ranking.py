@@ -36,7 +36,7 @@ def plot_tournament_ranking(
     Newer: ``metrics.get_tournament_ranking`` plays a seeded Glicko-2 or Elo
     tournament (Definitions: Glicko-2). The figure kind "win_fractions" of
     ``iohinspector.figures`` draws pairwise win fractions (and ``"pairwise_tests"``
-    the tests), not these ratings. This function stays as it is.
+    the tests), not these ratings. This function keeps its arguments and results.
 
     Creates a dot plot of the Elo ratings, sorted with the best on top, each with a line
     for its rating deviation (± one deviation), calculated from pairwise algorithm

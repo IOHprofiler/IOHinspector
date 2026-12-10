@@ -35,7 +35,7 @@ def plot_single_function_fixed_budget(
 
     Newer: the figure kind "convergence" of ``iohinspector.figures`` draws the median and quartiles over the budgets (and ``"fixed_budget"`` one budget across functions), for
     publication and the website: ``render(FigureSpec(panels=[Panel("convergence")]), data)``.
-    This function stays as it is.
+    This function keeps its arguments and results.
 
     Visualizes how different algorithms converge by plotting aggregate performance measures
     (geometric mean, median, etc.) against evaluation budgets, allowing direct comparison

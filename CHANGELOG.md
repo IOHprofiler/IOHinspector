@@ -77,6 +77,40 @@
 
 - scikit-learn is now a direct dependency (the random forest of
   `get_sensitivity`); it was installed through skelo already.
+- The plots of `iohinspector.plots` have a new look, the house style of the
+  publication figures: the Okabe-Ito palette with a line style and marker per
+  group (in the sorted order of the group names, so a group keeps its look),
+  the lines named at their ends (a legend of group names past six groups, no
+  seaborn sub-headers), axis labels in words, no default titles, a box frame
+  with inward ticks and a light grid, constrained layout, and figures sized to
+  their content (6.4 by 4 inches by default, was 16 by 9). The style holds
+  inside each call only: the global matplotlib settings are neither used nor
+  changed. `plot_args` still wins over it, `ax=` keeps the caller's figure, and
+  `plot_args={"house_style": False}` draws with the user's settings. The
+  defaults of `figsize`, `grid`, `tight_layout`, `heatmap_palette` and
+  `color_map` are now None (the house's), and the attractor network no longer
+  numbers its nodes (`node_labels=True` does). The returned data and the
+  signatures are unchanged; only the pictures differ.
+- `plot_ecdf` draws the fraction axis linear from 0 to 1 (it was logarithmic
+  when `scale_f_log`, a setting for how the targets are spread, was on).
+- `plot_eaf_diffs` colours every region with the colour bar's own scale, a
+  diverging one centred on 0 with symmetric limits (the colours followed the
+  rank of each value, so they did not match the bar). `plot_eaf_single_objective`
+  and `plot_eaf_pareto` colour each band by the fraction of runs attaining it,
+  k/n, in one hue with a stepped colour bar from 0 (the single-objective EAF put
+  "at least one run" at 0), and take their value range from the data (was 1e-8
+  to 100).
+- `plot_robustrank_changes` keeps one colour per algorithm and labels the ranks
+  (its y labels were the names at the first budget, wrong once the lines
+  cross); `plot_robustrank_over_time` keeps one row order in every panel and
+  reads "95% confidence interval" (was "0.95% CI"); both draw from
+  robustranking's frames. `plot_tournament_ranking` is a dot plot sorted with
+  the best on top.
+- Inter, the typeface of the documentation, ships with iohinspector
+  (`iohinspector/fonts`, Regular and SemiBold subset to Latin and Greek, about
+  110 KB each, under the SIL Open Font License 1.1) for the plots and for the
+  generic venue preset of the publication figures (was DejaVu Sans), so
+  pictures render the same on every machine.
 
 ### Fixed
 

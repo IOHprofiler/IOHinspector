@@ -1,6 +1,8 @@
 """The matplotlib and seaborn plots of iohinspector 0.0.x: each returns ``(ax, df)``.
 
-They stay as they are. ``iohinspector.figures`` draws the same views as figure
+They keep their arguments and return values. Since 0.4.0 they draw in a house
+style, the look of the publication figures, inside each call only
+(``plots.style``). ``iohinspector.figures`` draws the same views as figure
 kinds, from one ``FigureSpec`` for publication and the website
 (``render(FigureSpec(panels=[Panel(kind)]), data)``):
 
