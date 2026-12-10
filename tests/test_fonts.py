@@ -1,0 +1,63 @@
+"""The bundled Inter: its files, licence, characters, and that matplotlib finds
+and embeds it."""
+
+import io
+import re
+from pathlib import Path
+
+import matplotlib as mpl
+from fontTools.ttLib import TTFont
+from matplotlib.figure import Figure
+from matplotlib.font_manager import FontProperties, findfont
+
+from iohinspector.fonts import FAMILY, FOLDER, register_fonts
+
+# characters the plots and figures write: minus, times, plus-minus, arrows,
+# comparisons, infinity, superscripts, Greek
+SIGNS = "−×±→≤≥∞⁰¹²³⁴⁵⁶⁷⁸⁹⁻αβγμσ"
+
+
+def test_the_files_and_their_licence_ship_together():
+    """Regular, SemiBold and the OFL, with no Reserved Font Name."""
+    names = sorted(p.name for p in FOLDER.iterdir() if p.suffix in (".ttf", ".txt"))
+    assert names == ["Inter-Regular.ttf", "Inter-SemiBold.ttf", "OFL.txt"]
+    licence = (FOLDER / "OFL.txt").read_text()
+    assert "SIL OPEN FONT LICENSE Version 1.1" in licence
+    assert "Reserved Font Name" not in licence.splitlines()[0]
+
+
+def test_the_subset_keeps_the_family_name_the_signs_and_the_kerning():
+    """TrueType outlines, the family "Inter", the signs and GPOS kerning."""
+    for path in FOLDER.glob("*.ttf"):
+        font = TTFont(path)
+        assert font.sfntVersion == "\x00\x01\x00\x00"  # TrueType outlines
+        names = {font["name"].getDebugName(i) for i in (1, 16)}
+        assert FAMILY in names
+        cmap = font.getBestCmap()
+        assert all(ord(c) in cmap for c in SIGNS + "Aa0~é")
+        features = font["GPOS"].table.FeatureList.FeatureRecord
+        assert "kern" in {f.FeatureTag for f in features}
+
+
+def test_matplotlib_finds_the_bundled_files():
+    """Registered once, and found ahead of a system Inter."""
+    paths = register_fonts()
+    assert register_fonts() is paths  # once
+    for weight, name in (("normal", "Inter-Regular"), ("semibold", "Inter-SemiBold")):
+        found = Path(findfont(FontProperties(family=FAMILY, weight=weight)))
+        assert found == FOLDER / f"{name}.ttf"
+
+
+def test_pdf_and_svg_carry_inter():
+    """PDF embeds the TrueType subset (fonttype 42); SVG names the family."""
+    register_fonts()
+    fig = Figure()
+    fig.text(0.1, 0.5, "Target value (better →) −1 ≤ 10⁻³", family=FAMILY)
+    with mpl.rc_context({"pdf.fonttype": 42, "svg.fonttype": "none"}):
+        pdf, svg = io.BytesIO(), io.BytesIO()
+        fig.savefig(pdf, format="pdf")
+        fig.savefig(svg, format="svg")
+    fonts = set(re.findall(rb"/BaseFont /\w+\+([\w-]+)", pdf.getvalue()))
+    assert fonts == {b"Inter-Regular"}
+    assert b"/FontFile2" in pdf.getvalue()  # embedded as TrueType
+    assert b"font-family: 'Inter'" in svg.getvalue()
