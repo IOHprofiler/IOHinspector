@@ -43,6 +43,7 @@ htmlcov/
 .nox/
 .coverage
 .coverage.*
+cobertura.xml
 .cache
 nosetests.xml
 coverage.xml

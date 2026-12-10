@@ -22,9 +22,22 @@ jobs:
           uv pip install -e ".[dev]" "polars>=${{ matrix.polars }},<$(( ${{ matrix.polars }} + 1 ))"
           uv run --no-sync python -c "import polars; print(polars.__version__)"
       - name: Test
-        run: uv run --no-sync pytest -q -n auto
+        run: |
+          if [ "${{ matrix.python-version }}" = "3.12" ] && [ "${{ matrix.polars }}" = "2" ]; then
+            uv run --no-sync pytest -q -n auto --cov --cov-report=xml:cobertura.xml
+          else
+            uv run --no-sync pytest -q -n auto
+          fi
+      - name: Coverage to Codacy
+        # one job reports; the token is absent on pull requests from forks
+        if: matrix.python-version == '3.12' && matrix.polars == '2'
+        env:
+          CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
+        run: |
+          if [ -z "$CODACY_PROJECT_TOKEN" ]; then echo "no Codacy token: skipped"; exit 0; fi
+          bash <(curl -Ls https://coverage.codacy.com/get.sh) report -r cobertura.xml
       - name: Ruff
-        run: uv run --no-sync ruff check src tests
+        run: uv run --no-sync ruff check src tests scripts
       - name: Pyright (informational)
         continue-on-error: true
         run: uv run --no-sync pyright src

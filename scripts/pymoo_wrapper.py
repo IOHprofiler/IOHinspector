@@ -1,11 +1,11 @@
-from typing import Any
 import atexit
+from typing import Any
 
 import ioh
 from pymoo.algorithms.moo.nsga2 import NSGA2
-from pymoo.problems import get_problem
-from pymoo.optimize import minimize
 from pymoo.algorithms.moo.sms import SMSEMOA
+from pymoo.optimize import minimize
+from pymoo.problems import get_problem
 
 
 class Container:
@@ -38,7 +38,7 @@ class WrapperProblem:
         folder_name: str = "pymoo_folder",
         root: str = "MO_Data",
         fid: int = 1,
-        exp_attributes: dict = None,
+        exp_attributes: dict | None = None,
         **kwargs,
     ):
         self.pymoo_problem = pymoo_problem
@@ -106,8 +106,8 @@ class WrapperProblem:
     def update_container(
         self,
         objectives: list[float],
-        eq_constraints: list[float] = None,
-        ieq_constraints: list[float] = None,
+        eq_constraints: list[float] | None = None,
+        ieq_constraints: list[float] | None = None,
     ):
         for i, obj in enumerate(objectives[1:], 2):
             setattr(self.container, f"F{i}", obj)
@@ -153,7 +153,7 @@ def run_experiment():
         exp_attrs = {"popsize": f"{popsize}"}
         wrapper_problem = WrapperProblem(
             problem,
-            algorithm_name=f"NSGA2",
+            algorithm_name="NSGA2",
             algorithm_info=f"{popsize}",
             exp_attributes=exp_attrs,
             fid=idx,
@@ -173,7 +173,7 @@ def run_experiment():
             wrapper_problem.reset()
         wrapper_problem = WrapperProblem(
             problem,
-            algorithm_name=f"SMS-EMOA",
+            algorithm_name="SMS-EMOA",
             algorithm_info=f"{popsize}",
             exp_attributes=exp_attrs,
             fid=idx,
