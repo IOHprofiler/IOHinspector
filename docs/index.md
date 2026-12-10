@@ -9,6 +9,11 @@ attainment functions, rankings and statistical comparisons, for single- and mult
 It is the analysis engine of the [new IOHanalyzer website](https://coaxium.liacs.nl), and a Python
 library for notebooks and for data too large for a website.
 
+![ECDF of HillClimber and RandomSearch: the fraction of (run, target) pairs reached against the function evaluations; HillClimber ends near 0.8, RandomSearch near 0.55](assets/examples/ecdf.png){ width="24%" }
+![Expected running time of HillClimber and RandomSearch against the target value, both on log scales; only HillClimber reaches the hardest targets](assets/examples/fixed_target.png){ width="24%" }
+![Empirical attainment function of HillClimber as a blue heat map of the best-so-far value against the function evaluations, with the median run as a line](assets/examples/eaf_single_objective.png){ width="24%" }
+![EAF difference between NSGA2 and SMS-EMOA on two objectives, on a diverging blue-orange scale centred on zero](assets/examples/eaf_diffs.png){ width="24%" }
+
 ```python
 from iohinspector import DataManager, metrics, targets
 

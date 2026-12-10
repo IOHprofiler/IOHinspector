@@ -24,10 +24,10 @@ It is the analysis engine of the [new IOHanalyzer website](https://coaxium.liacs
 library for notebooks and for data too large for a website.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/figures/ecdf-panels-highlight.png" width="24%" alt="ECDF in two panels, with direct labels, a highlighted algorithm and an annotation" />
-  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/figures/kind-ert.png" width="24%" alt="Expected running time over the dimension, one line per algorithm" />
-  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/figures/kind-violin.png" width="24%" alt="Violins of the best value reached by each of five algorithms" />
-  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/figures/kind-eaf.png" width="24%" alt="Attainment surfaces at 10, 50 and 90 percent of the runs of two algorithms, the best-so-far value over the evaluations" />
+  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/assets/examples/ecdf.png" width="24%" alt="ECDF of HillClimber and RandomSearch: the fraction of (run, target) pairs reached against the function evaluations; HillClimber ends near 0.8, RandomSearch near 0.55" />
+  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/assets/examples/fixed_target.png" width="24%" alt="Expected running time of HillClimber and RandomSearch against the target value, both on log scales; only HillClimber reaches the hardest targets" />
+  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/assets/examples/eaf_single_objective.png" width="24%" alt="Empirical attainment function of HillClimber as a blue heat map of the best-so-far value against the function evaluations, with the median run as a line" />
+  <img src="https://raw.githubusercontent.com/IOHprofiler/IOHinspector/main/docs/assets/examples/eaf_diffs.png" width="24%" alt="EAF difference between NSGA2 and SMS-EMOA on two objectives, on a diverging blue-orange scale centred on zero" />
 </p>
 
 **Documentation: <https://iohinspector.readthedocs.io/>**: getting started, the user guide, the
