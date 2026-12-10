@@ -20,9 +20,10 @@ decisions 1-6. Steps:
 - step 2: plots/style.py, _canvas in house_style(); ecdf, fixed budget/target, indicator, pareto fronts
 - step 3: EAF single (levels k/n, median run), Pareto EAF, EAF difference (centred diverging), heat map (pcolormesh on log x), attractor network
 - step 4: tournament dot plot, robustrank over time and changes drawn from robustranking's frames; tests/test_plots/test_style.py
+- step 5: figures' generic venue in Inter (custom mathtext); 23 generic snapshots regenerated, all 270 figure tests pass unchanged
 
 ## Next step
-Step 5: figures' generic venue in Inter; regenerate snapshots (python -m tests.test_figures.sample).
+Step 6: redraw the gallery (scripts/build_plot_gallery.py), the notebooks and the tutorial pages; alt text.
 
 ## Decisions
 - The bundled Inter files go first in matplotlib's font list (register_fonts), so a
@@ -45,5 +46,10 @@ Step 5: figures' generic venue in Inter; regenerate snapshots (python -m tests.t
   panel but the shared tick labels showed only the last panel's order.
 - Returned frames and signatures equal origin/main's (compare_returns.py, sigs.py in
   the scratchpad; the tournament's ratings are unseeded, compared by schema and names).
+
+- Snapshots: python -m tests.test_figures.sample rewrites all; the 8 paper-venue
+  baselines were restored, since they differ only by this machine's rendering
+  (RMS 0.5-1.6, the same with origin/main's code), within the tolerance of 2.
+- to_python's code registers Inter (from iohinspector.fonts) when the figure uses it.
 
 ## Open questions / Blocked

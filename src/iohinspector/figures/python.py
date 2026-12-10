@@ -135,6 +135,7 @@ def _preamble(spec: FigureSpec, plots, styles: dict, kinds) -> list[str]:
         *(["from types import SimpleNamespace as Curve"] * bool(used)),
         *dict.fromkeys(k.imports for k in kinds),
         "",
+        *_font_code(rc_params(spec)),
         "# data: the runs, from the data code (Reproduce)",
         "",
         "mpl.rcParams.update(",
@@ -338,3 +339,15 @@ def _mark_code(plot) -> list[str]:
         f"    MARKS[{plot.mark!r}](ax, c, STYLE[c.label], {plot.fmt!r})",
     ]
     return out
+
+
+def _font_code(rc: dict) -> list[str]:
+    """The lines that register the bundled Inter, if the figure is set in it."""
+    if "Inter" not in str(rc["font.family"]):
+        return []
+    return [
+        "from iohinspector.fonts import register_fonts",
+        "",
+        "register_fonts()  # Inter, which ships with iohinspector",
+        "",
+    ]

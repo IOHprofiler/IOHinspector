@@ -10,7 +10,11 @@ from fontTools.ttLib import TTFont
 from matplotlib.figure import Figure
 from matplotlib.font_manager import FontProperties, findfont
 
+from iohinspector.figures import FigureSpec, render, to_python
+from iohinspector.figures.render import rc_params
 from iohinspector.fonts import FAMILY, FOLDER, register_fonts
+
+from .test_figures.sample import sample_data
 
 # characters the plots and figures write: minus, times, plus-minus, arrows,
 # comparisons, infinity, superscripts, Greek
@@ -61,3 +65,17 @@ def test_pdf_and_svg_carry_inter():
     assert fonts == {b"Inter-Regular"}
     assert b"/FontFile2" in pdf.getvalue()  # embedded as TrueType
     assert b"font-family: 'Inter'" in svg.getvalue()
+
+
+def test_the_generic_figures_are_set_in_inter():
+    """The generic venue's figures use Inter, mathtext included; their Python
+    code registers it; the paper venues keep their serif."""
+    generic = FigureSpec(formats=["pdf"])
+    rc = rc_params(generic)
+    assert rc["font.family"] == FAMILY and rc["mathtext.rm"] == FAMILY
+    assert "register_fonts()" in to_python(generic, sample_data())
+    pdf = render(generic, sample_data())
+    assert b"Inter-Regular" in pdf and b"/FontFile2" in pdf
+    ieee = FigureSpec(venue="ieee")
+    assert rc_params(ieee)["font.family"] == "STIXGeneral"
+    assert "register_fonts" not in to_python(ieee, sample_data())

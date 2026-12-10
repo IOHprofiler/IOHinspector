@@ -21,6 +21,7 @@ from matplotlib.lines import Line2D
 from matplotlib.style import context as style_context
 from matplotlib.text import Text
 
+from ..fonts import register_fonts
 from . import compare, distributions, eaf, parameters, performance
 from .base import Curve, Kind, Plot
 from .ecdf import ECDF
@@ -131,7 +132,9 @@ def panel_frames(spec: FigureSpec, data) -> list[pl.DataFrame]:
 
 @contextlib.contextmanager
 def style(spec: FigureSpec):
-    """matplotlib's settings for ``spec``, and nothing of the user's."""
+    """matplotlib's settings for ``spec``, and nothing of the user's. Registers
+    the bundled Inter on first use."""
+    register_fonts()
     with style_context("default"), mpl.rc_context(rc_params(spec)):
         yield
 
@@ -224,6 +227,7 @@ def rc_params(spec: FigureSpec) -> dict:
     rc = {
         "font.family": text.family or venue.mpl_font,
         "mathtext.fontset": venue.mathtext,
+        **_custom_mathtext(venue, text.family),
         "font.size": size,
         "axes.labelsize": size,
         "axes.titlesize": text.title_size or venue.size,
@@ -254,6 +258,22 @@ def rc_params(spec: FigureSpec) -> dict:
     if spec.background == "dark":
         rc |= DARK
     return rc | {"savefig.transparent": spec.background == "none"}
+
+
+def _custom_mathtext(venue, family: str | None = None) -> dict:
+    """The mathtext fonts of a venue whose mathtext is its text font ("custom"):
+    ``family`` if the spec names one, else the venue's; STIX sans for the signs
+    it lacks."""
+    if venue.mathtext != "custom":
+        return {}
+    font = family or venue.mpl_font
+    return {
+        "mathtext.rm": font,
+        "mathtext.sf": font,
+        "mathtext.it": f"{font}:italic",
+        "mathtext.bf": f"{font}:{'semibold' if font == 'Inter' else 'bold'}",
+        "mathtext.fallback": "stixsans",
+    }
 
 
 def _per_panel(spec: FigureSpec, value, name: str) -> list:
