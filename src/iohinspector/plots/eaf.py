@@ -14,7 +14,7 @@ from .utils import HeatmapPlotArgs, _canvas, _create_plot_args
 ATTAINING = "Fraction of runs attaining"
 
 
-def plot_eaf_single_objective(  # pylint: disable=too-many-locals
+def plot_eaf_single_objective(  # pylint: disable=R0913,R0914,R0917
     data: pl.DataFrame,
     eval_var: str = "evaluations",
     fval_var: str = "raw_y",
@@ -94,6 +94,7 @@ def plot_eaf_single_objective(  # pylint: disable=too-many-locals
     background = plot_args.background_color if plot_args.use_background_color else None
     cmap, norm = style.levels(n_runs, plot_args.heatmap_palette, background)
 
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name, grid=None) as ax:
         if plot_args.ylim == ylim:  # the default, widened to what shared axes show
             plot_args.ylim = _shared_limits(ax, ylim)
@@ -189,7 +190,7 @@ def _bands(curves: pl.DataFrame, n_quantiles: int, n_runs: int):
         yield (rank + 1) / n_runs, curves[f"_q{i}"].to_numpy()
 
 
-def plot_eaf_pareto(  # pylint: disable=too-many-locals
+def plot_eaf_pareto(  # pylint: disable=R0913,R0914
     data: pl.DataFrame,
     obj1_var: str,
     obj2_var: str,
@@ -294,7 +295,7 @@ def plot_eaf_pareto(  # pylint: disable=too-many-locals
     return ax, eaf_data_df
 
 
-def plot_eaf_diffs(  # pylint: disable=too-many-locals
+def plot_eaf_diffs(  # pylint: disable=R0913,R0914
     data1: pl.DataFrame,
     data2: pl.DataFrame,
     obj1_var: str,

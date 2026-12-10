@@ -35,7 +35,7 @@ class AttractorNetworkPlotArgs(BasePlotArgs):
         return results
 
 
-def plot_attractor_network(  # pylint: disable=too-many-locals
+def plot_attractor_network(  # pylint: disable=R0913,R0914,R0917,W0102,R1710
     data: pl.DataFrame,
     coord_vars: Iterable[str] = ["x0", "x1"],
     fval_var: str = "raw_y",
@@ -131,6 +131,7 @@ def plot_attractor_network(  # pylint: disable=too-many-locals
     else:
         node_sizes = [60] * len(hitcounts)
 
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name, grid="y") as ax:
         nx.draw_networkx_edges(
             network,

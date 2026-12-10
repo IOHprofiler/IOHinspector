@@ -85,6 +85,7 @@ def plot_tournament_ranking(
     )
 
     size = (5.0, 1.0 + 0.35 * dt_elo.height)
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name, grid="x", figsize=size) as ax:
         ranked = dt_elo.sort("Rating")  # the best on top
         y = np.arange(ranked.height)
@@ -207,7 +208,7 @@ def _ci_order(comparison, intervals, budget) -> list:
     return list(medians.sort_values(ascending=bool(minimise)).index)
 
 
-def plot_robustrank_changes(  # pylint: disable=too-many-locals
+def plot_robustrank_changes(  # pylint: disable=R0913,R0914
     data: pl.DataFrame,
     obj_vars: Iterable[str],
     evals: Iterable[int],
@@ -250,6 +251,7 @@ def plot_robustrank_changes(  # pylint: disable=too-many-locals
     names = sorted({name for ranking in rankings for name in ranking.index}, key=str)
     size = (1.2 * len(rankings) + 2.4, 1.0 + 0.45 * len(names))
 
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name, grid=None, figsize=size) as ax:
         looks = style.group_styles(names)
         for name, look in looks.items():

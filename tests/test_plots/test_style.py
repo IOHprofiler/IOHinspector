@@ -4,7 +4,7 @@ explicit argument wins."""
 
 import io
 import os
-import subprocess
+import subprocess  # nosec B404  # runs a plot in a child Python with a test backend
 import sys
 import warnings
 from pathlib import Path
@@ -364,4 +364,4 @@ def test_a_backend_loaded_by_the_first_plot_keeps_its_settings(tmp_path):
         "MPLBACKEND": "module://loads_interactive",
         "PYTHONPATH": str(tmp_path),
     }
-    subprocess.run([sys.executable, "-c", code], check=True, env=env)
+    subprocess.run([sys.executable, "-c", code], check=True, env=env)  # nosec B603

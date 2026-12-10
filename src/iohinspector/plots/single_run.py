@@ -78,6 +78,7 @@ def plot_heatmap_single_run(
     )
 
     size = (style.FIGSIZE[0], 1.2 + 0.35 * dt_plot.height)
+    # pylint: disable-next=redefined-argument-from-local
     with _canvas(ax, plot_args, file_name, grid=None, figsize=size) as ax:
         mesh = ax.pcolormesh(
             _edges(evals, plot_args.xscale == "log"),
