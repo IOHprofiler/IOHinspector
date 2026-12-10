@@ -72,7 +72,7 @@ Up to three data files share a stem, each with its own trigger:
 | data columns 4 and 5 (5 and 6 with `bbob-new`) | `measured_f`, `best_measured_f` (the measured value includes the noise on `bbob-noisy`) |
 | `x1 … xD` | `positions.parquet`, `x0 … x(D-1)`, for the rows that have them |
 
-`raw_y` holds Δf = f − Fopt, the value COCO's targets apply to ([Alignment](../definitions/alignment.md), [AL-7](../definitions/alignment.md#al-7)) and the column cocopp and IOHanalyzer read. Raw f is `raw_y + optimum`; the logger wrote Δf with ten significant digits, which the measured value (`%+10.9e` of f itself) cannot give for small Δf. `best_y` is null: the `.info` value is rounded to two digits and, for old loggers, relative to the final target, so it is kept as the descriptor `final_delta_f` instead.
+`raw_y` holds Δf = f − Fopt, the value COCO's targets apply to ([Alignment](../definitions/alignment.md), [AL-7](../developer/definitions/alignment.md#al-7)) and the column cocopp and IOHanalyzer read. Raw f is `raw_y + optimum`; the logger wrote Δf with ten significant digits, which the measured value (`%+10.9e` of f itself) cannot give for small Δf. `best_y` is null: the `.info` value is rounded to two digits and, for old loggers, relative to the final target, so it is kept as the descriptor `final_delta_f` instead.
 
 Header keys that clash with reserved names are renamed (`instance_experiment`) and listed in `manifest.renamed_columns`.
 
@@ -93,7 +93,7 @@ Rows are ordered by evaluation, then by kind, then by position in the file. If a
 
 ## Differences from cocopp and IOHanalyzer
 
-- cocopp aligns the `.dat` rows on its grid of target levels 10^(i/5) and looks a target up at the closest level not larger than it. It computes the level as `10 ** (i / 5)`, which for 17 of the 51 standard targets is one ulp above the target `10 ** (2 - k / 5)`, so it uses the next, stricter level there. iohinspector hits the target itself ([AL-2](../definitions/alignment.md#al-2), [AL-8](../definitions/alignment.md#al-8)). `tests/io/test_coco_cocopp.py` reproduces cocopp's lookup to compare, and checks that the agreed rule differs only at those targets, and only by being earlier.
+- cocopp aligns the `.dat` rows on its grid of target levels 10^(i/5) and looks a target up at the closest level not larger than it. It computes the level as `10 ** (i / 5)`, which for 17 of the 51 standard targets is one ulp above the target `10 ** (2 - k / 5)`, so it uses the next, stricter level there. iohinspector hits the target itself ([AL-2](../developer/definitions/alignment.md#al-2), [AL-8](../developer/definitions/alignment.md#al-8)). `tests/io/test_coco_cocopp.py` reproduces cocopp's lookup to compare, and checks that the agreed rule differs only at those targets, and only by being earlier.
 - cocopp skips runs without data rows when it splits a data file, which shifts the instances of later runs; this reader splits on header lines.
 - cocopp names datasets read from archives after the archive, not `algId`; this reader keeps `algId`; the source paths name the archive.
 - IOHanalyzer reads only one data file (`.dat`, else `.tdat`, else `.cdat`; `R/DataSet.R` 93–101) and the first five columns; this reader keeps every row of every file and every column.
