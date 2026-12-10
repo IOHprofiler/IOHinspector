@@ -29,6 +29,7 @@ nav = [
     { "Multi-objective data" = "guide/multi-objective.md" },
     { "Plots" = "guide/plots.md" },
     { "Publication figures and Studio specs" = "guide/figures.md" },
+    { "Figure gallery" = "guide/figure-gallery.md" },
     { "Uploading to the website" = "guide/upload.md" },
     { "Dataset format (specification)" = "guide/format.md" },
   ] },

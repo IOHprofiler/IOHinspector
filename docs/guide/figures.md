@@ -193,92 +193,93 @@ and each draws the result of one metric.
 One figure of each kind, drawn from a small closed-form benchmark of five algorithms (CMA-ES, DE, GA,
 PSO and RS) on two functions in dimensions 5 and 20, made in `tests/test_figures/sample.py`, not from
 the example data. These images are also the snapshots that the tests compare against
-(`tests/test_figures/test_snapshots.py`).
+(`tests/test_figures/test_snapshots.py`). Click a figure for the code that draws it, in the
+[figure gallery](figure-gallery.md).
 
 <!-- markdownlint-disable-next-line MD033 -->
 <div class="grid cards" markdown>
 
-* **ecdf**
+* [**ecdf**](figure-gallery.md#ecdf-generic-single)
 
-    ![BBOB-style ECDF: the fraction of targets reached against log10 of the evaluations per dimension, one step line per algorithm labelled at its right end. CMA-ES ends highest, near 0.72; DE, GA and PSO near 0.4; RS near 0.12.](../figures/ecdf-generic-single.png)
+    [![BBOB-style ECDF: the fraction of targets reached against log10 of the evaluations per dimension, one step line per algorithm labelled at its right end. CMA-ES ends highest, near 0.72; DE, GA and PSO near 0.4; RS near 0.12.](../figures/ecdf-generic-single.png)](figure-gallery.md#ecdf-generic-single)
 
-* **convergence**
+* [**convergence**](figure-gallery.md#kind-convergence)
 
-    ![Convergence: the median best-so-far value with a band from the first to the third quartile, on a log scale, against log10 of the evaluations, one line per algorithm, and the target 0.001 as a dashed line. CMA-ES falls fastest, to about 0.002; RS stays near 30.](../figures/kind-convergence.png)
+    [![Convergence: the median best-so-far value with a band from the first to the third quartile, on a log scale, against log10 of the evaluations, one line per algorithm, and the target 0.001 as a dashed line. CMA-ES falls fastest, to about 0.002; RS stays near 30.](../figures/kind-convergence.png)](figure-gallery.md#kind-convergence)
 
-* **fixed_budget**
+* [**fixed_budget**](figure-gallery.md#kind-fixed_budget)
 
-    ![Fixed budget: the median value at one budget on each of four problems (f1 and f2 in dimensions 5 and 20), one marker per algorithm on a log scale. CMA-ES is lowest on every problem and RS highest.](../figures/kind-fixed_budget.png)
+    [![Fixed budget: the median value at one budget on each of four problems (f1 and f2 in dimensions 5 and 20), one marker per algorithm on a log scale. CMA-ES is lowest on every problem and RS highest.](../figures/kind-fixed_budget.png)](figure-gallery.md#kind-fixed_budget)
 
-* **ert**
+* [**ert**](figure-gallery.md#kind-ert)
 
-    ![ERT: the expected running time in evaluations against the dimension, both on log scales, one line per algorithm. RS needs between about 100 and 2000 evaluations; the other four need fewer than 10.](../figures/kind-ert.png)
+    [![ERT: the expected running time in evaluations against the dimension, both on log scales, one line per algorithm. RS needs between about 100 and 2000 evaluations; the other four need fewer than 10.](../figures/kind-ert.png)](figure-gallery.md#kind-ert)
 
-* **fixed_budget_ecdf**
+* [**fixed_budget_ecdf**](figure-gallery.md#kind-fixed_budget_ecdf)
 
-    ![Fixed-budget ECDF: the fraction of (run, budget) pairs that reached each value, against the value on a log scale. The CMA-ES curve rises first, from about 1e-7; DE, GA and PSO rise from about 0.01; RS rises last, near 10.](../figures/kind-fixed_budget_ecdf.png)
+    [![Fixed-budget ECDF: the fraction of (run, budget) pairs that reached each value, against the value on a log scale. The CMA-ES curve rises first, from about 1e-7; DE, GA and PSO rise from about 0.01; RS rises last, near 10.](../figures/kind-fixed_budget_ecdf.png)](figure-gallery.md#kind-fixed_budget_ecdf)
 
-* **target_budget**
+* [**target_budget**](figure-gallery.md#kind-target_budget)
 
-    ![Target against budget: a heat map of log10 of the target, from 2 down to -6, against log10 of the evaluations per dimension, each cell in the colour of the algorithm most likely to have reached that target by that budget, darker the more likely. Every coloured cell is CMA-ES's.](../figures/kind-target_budget.png)
+    [![Target against budget: a heat map of log10 of the target, from 2 down to -6, against log10 of the evaluations per dimension, each cell in the colour of the algorithm most likely to have reached that target by that budget, darker the more likely. Every coloured cell is CMA-ES's.](../figures/kind-target_budget.png)](figure-gallery.md#kind-target_budget)
 
-    ![Target against budget, CMA-ES against the best of the others: the same axes, each cell coloured by CMA-ES's probability of having reached the target less the best other algorithm's. The cells with a difference lie between the targets 1 and 1e-6.](../figures/kind-target_budget-vs_best.png)
+    [![Target against budget, CMA-ES against the best of the others: the same axes, each cell coloured by CMA-ES's probability of having reached the target less the best other algorithm's. The cells with a difference lie between the targets 1 and 1e-6.](../figures/kind-target_budget-vs_best.png)](figure-gallery.md#kind-target_budget-vs_best)
 
-* **pairwise_tests**
+* [**pairwise_tests**](figure-gallery.md#kind-pairwise_tests)
 
-    ![Pairwise tests: a five by five grid of the algorithms (CMA-ES, DE, GA, PSO and RS) with the adjusted p-value of each one-sided test of the row against the column; every cell off the diagonal shows 0.00.](../figures/kind-pairwise_tests.png)
+    [![Pairwise tests: a five by five grid of the algorithms (CMA-ES, DE, GA, PSO and RS) with the adjusted p-value of each one-sided test of the row against the column; every cell off the diagonal shows 0.00.](../figures/kind-pairwise_tests.png)](figure-gallery.md#kind-pairwise_tests)
 
-* **win_fractions**
+* [**win_fractions**](figure-gallery.md#kind-win_fractions)
 
-    ![Win fractions: a five by five heat map of the fraction of targets on which the row algorithm beats the column algorithm. CMA-ES's row is 1.00 against every other algorithm; the other cells are 0.50, and 0.00 in CMA-ES's column.](../figures/kind-win_fractions.png)
+    [![Win fractions: a five by five heat map of the fraction of targets on which the row algorithm beats the column algorithm. CMA-ES's row is 1.00 against every other algorithm; the other cells are 0.50, and 0.00 in CMA-ES's column.](../figures/kind-win_fractions.png)](figure-gallery.md#kind-win_fractions)
 
-* **box**
+* [**box**](figure-gallery.md#kind-box)
 
-    ![Box plots of the best value reached by each algorithm, on a log scale. CMA-ES's box lies between about 0.0005 and 0.01; DE and GA near 0.3; PSO near 2; RS near 25.](../figures/kind-box.png)
+    [![Box plots of the best value reached by each algorithm, on a log scale. CMA-ES's box lies between about 0.0005 and 0.01; DE and GA near 0.3; PSO near 2; RS near 25.](../figures/kind-box.png)](figure-gallery.md#kind-box)
 
-* **violin**
+* [**violin**](figure-gallery.md#kind-violin)
 
-    ![Violins of the best value reached by each algorithm, on a log scale, with the median as a line. CMA-ES's violin spans about 1e-4 to 0.05; DE and GA lie near 0.3, PSO near 2 and RS near 25.](../figures/kind-violin.png)
+    [![Violins of the best value reached by each algorithm, on a log scale, with the median as a line. CMA-ES's violin spans about 1e-4 to 0.05; DE and GA lie near 0.3, PSO near 2 and RS near 25.](../figures/kind-violin.png)](figure-gallery.md#kind-violin)
 
-* **histogram**
+* [**histogram**](figure-gallery.md#kind-histogram)
 
-    ![Histogram of the runtimes of CMA-ES in evaluations: two runs in each bin up to 1000 evaluations and one run in each bin from 1000 to 2000.](../figures/kind-histogram.png)
+    [![Histogram of the runtimes of CMA-ES in evaluations: two runs in each bin up to 1000 evaluations and one run in each bin from 1000 to 2000.](../figures/kind-histogram.png)](figure-gallery.md#kind-histogram)
 
-* **eaf**
+* [**eaf**](figure-gallery.md#kind-eaf)
 
-    ![EAF: the attainment surfaces at 10, 50 and 90 percent of the runs of CMA-ES and RS, as the value on a log scale against log10 of the evaluations. CMA-ES's surfaces fall to between 1e-4 and 0.1; RS's stay between 10 and 100.](../figures/kind-eaf.png)
+    [![EAF: the attainment surfaces at 10, 50 and 90 percent of the runs of CMA-ES and RS, as the value on a log scale against log10 of the evaluations. CMA-ES's surfaces fall to between 1e-4 and 0.1; RS's stay between 10 and 100.](../figures/kind-eaf.png)](figure-gallery.md#kind-eaf)
 
-* **eaf_difference**
+* [**eaf_difference**](figure-gallery.md#kind-eaf_difference)
 
-    ![EAF difference of DE minus GA: the value on a log scale against log10 of the evaluations, with shaded cells, in a band that falls from about 100 to 0.1, where DE attains a value more often than GA.](../figures/kind-eaf_difference.png)
+    [![EAF difference of DE minus GA: the value on a log scale against log10 of the evaluations, with shaded cells, in a band that falls from about 100 to 0.1, where DE attains a value more often than GA.](../figures/kind-eaf_difference.png)](figure-gallery.md#kind-eaf_difference)
 
-* **shapley**
+* [**shapley**](figure-gallery.md#kind-shapley)
 
-    ![Shapley values: one bar per algorithm for its share of the portfolio. CMA-ES has about 0.55; DE, GA and PSO between 0.1 and 0.16; RS about 0.03.](../figures/kind-shapley.png)
+    [![Shapley values: one bar per algorithm for its share of the portfolio. CMA-ES has about 0.55; DE, GA and PSO between 0.1 and 0.16; RS about 0.03.](../figures/kind-shapley.png)](figure-gallery.md#kind-shapley)
 
-* **cumulative_difference**
+* [**cumulative_difference**](figure-gallery.md#kind-cumulative_difference)
 
-    ![Cumulative difference plot of DE against GA: the difference of the cumulative distributions against p from 0 to 1, a zigzag between 0 and 0.2 inside a wide diamond-shaped confidence band that contains 0 everywhere.](../figures/kind-cumulative_difference.png)
+    [![Cumulative difference plot of DE against GA: the difference of the cumulative distributions against p from 0 to 1, a zigzag between 0 and 0.2 inside a wide diamond-shaped confidence band that contains 0 everywhere.](../figures/kind-cumulative_difference.png)](figure-gallery.md#kind-cumulative_difference)
 
-* **parallel_coordinates**
+* [**parallel_coordinates**](figure-gallery.md#kind-parallel_coordinates)
 
-    ![Parallel coordinates: one line per configuration through three axes, the parameters sigma and mu and the ECDF AUC, each scaled to [0, 1].](../figures/kind-parallel_coordinates.png)
+    [![Parallel coordinates: one line per configuration through three axes, the parameters sigma and mu and the ECDF AUC, each scaled to [0, 1].](../figures/kind-parallel_coordinates.png)](figure-gallery.md#kind-parallel_coordinates)
 
-* **marginals**
+* [**marginals**](figure-gallery.md#kind-marginals)
 
-    ![Marginals: the mean ECDF AUC against the scaled value of each parameter. The line for mu rises steadily from 0.60 to 0.72; the line for sigma peaks near 0.71 at a scaled value of about 0.2 and falls to 0.62.](../figures/kind-marginals.png)
+    [![Marginals: the mean ECDF AUC against the scaled value of each parameter. The line for mu rises steadily from 0.60 to 0.72; the line for sigma peaks near 0.71 at a scaled value of about 0.2 and falls to 0.62.](../figures/kind-marginals.png)](figure-gallery.md#kind-marginals)
 
-* **parameter_map**
+* [**parameter_map**](figure-gallery.md#kind-parameter_map)
 
-    ![Parameter map: a three by three heat map of the mean ECDF AUC for each combination of sigma (0.1, 0.3, 1.0) and mu (4, 8, 16), with the value in each cell; the highest, 0.78, is at sigma 0.3 and mu 16.](../figures/kind-parameter_map.png)
+    [![Parameter map: a three by three heat map of the mean ECDF AUC for each combination of sigma (0.1, 0.3, 1.0) and mu (4, 8, 16), with the value in each cell; the highest, 0.78, is at sigma 0.3 and mu 16.](../figures/kind-parameter_map.png)](figure-gallery.md#kind-parameter_map)
 
-* **sensitivity**
+* [**sensitivity**](figure-gallery.md#kind-sensitivity)
 
-    ![Sensitivity: one bar per parameter for the range of the mean ECDF AUC over its values: about 0.125 for mu and 0.09 for sigma.](../figures/kind-sensitivity.png)
+    [![Sensitivity: one bar per parameter for the range of the mean ECDF AUC over its values: about 0.125 for mu and 0.09 for sigma.](../figures/kind-sensitivity.png)](figure-gallery.md#kind-sensitivity)
 
-* **atlas**
+* [**atlas**](figure-gallery.md#kind-atlas)
 
-    ![Atlas: four ECDF panels, one per problem (f1 and f2 in dimensions 5 and 20), with one legend for the five algorithms below them; CMA-ES is highest in every panel and RS lowest.](../figures/kind-atlas.png)
+    [![Atlas: four ECDF panels, one per problem (f1 and f2 in dimensions 5 and 20), with one legend for the five algorithms below them; CMA-ES is highest in every panel and RS lowest.](../figures/kind-atlas.png)](figure-gallery.md#kind-atlas)
 
     `figures.atlas(spec, runs)` is one panel per (function, dimension) pair.
 
@@ -286,24 +287,26 @@ the example data. These images are also the snapshots that the tests compare aga
 
 ### Venues
 
-The same ECDF of the gallery benchmark for each venue preset, single and double column:
+The same ECDF of the gallery benchmark for each venue preset, single and double column (click
+one for its code):
 
 | venue | single column | double column |
 |---|---|---|
-| `lncs` | ![The ECDF of the five algorithms in the LNCS preset, one column wide](../figures/ecdf-lncs-single.png){ width="220" } | ![The ECDF of the five algorithms in the LNCS preset, the full text width](../figures/ecdf-lncs-double.png){ width="300" } |
-| `ieee` | ![The ECDF of the five algorithms in the IEEE preset, one column wide](../figures/ecdf-ieee-single.png){ width="220" } | ![The ECDF of the five algorithms in the IEEE preset, the full text width](../figures/ecdf-ieee-double.png){ width="300" } |
-| `acm` | ![The ECDF of the five algorithms in the ACM preset, one column wide](../figures/ecdf-acm-single.png){ width="220" } | ![The ECDF of the five algorithms in the ACM preset, the full text width](../figures/ecdf-acm-double.png){ width="300" } |
-| `elsevier` | ![The ECDF of the five algorithms in the Elsevier preset, one column wide](../figures/ecdf-elsevier-single.png){ width="220" } | ![The ECDF of the five algorithms in the Elsevier preset, the full text width](../figures/ecdf-elsevier-double.png){ width="300" } |
-| `generic` | ![The ECDF of the five algorithms in the generic preset, one column wide](../figures/ecdf-generic-single.png){ width="220" } | ![The ECDF of the five algorithms in the generic preset, the full text width](../figures/ecdf-generic-double.png){ width="300" } |
+| `lncs` | [![The ECDF of the five algorithms in the LNCS preset, one column wide](../figures/ecdf-lncs-single.png){ width="220" }](figure-gallery.md#ecdf-lncs-single) | [![The ECDF of the five algorithms in the LNCS preset, the full text width](../figures/ecdf-lncs-double.png){ width="300" }](figure-gallery.md#ecdf-lncs-double) |
+| `ieee` | [![The ECDF of the five algorithms in the IEEE preset, one column wide](../figures/ecdf-ieee-single.png){ width="220" }](figure-gallery.md#ecdf-ieee-single) | [![The ECDF of the five algorithms in the IEEE preset, the full text width](../figures/ecdf-ieee-double.png){ width="300" }](figure-gallery.md#ecdf-ieee-double) |
+| `acm` | [![The ECDF of the five algorithms in the ACM preset, one column wide](../figures/ecdf-acm-single.png){ width="220" }](figure-gallery.md#ecdf-acm-single) | [![The ECDF of the five algorithms in the ACM preset, the full text width](../figures/ecdf-acm-double.png){ width="300" }](figure-gallery.md#ecdf-acm-double) |
+| `elsevier` | [![The ECDF of the five algorithms in the Elsevier preset, one column wide](../figures/ecdf-elsevier-single.png){ width="220" }](figure-gallery.md#ecdf-elsevier-single) | [![The ECDF of the five algorithms in the Elsevier preset, the full text width](../figures/ecdf-elsevier-double.png){ width="300" }](figure-gallery.md#ecdf-elsevier-double) |
+| `generic` | [![The ECDF of the five algorithms in the generic preset, one column wide](../figures/ecdf-generic-single.png){ width="220" }](figure-gallery.md#ecdf-generic-single) | [![The ECDF of the five algorithms in the generic preset, the full text width](../figures/ecdf-generic-double.png){ width="300" }](figure-gallery.md#ecdf-generic-double) |
 
 ### Panels and styles
 
 Several panels in one figure, with one algorithm highlighted, and a dark style for slides, on the
-gallery benchmark ([worked examples](#worked-examples) has the code on the example data):
+gallery benchmark (click one for its code; [worked examples](#worked-examples) has the same on the
+example data):
 
-![Two ECDF panels side by side, (a) dimension 5 and (b) dimension 20, sharing the y axis. PSO is highlighted in a strong colour, GA and RS are grey; the first panel has a dashed line labelled half at 0.5 and an arrow labelled PSO restarts.](../figures/ecdf-panels-highlight.png){ width="500" }
+[![Two ECDF panels side by side, (a) dimension 5 and (b) dimension 20, sharing the y axis. PSO is highlighted in a strong colour, GA and RS are grey; the first panel has a dashed line labelled half at 0.5 and an arrow labelled PSO restarts.](../figures/ecdf-panels-highlight.png){ width="500" }](figure-gallery.md#ecdf-panels-highlight)
 
-![The same two panels in the slides-dark style: light lines and text on a dark background.](../figures/ecdf-slides-dark.png){ width="500" }
+[![The same two panels in the slides-dark style: light lines and text on a dark background.](../figures/ecdf-slides-dark.png){ width="500" }](figure-gallery.md#ecdf-slides-dark)
 
 ## Panels, frames and elements
 

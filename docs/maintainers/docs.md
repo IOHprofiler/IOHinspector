@@ -24,7 +24,7 @@ Read the Docs both build with it. The requirements are pinned, as `.readthedocs.
 | `docs/definitions/` | the metric definitions; docstrings refer to them by name and number |
 | `docs/reference/` | one page per module, each a `:::` directive for mkdocstrings |
 | `docs/tutorials/` | `single-objective.md` and `multi-objective.md` are generated; `custom-csv.md` is written |
-| `docs/figures/` | the figure gallery, which is also the baseline of the snapshot tests |
+| `docs/figures/` | the pictures of the figure gallery, which are also the baseline of the snapshot tests |
 | `docs/assets/` | the pictures of the plots guide (`examples/`) and of the generated tutorials (`tutorials/`) |
 | `CHANGELOG.md` | included by `docs/changelog.md` |
 
@@ -63,6 +63,23 @@ picture still describes it:
 ```bash
 python scripts/build_plot_gallery.py
 ```
+
+## The figure gallery and its code
+
+The [figure gallery](../guide/figure-gallery.md) is generated: `scripts/build_figure_gallery.py` writes
+each figure of `gallery_specs()` in `tests/test_figures/sample.py` as the code that makes its spec,
+with only the fields that differ from their defaults, under its picture (the snapshot baseline in
+`docs/figures/`). The order of the figures and their alt texts are those of the gallery in the
+[publication figures](../guide/figures.md), whose pictures link to their sections. After changing a
+gallery spec, an alt text there or a default of the spec:
+
+```bash
+python scripts/build_figure_gallery.py            # rewrite the page
+python scripts/build_figure_gallery.py --check    # fail if it is out of date
+```
+
+`tests/test_docs.py` runs the check, runs the code of each figure and compares the spec it makes with
+the gallery's, and checks that each picture of the gallery in the figures guide links to its code.
 
 ## The plots' look and the bundled font
 

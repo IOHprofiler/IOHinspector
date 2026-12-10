@@ -27,17 +27,48 @@ RUNNABLE = [
 BLOCK = re.compile(r"^```python\n(.*?)^```", re.MULTILINE | re.DOTALL)
 
 
-def test_tutorial_pages_are_up_to_date():
-    """docs/tutorials/*.md and their images are what scripts/build_tutorials.py writes."""
-    spec = importlib.util.spec_from_file_location(
-        "build_tutorials", ROOT / "scripts" / "build_tutorials.py"
-    )
+def _script(name: str):
+    """The module of ``scripts/<name>.py``."""
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    assert module.stale() == [], (
+    return module
+
+
+def test_tutorial_pages_are_up_to_date():
+    """docs/tutorials/*.md and their images are what scripts/build_tutorials.py writes."""
+    assert _script("build_tutorials").stale() == [], (
         "run: python scripts/build_tutorials.py (after running the notebooks)"
     )
+
+
+def test_figure_gallery_is_up_to_date():
+    """docs/guide/figure-gallery.md is what scripts/build_figure_gallery.py writes."""
+    assert _script("build_figure_gallery").stale() == [], (
+        "run: python scripts/build_figure_gallery.py"
+    )
+
+
+def test_figure_gallery_code_makes_the_gallery():
+    """The code of each figure of the gallery page makes the spec that drew its picture."""
+    gallery = _script("build_figure_gallery")
+    for name, spec in gallery.SPECS.items():
+        scope = {"runs": gallery.SAMPLE.gallery_runs(spec)}
+        block = compile(gallery.code(name), name, "exec")
+        exec(block, scope)  # noqa: S102  # nosec B102  # pylint: disable=exec-used
+        assert scope["spec"] == spec, name
+
+
+def test_figure_gallery_pictures_link_to_their_code():
+    """Each picture of the gallery in the figures guide links to its code."""
+    text = (DOCS / "guide" / "figures.md").read_text()
+    pictures = re.findall(r"\(\.\./figures/([\w-]+)\.png\)", text)
+    linked = re.findall(
+        r"\(\.\./figures/([\w-]+)\.png\)(?:\{[^}\n]*\})?\]\(figure-gallery\.md#\1\)",
+        text,
+    )
+    assert pictures and linked == pictures
 
 
 @pytest.mark.parametrize("page", RUNNABLE)
