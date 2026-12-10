@@ -22,9 +22,15 @@ from collections.abc import Iterable, Mapping, Sequence
 
 import matplotlib as mpl
 import numpy as np
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import (
+    BoundaryNorm,
+    CenteredNorm,
+    LinearSegmentedColormap,
+    ListedColormap,
+)
 from matplotlib.legend import Legend
 from matplotlib.lines import Line2D
+from matplotlib.ticker import FixedLocator, FuncFormatter, MaxNLocator
 
 from ..figures.labels import add_direct_labels, place_direct_labels
 from ..figures.venues import LINESTYLES, MARKERS, PALETTES
@@ -228,6 +234,59 @@ def colorbar(ax, mappable, label: str, **kwargs):
     )
     cbar.set_label(label, fontsize=SIZE, color=INK, fontfamily=FONTS)
     return cbar
+
+
+def levels(n: int, palette: str | None = None, background=None):
+    """The colours of the attainment levels 0, 1/n, ..., 1 of ``n`` runs, as a
+    colormap and a norm that give each level one colour. Level 0 (never attained)
+    is ``background`` if given; the others step through ``palette`` (a colormap
+    name), else through ``SEQUENTIAL`` from 0.12 to 0.85."""
+    n = max(int(n), 1)
+    if palette is None:
+        ramp = [SEQUENTIAL(0.12 + 0.73 * k / n) for k in range(n + 1)]
+    else:
+        cmap = mpl.colormaps[palette]
+        ramp = [cmap(k / n) for k in range(n + 1)]
+    if background is not None:
+        ramp[0] = background
+    edges = np.concatenate([[0.0], (np.arange(n) + 0.5) / n, [1.0]])
+    return ListedColormap(ramp), BoundaryNorm(edges, n + 1)
+
+
+def level_ticks(cbar, n: int) -> None:
+    """Ticks at the levels of a ``levels`` colour bar: every level for up to ten
+    runs, else six or so."""
+    n = max(int(n), 1)
+    if n <= 10:
+        cbar.ax.yaxis.set_major_locator(FixedLocator(np.arange(n + 1) / n))
+    else:
+        cbar.ax.yaxis.set_major_locator(MaxNLocator(6))
+    cbar.ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{round(v, 2):g}"))
+    cbar.ax.minorticks_off()
+
+
+def difference(values) -> tuple:
+    """``DIVERGING`` and a norm centred on 0 with symmetric limits, ±max|value|."""
+    values = np.asarray(values, dtype=float)
+    half = float(np.nanmax(np.abs(values))) if values.size else 1.0
+    return DIVERGING, CenteredNorm(0.0, halfrange=half or 1.0)
+
+
+def end_notes(cbar, top: str, bottom: str) -> None:
+    """Notes at the ends of a colour bar, in muted 9 pt text: what its top and
+    its bottom mean."""
+    for y, text, va in ((1.01, top, "bottom"), (-0.01, bottom, "top")):
+        cbar.ax.text(
+            0.0,
+            y,
+            text,
+            transform=cbar.ax.transAxes,
+            ha="left",
+            va=va,
+            fontsize=SMALL,
+            color=MUTED,
+            fontfamily=FONTS,
+        )
 
 
 def handle(look: Mapping, label: str, **kwargs) -> Line2D:

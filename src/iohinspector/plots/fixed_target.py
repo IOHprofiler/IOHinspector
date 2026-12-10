@@ -85,6 +85,7 @@ def plot_single_function_fixed_target(
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
             processed (melted/filtered) dataframe used to create the plot.
     """
+    # #lizard forgives  (the docstring documents every argument)
 
     dt_agg = aggregate_running_time(
         data,

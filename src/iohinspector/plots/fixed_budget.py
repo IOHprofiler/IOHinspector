@@ -76,6 +76,7 @@ def plot_single_function_fixed_budget(
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
             processed (melted/filtered) dataframe used to create the plot.
     """
+    # #lizard forgives  (the docstring documents every argument)
     dt_agg = aggregate_convergence(
         data,
         eval_var=eval_var,

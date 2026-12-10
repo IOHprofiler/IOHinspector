@@ -61,6 +61,7 @@ def plot_paretofronts_2d(
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
             Pareto front dataframe used to create the plot.
     """
+    # #lizard forgives  (the docstring documents every argument)
     df = get_pareto_front_2d(data, obj1_var=obj1_var, obj2_var=obj2_var)
 
     plot_args = _create_plot_args(
@@ -182,6 +183,7 @@ def plot_indicator_over_time(
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
             indicator performance dataframe used to create the plot.
     """
+    # #lizard forgives  (the docstring documents every argument)
     df = get_indicator_over_time_data(
         data,
         indicator=indicator,

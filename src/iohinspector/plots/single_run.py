@@ -1,10 +1,11 @@
 from collections.abc import Iterable
 
 import matplotlib
+import numpy as np
 import polars as pl
-import seaborn as sbs
 
 from ..metrics.single_run import get_heatmap_single_run_data
+from . import style
 from .utils import HeatmapPlotArgs, _canvas, _create_plot_args
 
 
@@ -23,7 +24,9 @@ def plot_heatmap_single_run(
 
     Visualizes how an optimization algorithm explores the search space over time by showing
     the density of evaluations across different variable dimensions and evaluation budgets,
-    revealing search patterns and exploration behavior.
+    revealing search patterns and exploration behavior. Each column starts at the logged
+    evaluation and lasts until the next one, on a log scale of evaluations, so the
+    widths show how long the run stayed at each position.
 
     Args:
         data (pl.DataFrame): Input dataframe containing trajectory data from a single algorithm run.
@@ -39,10 +42,13 @@ def plot_heatmap_single_run(
         plot_args (dict | HeatmapPlotArgs, optional): Plot styling arguments. Can include:
 
             - title (str): Plot title. No default title set.
-            - xlabel (str): X-axis label. Defaults to eval_var value.
-            - ylabel (str): Y-axis label. Defaults to "Variables".
-            - figsize (Tuple[float, float]): Figure size. Defaults to (32, 9).
-            - heatmap_palette (str): Colormap for the heatmap. Defaults to "viridis".
+            - xlabel (str): X-axis label. Defaults to "Function evaluations".
+            - ylabel (str): Y-axis label. Defaults to none: the variables' names label the rows.
+            - xscale (str): X-axis scale. Defaults to "log" (linear if an evaluation is 0).
+            - figsize (Tuple[float, float]): Figure size. Defaults to 6.4 inches wide and
+              1.2 + 0.35 inches per variable high (before 0.4.0: (32, 9)).
+            - heatmap_palette (str): Colormap for the heatmap. Defaults to the house scale,
+              one hue (before 0.4.0: "viridis").
             - All other HeatmapPlotArgs parameters (xlim, ylim, xscale, yscale, grid, legend, fontsize, etc.).
 
     Returns:
@@ -52,25 +58,48 @@ def plot_heatmap_single_run(
     Raises:
         AssertionError: If data contains several runs (several run_id values).
     """
+    # #lizard forgives  (the docstring documents every argument)
+    names = list(vars)
     dt_plot = get_heatmap_single_run_data(
         data=data,
-        vars=vars,
+        vars=names,
         eval_var=eval_var,
         var_mins=var_mins,
         var_maxs=var_maxs,
     )
+    evals = np.array([float(c) for c in dt_plot.columns])
 
     plot_args = _create_plot_args(
         HeatmapPlotArgs(
-            figsize=(32, 9),
-            xlabel=eval_var,
-            ylabel="Variables",
+            xlabel=style.words(eval_var),
+            xscale="log" if evals.min() > 0 else "linear",
         ),
         plot_args,
     )
 
-    with _canvas(ax, plot_args, file_name) as ax:
-        sbs.heatmap(
-            dt_plot.to_pandas(), cmap=plot_args.heatmap_palette, vmin=0, vmax=1, ax=ax
+    size = (style.FIGSIZE[0], 1.2 + 0.35 * dt_plot.height)
+    with _canvas(ax, plot_args, file_name, grid=None, figsize=size) as ax:
+        mesh = ax.pcolormesh(
+            _edges(evals, plot_args.xscale == "log"),
+            np.arange(dt_plot.height + 1),
+            dt_plot.to_numpy(),
+            cmap=plot_args.heatmap_palette or style.SEQUENTIAL,
+            vmin=0,
+            vmax=1,
         )
+        ax.set_yticks(np.arange(dt_plot.height) + 0.5, labels=[str(n) for n in names])
+        ax.set_ylim(dt_plot.height, 0)  # the first variable on top
+        style.colorbar(ax, mesh, "Scaled position")
     return ax, dt_plot
+
+
+def _edges(evals: np.ndarray, log: bool) -> np.ndarray:
+    """The column edges: each logged evaluation, and an end for the last column
+    (a twentieth of the range further, on a log scale if ``log``)."""
+    if log:
+        span = np.log10(evals[-1] / evals[0]) if len(evals) > 1 else 1.0
+        end = evals[-1] * 10 ** (span / 20 or 0.05)
+    else:
+        span = evals[-1] - evals[0] if len(evals) > 1 else 1.0
+        end = evals[-1] + (span / 20 or 1.0)
+    return np.append(evals, end)

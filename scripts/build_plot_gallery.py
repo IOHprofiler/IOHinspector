@@ -32,7 +32,7 @@ PAGES = ("plots.md", "figures.md")
 # a python block, and the folder and name of the picture that follows it, if one does
 STEP = re.compile(
     r"^```python\n(.*?)^```\n+"
-    r"(?:!\[[^\]]*\]\(\.\./assets/(examples|figures)/([\w-]+\.png)\))?",
+    r"(?:!\[[^\n]*?\]\(\.\./assets/(examples|figures)/([\w-]+\.png)\))?",
     re.MULTILINE | re.DOTALL,
 )
 

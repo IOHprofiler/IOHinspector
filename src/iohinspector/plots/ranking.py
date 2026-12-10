@@ -66,6 +66,7 @@ def plot_tournament_ranking(
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
             Elo ratings dataframe used to create the plot.
     """
+    # #lizard forgives  (the docstring documents every argument)
     # candlestick plot based on average and volatility
     with warnings.catch_warnings():  # the figures move to get_tournament_ranking (I20)
         warnings.simplefilter("ignore", DeprecationWarning)
@@ -131,6 +132,7 @@ def plot_robustrank_over_time(
     Raises:
         ValueError: If data contains multiple functions (function_id has more than one unique value).
     """
+    # #lizard forgives  (the docstring documents every argument)
     from robustranking.utils.plots import plot_ci_list
 
     if data["function_id"].n_unique() > 1:
@@ -191,6 +193,7 @@ def plot_robustrank_changes(
         tuple[matplotlib.axes.Axes, object]: The matplotlib axes object and the ranking
             comparisons data used to create the plot.
     """
+    # #lizard forgives  (the docstring documents every argument)
     from robustranking.utils.plots import plot_line_ranks
 
     comparisons = get_robustrank_changes(

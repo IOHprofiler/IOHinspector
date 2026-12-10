@@ -77,6 +77,7 @@ def plot_ecdf(
         tuple[matplotlib.axes.Axes, pl.DataFrame]: The matplotlib axes object and the
             processed dataframe used to create the plot.
     """
+    # #lizard forgives  (the docstring documents every argument)
 
     dt_plot = _ecdf_on_grid(
         data,

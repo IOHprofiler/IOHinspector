@@ -18,9 +18,10 @@ decisions 1-6. Steps:
 ## Done
 - step 1: Inter bundled (fonts package, subset script, package data, tests)
 - step 2: plots/style.py, _canvas in house_style(); ecdf, fixed budget/target, indicator, pareto fronts
+- step 3: EAF single (levels k/n, median run), Pareto EAF, EAF difference (centred diverging), heat map (pcolormesh on log x), attractor network
 
 ## Next step
-Step 3: EAF plots (single, pareto, diffs), single-run heat map, attractor network.
+Step 4: ranking plots (tournament dot plot, robustrank over time and changes drawn from robustranking's data), tests of the house style.
 
 ## Decisions
 - The bundled Inter files go first in matplotlib's font list (register_fonts), so a
@@ -32,5 +33,10 @@ Step 3: EAF plots (single, pareto, diffs), single-run heat map, attractor networ
   style, figures/labels.py); one that stops earlier (an ERT that reaches no harder
   target) is named at its end, so no leader crosses the plot.
 - Returned data checked with a scratch script (compare_returns.py) against origin/main.
+
+- build_plot_gallery.py's picture pattern did not allow "]" in alt text, so
+  heatmap_single_run.png was never redrawn; fixed.
+- EAF difference: y range from the bounded regions, which still reach 0.42 (slivers
+  1e-5 wide at objective 1 = 0 where the first set attains more); kept, as data.
 
 ## Open questions / Blocked
