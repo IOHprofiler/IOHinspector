@@ -21,9 +21,10 @@ decisions 1-6. Steps:
 - step 3: EAF single (levels k/n, median run), Pareto EAF, EAF difference (centred diverging), heat map (pcolormesh on log x), attractor network
 - step 4: tournament dot plot, robustrank over time and changes drawn from robustranking's frames; tests/test_plots/test_style.py
 - step 5: figures' generic venue in Inter (custom mathtext); 23 generic snapshots regenerated, all 270 figure tests pass unchanged
+- step 6: gallery, figures-page and tutorial pictures redrawn; notebooks updated (sizes, no legend removal, no ylabel on the tournament's names axis); alt text
 
 ## Next step
-Step 6: redraw the gallery (scripts/build_plot_gallery.py), the notebooks and the tutorial pages; alt text.
+Step 7: CHANGELOG 0.4.0 Changed; full test suite, polars 1, docs build; remove WP_NOTES.md.
 
 ## Decisions
 - The bundled Inter files go first in matplotlib's font list (register_fonts), so a
@@ -51,5 +52,13 @@ Step 6: redraw the gallery (scripts/build_plot_gallery.py), the notebooks and th
   baselines were restored, since they differ only by this machine's rendering
   (RMS 0.5-1.6, the same with origin/main's code), within the tolerance of 2.
 - to_python's code registers Inter (from iohinspector.fonts) when the figure uses it.
+
+- house_style() loads pyplot's backend before its rc_context: IPython's inline backend
+  turns interactive mode on as it loads (lazily, with the first figure), and the
+  rc_context undid that, so a notebook showed only its first plot (test added).
+- EAF single objective: on axes that share y (sharey=True) the default range widens to
+  what the siblings show; the bands extend above the top (attained by every run).
+- Titles (SemiBold) are set in Inter alone: DejaVu Sans as a fallback family has no 600
+  weight and matplotlib logged a warning per title.
 
 ## Open questions / Blocked

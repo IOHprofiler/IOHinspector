@@ -124,6 +124,8 @@ class BasePlotArgs:  # pylint: disable=too-many-instance-attributes
             size["fontfamily"] = style.FONTS
         if self.title is not None:
             title = dict(size)
+            if self.house_style:  # SemiBold: Inter alone, DejaVu Sans has no 600
+                title["fontfamily"] = style.FAMILY
             if self.title_fontsize is not None:
                 title["fontsize"] = self.title_fontsize
             ax.set_title(self.title, **title)

@@ -6,6 +6,7 @@ import numpy as np
 import polars as pl
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyBboxPatch, Patch
+from matplotlib.ticker import MaxNLocator
 
 from .._upgrade import upgrade_hints
 from ..metrics.ranking import (
@@ -164,7 +165,7 @@ def plot_robustrank_over_time(  # pylint: disable=too-many-locals
     order = _ci_order(comparison, intervals, budgets[-1])
 
     with style.house_style():
-        size = (2.4 * len(budgets) + 1.2, 1.2 + 0.4 * len(order))
+        size = (1.6 * len(budgets) + 1.2, 1.2 + 0.4 * len(order))
         fig = _figure(plot_args, size)
         axs = fig.subplots(1, len(evals), sharey=True)
         fig.get_layout_engine().set(wspace=0.05)  # room between the panels' ticks
@@ -173,7 +174,10 @@ def plot_robustrank_over_time(  # pylint: disable=too-many-locals
             rows = intervals.xs(budget, level=1).loc[order]
             ax.hlines(y, rows["lb"], rows["ub"], color=style.PALETTE[0], linewidth=3)
             ax.plot(rows["median"], y, "o", color=style.INK, markeredgecolor="white")
-            ax.set_title(f"{budget:g} evaluations", fontsize=style.SIZE)
+            ax.set_title(
+                f"{budget:g} evaluations", fontsize=style.SIZE, fontfamily=style.FAMILY
+            )
+            ax.xaxis.set_major_locator(MaxNLocator(4))
             style.style_axes(ax, grid="x")
         first = np.ravel(axs)[0]  # the y axis is shared
         first.set_yticks(y, labels=[str(name) for name in order])

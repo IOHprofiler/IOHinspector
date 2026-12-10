@@ -269,24 +269,23 @@ ax, ert_sphere = iohinspector.plots.plot_single_function_fixed_target(
 )
 ```
 
-![Fixed-target plot on Sphere: the ERT of HillClimber and RandomSearch, from 1 to about 15,000 evaluations, against the target, from 100 down to 1e-4, both axes on log scales. For targets above about 3 RandomSearch needs slightly fewer evaluations; for harder targets HillClimber needs far fewer, and only HillClimber reaches targets below about 0.004.](../assets/tutorials/single-objective-17.png)
+![Fixed-target plot on Sphere: the ERT of HillClimber (blue, solid, round markers) and RandomSearch (vermillion, dashed, square markers), from 1 to about 15,000 evaluations, against the target, from 100 down to 1e-4 with better targets to the right, both axes on log scales. For targets above about 3 RandomSearch needs slightly fewer evaluations; for harder targets HillClimber needs far fewer. RandomSearch reaches no target below about 0.005, where its line ends with its name; only HillClimber reaches the hardest targets.](../assets/tutorials/single-objective-17.png)
 
 With `ax`, both functions go into one figure:
 
 ```python
 import matplotlib.pyplot as plt
 
-fig, axs = plt.subplots(2, 1, sharey=True, figsize=(16, 14))
+fig, axs = plt.subplots(2, 1, sharey=True, figsize=(6.4, 7), layout="constrained")
 for ax, name in zip(axs, ["Sphere", "Ellipsoid"]):
     iohinspector.plots.plot_single_function_fixed_target(
         df.filter(pl.col("function_name") == name),
         ax=ax,
         plot_args={"title": f"Fixed target, {name}"},
     )
-axs[1].get_legend().remove()  # one legend is enough
 ```
 
-![Two fixed-target plots, one above the other, of the ERT of HillClimber and RandomSearch against the target, both axes on log scales: Sphere, with targets from 100 to 1e-4, and Ellipsoid, with targets from 1e8 to about 0.6. On both functions RandomSearch is slightly faster for the easiest targets and HillClimber much faster for the harder ones, and only HillClimber reaches the hardest.](../assets/tutorials/single-objective-19.png)
+![Two fixed-target plots, one above the other, of the ERT of HillClimber (blue, solid) and RandomSearch (vermillion, dashed) against the target, better targets to the right, both axes on log scales, each line named at its end: Sphere, with targets from 100 to 1e-4, and Ellipsoid, with targets from 1e8 to about 0.6. On both functions RandomSearch is slightly faster for the easiest targets and HillClimber much faster for the harder ones, and only HillClimber reaches the hardest.](../assets/tutorials/single-objective-19.png)
 
 A fixed-budget plot shows the best-so-far function value against the evaluations, by default the geometric mean over the runs:
 
@@ -296,14 +295,14 @@ ax, values_sphere = iohinspector.plots.plot_single_function_fixed_budget(
 )
 ```
 
-![Fixed-budget plot on Sphere: the geometric mean over the runs of the best-so-far value of HillClimber and RandomSearch against the evaluations, both on log scales. RandomSearch is lower for the first dozen evaluations; then HillClimber falls faster, to about 0.001 at 1000 evaluations, against about 0.03 for RandomSearch.](../assets/tutorials/single-objective-21.png)
+![Fixed-budget plot on Sphere: the geometric mean over the runs of the best-so-far value of HillClimber (blue, solid) and RandomSearch (vermillion, dashed) against the evaluations, both on log scales, each named at the right end of its line. RandomSearch is lower for the first dozen evaluations; then HillClimber falls faster, to about 0.0013 at 1000 evaluations, against about 0.03 for RandomSearch.](../assets/tutorials/single-objective-21.png)
 
 ## Step 3: The empirical attainment function and the ECDF
 
 The empirical attainment function (EAF) of a set of runs gives, for each budget and function value, the fraction of the runs that reached that value within that budget. `plot_eaf_single_objective` draws the EAF of all the runs it is given, so to compare the algorithms, draw one EAF per algorithm, here on Sphere:
 
 ```python
-fig, axs = plt.subplots(1, 2, sharey=True, figsize=(16, 6))
+fig, axs = plt.subplots(1, 2, sharey=True, figsize=(10, 3.6), layout="constrained")
 for ax, algorithm in zip(axs, manager.algorithms):
     iohinspector.plots.plot_eaf_single_objective(
         df.filter(pl.col("function_id") == 1, pl.col("algorithm_name") == algorithm),
@@ -312,17 +311,15 @@ for ax, algorithm in zip(axs, manager.algorithms):
     )
 ```
 
-![Two heat maps of the EAF on Sphere, HillClimber on the left and RandomSearch on the right: the fraction of runs, from 0 to 1, that reached each function value (y axis, 1e-8 to 100, log scale) within each number of evaluations (x axis, 1 to 1000, log scale). By 1000 evaluations HillClimber's attained region reaches down to about 1e-4, RandomSearch's only to about 0.004.](../assets/tutorials/single-objective-23.png)
+![Two heat maps of the EAF on Sphere on one y axis, HillClimber on the left and RandomSearch on the right: the fraction of runs that reached each best-so-far value (y axis, about 3e-5 to 80, log scale) within each number of evaluations (x axis, 1 to 1000, log scale), in steps from light blue (few runs) to dark blue (all runs) and white for none, with a black step line for the median run. By 1000 evaluations HillClimber's attained region reaches down to about 6e-5 and its median run to about 0.003; RandomSearch's reach about 0.004 and 0.05.](../assets/tutorials/single-objective-23.png)
 
-The ECDF sums up the runs over the functions: at each budget, the fraction of targets that the runs reached. `plot_ecdf` takes a continuum of targets on each function, log-spaced between the best and the worst value that any run found there, and averages over the runs and the functions, at 50 budgets. Its y axis is on a log scale by default; `plot_args` makes it linear here:
+The ECDF sums up the runs over the functions: at each budget, the fraction of targets that the runs reached. `plot_ecdf` takes a continuum of targets on each function, log-spaced between the best and the worst value that any run found there, and averages over the runs and the functions, at 50 budgets. The fraction axis is linear, from 0 to 1:
 
 ```python
-ax, ecdf = iohinspector.plots.plot_ecdf(
-    df, plot_args={"yscale": "linear", "ylabel": "fraction of targets reached"}
-)
+ax, ecdf = iohinspector.plots.plot_ecdf(df)
 ```
 
-![ECDF of HillClimber (solid line) and RandomSearch (dashed line) over both functions: the fraction of targets reached against the evaluations, from 1 to 1000 on a log scale. RandomSearch is slightly higher up to about 20 evaluations; then HillClimber rises faster and ends near 0.85, against about 0.68 for RandomSearch.](../assets/tutorials/single-objective-25.png)
+![ECDF of HillClimber (blue, solid, round markers) and RandomSearch (vermillion, dashed, square markers) over both functions: the fraction of (run, target) pairs reached, from 0 to 1, against the evaluations, from 1 to 1000 on a log scale, each line named at its right end. RandomSearch is slightly higher up to about 20 evaluations; then HillClimber rises faster and ends near 0.84, against about 0.68 for RandomSearch.](../assets/tutorials/single-objective-25.png)
 
 ## Step 4: Tables of running times and ECDF areas
 
@@ -420,15 +417,14 @@ shape: (2, 4)
 
 ## Step 6: Elo ratings
 
-`plot_tournament_ranking` rates the algorithms with Elo ratings from a tournament: in each of 25 rounds, every pair of algorithms plays one game on each function, in which a value drawn at random from each algorithm's rows competes and the lower one wins. Give it each run's final value, the rows that `is_final` marks, so that every game is between the results of two runs; on all the rows, a game would compare any two values logged along the way. The bars are the deviations of the ratings. The games are not seeded, so the ratings change a little from one call to the next.
+`plot_tournament_ranking` rates the algorithms with Elo ratings from a tournament: in each of 25 rounds, every pair of algorithms plays one game on each function, in which a value drawn at random from each algorithm's rows competes and the lower one wins. Give it each run's final value, the rows that `is_final` marks, so that every game is between the results of two runs; on all the rows, a game would compare any two values logged along the way. The plot puts the best rating on top; the line through each dot spans one rating deviation either side, too small to see here. The games are not seeded, so the ratings change a little from one call to the next.
 
 ```python
-ax, ratings = iohinspector.plots.plot_tournament_ranking(
-    df.filter(pl.col("is_final")), plot_args={"ylabel": "Elo rating"}
-)
+finals = df.filter(pl.col("is_final"))
+ax, ratings = iohinspector.plots.plot_tournament_ranking(finals)
 ```
 
-![Elo ratings from the tournament on the final values, one point per algorithm with a bar for its deviation: HillClimber about 1680 and RandomSearch about 1320, with bars only a few points long.](../assets/tutorials/single-objective-35.png)
+![Dot plot of the Elo ratings from the tournament on the final values, the best on top: HillClimber at about 1730 and RandomSearch at about 1270, each with a line for one rating deviation either side, a few points long and hidden by the dot.](../assets/tutorials/single-objective-35.png)
 
 ## Step 7: A figure for a paper
 

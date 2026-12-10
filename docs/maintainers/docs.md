@@ -64,6 +64,34 @@ picture still describes it:
 python scripts/build_plot_gallery.py
 ```
 
+## The plots' look and the bundled font
+
+The plots draw in a house style, `src/iohinspector/plots/style.py`: the palette, line styles and markers
+of the figures (`figures/venues.py`), the sizes and colours of text and frame, and the value scales. Each
+plot applies it in a `matplotlib.rc_context`, so a user's settings are neither used nor changed;
+`tests/test_plots/test_style.py` checks that, and that the text is set in Inter.
+
+Inter, the typeface of the site, of the plots and of the generic publication figures, ships with the
+package in `src/iohinspector/fonts/`: Regular and SemiBold of Inter 4.0, subset to Basic Latin, Latin-1,
+Latin Extended-A, Greek, punctuation, super- and subscripts, arrows and the maths signs the labels use,
+with their kerning, and converted to TrueType outlines so that every backend embeds them (a PDF with
+`pdf.fonttype` 42 too). The subset is about 110 KB a weight. Inter is licensed under the SIL Open Font
+License 1.1, which allows bundling it with BSD software if the licence goes with it: `OFL.txt` beside the
+fonts, Inter's own `LICENSE.txt`. The licence names no Reserved Font Name, so the subset keeps the name
+"Inter". `pyproject.toml` lists the fonts and the licence as package data, so they are in the wheel.
+
+`iohinspector.fonts.register_fonts` adds the files to matplotlib's font manager when a plot or figure is
+first drawn, ahead of any Inter installed on the machine, so the pictures and the snapshot baselines are
+the same everywhere. To update Inter, take the static OpenType files of a release (`extras/otf`) or of
+Debian's `fonts-inter`, and rewrite the subset:
+
+```bash
+python scripts/subset_fonts.py [FOLDER]     # default /usr/share/fonts/opentype/inter
+```
+
+Then redraw the pictures (above) and the snapshot baselines (`python -m tests.test_figures.sample`, see
+[Testing](testing.md)).
+
 ## Code in the pages
 
 `tests/test_docs.py` runs the `python` code blocks of the pages in its list `RUNNABLE` (the home page,

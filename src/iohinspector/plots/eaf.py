@@ -90,12 +90,15 @@ def plot_eaf_single_objective(  # pylint: disable=too-many-locals
         ),
         plot_args,
     )
-    f_min, f_max = plot_args.ylim
     n_runs = int(df.group_by(eval_var).len()["len"].max())
     background = plot_args.background_color if plot_args.use_background_color else None
     cmap, norm = style.levels(n_runs, plot_args.heatmap_palette, background)
 
     with _canvas(ax, plot_args, file_name, grid=None) as ax:
+        if plot_args.ylim == ylim:  # the default, widened to what shared axes show
+            plot_args.ylim = _shared_limits(ax, ylim)
+        f_min, f_max = plot_args.ylim
+        top = f_max * 10 if plot_args.yscale == "log" else 2 * f_max - f_min
         if not plot_args.use_background_color:
             ax.add_patch(
                 Rectangle(
@@ -110,8 +113,9 @@ def plot_eaf_single_objective(  # pylint: disable=too-many-locals
         evals = curves[eval_var].to_numpy()
         for level, values in _bands(curves, n_quantiles, n_runs):
             poly = np.column_stack([evals, values])
-            poly = np.append(poly, np.array([[max(poly[:, 0]), f_max]]), axis=0)
-            poly = np.append(poly, np.array([[min(poly[:, 0]), f_max]]), axis=0)
+            # attained up to the top, and beyond it: every value above the worst
+            poly = np.append(poly, np.array([[max(poly[:, 0]), top]]), axis=0)
+            poly = np.append(poly, np.array([[min(poly[:, 0]), top]]), axis=0)
             poly2 = np.repeat(poly, 2, axis=0)
             poly2[2::2, 1] = poly[:, 1][:-1]
             ax.add_patch(Polygon(poly2, facecolor=cmap(norm(level)), edgecolor="none"))
@@ -129,6 +133,15 @@ def plot_eaf_single_objective(  # pylint: disable=too-many-locals
             ax.legend(loc="lower left")
 
     return ax, df
+
+
+def _shared_limits(ax, ylim: tuple[float, float]) -> tuple[float, float]:
+    """``ylim``, widened to the limits that ``ax`` already shows if it shares its
+    y axis with other axes that set them (an EAF per panel, ``sharey=True``)."""
+    if len(ax.get_shared_y_axes().get_siblings(ax)) > 1 and not ax.get_autoscaley_on():
+        low, high = ax.get_ylim()
+        return min(low, ylim[0]), max(high, ylim[1])
+    return ylim
 
 
 def _value_range(values: pl.Series) -> tuple[tuple[float, float], str]:
@@ -373,7 +386,7 @@ def plot_eaf_diffs(  # pylint: disable=too-many-locals
         cells = _cells(eaf_diff_rect_data, plot_args.xlim, plot_args.ylim)
         cells.set(cmap=cmap, norm=norm)
         ax.add_collection(cells)
-        cbar = style.colorbar(ax, cells, "EAF difference in runs (first \u2212 second)")
+        cbar = style.colorbar(ax, cells, "EAF difference in runs", shrink=0.8)
         cbar.ax.yaxis.set_major_locator(MaxNLocator(integer=True))
         style.end_notes(cbar, "first attains more", "second attains more")
 

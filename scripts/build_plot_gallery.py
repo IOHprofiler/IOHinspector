@@ -5,9 +5,9 @@ The python blocks of each page run in order, in a folder that links the example 
 of ``examples/``. When a picture follows a block, the figure that block drew is saved
 there, so each picture is what the code above it draws:
 
-- plots: a picture of ``docs/assets/examples/`` is matplotlib's current figure. The
-  font size is 16 points, so that the text stays readable at the width the page
-  shows the pictures at; matplotlib's default is 10.
+- plots: a picture of ``docs/assets/examples/`` is matplotlib's current figure, in
+  the plots' house style (its size and fonts), at 200 dots per inch, so that it
+  stays sharp at the width the page shows it at.
 - figures: a picture of ``docs/assets/figures/`` is the file of that name that the
   block wrote with ``render``, copied.
 
@@ -42,7 +42,7 @@ def save(folder: str, picture: str) -> None:
     target = ASSETS / folder / picture
     target.parent.mkdir(parents=True, exist_ok=True)
     if folder == "examples":
-        plt.gcf().savefig(target)
+        plt.gcf().savefig(target, dpi=200)
     else:
         shutil.copyfile(picture, target)
     print(f"wrote {target.relative_to(ROOT)}")
@@ -61,7 +61,6 @@ def run(page: Path) -> None:
 
 def main() -> int:
     """Draw the pictures of both pages in a temporary folder with the example data."""
-    plt.rcParams["font.size"] = 16
     here = Path.cwd()
     with tempfile.TemporaryDirectory() as folder:
         for name in ("SO_Data", "MO_Data"):

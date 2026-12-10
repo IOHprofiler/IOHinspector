@@ -194,7 +194,7 @@ zdt1_hv = iohinspector.indicators.add_indicator(
     zdt1, hypervolume, obj_vars=["obj1", "obj2"], evals=budgets
 )
 
-plt.figure(figsize=(16, 9))
+plt.figure(figsize=(6.4, 4), layout="constrained")
 sbs.lineplot(
     zdt1_hv.to_pandas(),
     x="evaluations",
@@ -204,8 +204,8 @@ sbs.lineplot(
     markers=True,
 )
 plt.xscale("log")
-plt.xlabel("evaluations")
-plt.ylabel("hypervolume")
+plt.xlabel("Function evaluations")
+plt.ylabel("Hypervolume")
 plt.title("Hypervolume on ZDT1");
 ```
 
@@ -225,7 +225,7 @@ ax, zdt2_hv = iohinspector.plots.plot_indicator_over_time(
 )
 ```
 
-![Hypervolume on ZDT2 of NSGA2 and SMS-EMOA at 50 budgets from 10 to 2000 evaluations, on a log scale: the mean over the runs with a shaded band. Both rise from about 0.36 to about 1.03, and their bands overlap throughout.](../assets/tutorials/multi-objective-14.png)
+![Hypervolume on ZDT2 of NSGA2 (blue, solid) and SMS-EMOA (vermillion, dashed) at 50 budgets from 10 to 2000 evaluations, on a log scale: the mean over the runs with a light band for its 95% confidence interval, each line named at its right end. Both rise from about 0.36 to about 1.03, and their bands overlap throughout.](../assets/tutorials/multi-objective-14.png)
 
 ### IGD+
 
@@ -246,7 +246,7 @@ ax, zdt2_igd = iohinspector.plots.plot_indicator_over_time(
 )
 ```
 
-![IGD+ on ZDT2 of NSGA2 and SMS-EMOA at 50 budgets from 10 to 2000 evaluations, on a log scale: the mean over the runs with a shaded band. Both fall from about 0.65 to about 0.1, and their bands overlap throughout.](../assets/tutorials/multi-objective-16.png)
+![IGD+ on ZDT2 of NSGA2 (blue, solid) and SMS-EMOA (vermillion, dashed) at 50 budgets from 10 to 2000 evaluations, on a log scale: the mean over the runs with a light band for its 95% confidence interval, each line named at its right end. Both fall from about 0.65 to about 0.1, and their bands overlap throughout.](../assets/tutorials/multi-objective-16.png)
 
 ## Step 3: An ECDF over both problems
 
@@ -268,14 +268,11 @@ ax, hv_ecdf = iohinspector.plots.plot_ecdf(
     f_max=1.21,
     scale_f_log=False,
     eval_values=budgets,
-    plot_args={
-        "title": "ECDF of the hypervolume on ZDT1 and ZDT2",
-        "ylabel": "fraction of targets reached",
-    },
+    plot_args={"title": "ECDF of the hypervolume on ZDT1 and ZDT2"},
 )
 ```
 
-![ECDF of the hypervolume over ZDT1 and ZDT2: the fraction of targets reached, the mean hypervolume divided by 1.21, of NSGA2 (solid line) and SMS-EMOA (dashed line) against the evaluations from 10 to 2000, on a log scale. The two lines almost coincide, rising from about 0.35 to about 0.87.](../assets/tutorials/multi-objective-18.png)
+![ECDF of the hypervolume over ZDT1 and ZDT2: the fraction of targets reached, the mean hypervolume divided by 1.21, from 0 to 1, of NSGA2 (blue, solid) and SMS-EMOA (vermillion, dashed) against the evaluations from 10 to 2000, on a log scale. The two lines almost coincide, rising from about 0.35 to about 0.86.](../assets/tutorials/multi-objective-18.png)
 
 ## Step 4: The empirical attainment function
 
@@ -290,7 +287,7 @@ ax, nsga2_eaf = iohinspector.plots.plot_eaf_pareto(
 )
 ```
 
-![Heat map of the EAF of NSGA2 on ZDT1 from all evaluated points: obj1 from 0 to 1 on the x axis, obj2 from about 0.04 to 0.3 on the y axis, and the colour the fraction of runs that attained each region, from 0.2 to 1. The region that every run attained lies above a stepped band that falls from obj2 near 0.3 at obj1 = 0 to near 0.06 at obj1 = 1; below the band no run attained anything.](../assets/tutorials/multi-objective-20.png)
+![Heat map of the EAF of NSGA2 on ZDT1 from all evaluated points: objective 1 from 0 to 1 on the x axis, objective 2 from about 0.04 to 0.3 on the y axis, and the colour the fraction of the five runs that attained each region, in steps of 0.2 from light to dark blue, white for none. The region that every run attained lies above a stepped band that falls from objective 2 near 0.3 at objective 1 = 0 to near 0.06 at objective 1 = 1; below the band no run attained anything.](../assets/tutorials/multi-objective-20.png)
 
 ### The final populations
 
@@ -311,7 +308,7 @@ ax, nsga2_final_eaf = iohinspector.plots.plot_eaf_pareto(
 
 ### Differences between the algorithms
 
-`plot_eaf_diffs` shows where the EAFs of two sets of runs differ. The colour of a region is the number of runs of the first set (NSGA2) that attained it, less the number of runs of the second (SMS-EMOA): positive where NSGA2 attains it more often, negative where SMS-EMOA does. The objectives of both were scaled together, in `zdt1`, so their points compare. Here on the final populations:
+`plot_eaf_diffs` shows where the EAFs of two sets of runs differ. The colour of a region is the number of runs of the first set (NSGA2) that attained it, less the number of runs of the second (SMS-EMOA): positive (blue) where NSGA2 attains it more often, negative (vermillion) where SMS-EMOA does, and white where both attain it equally often. The objectives of both were scaled together, in `zdt1`, so their points compare. Here on the final populations:
 
 ```python
 ax, final_differences = iohinspector.plots.plot_eaf_diffs(
@@ -323,11 +320,11 @@ ax, final_differences = iohinspector.plots.plot_eaf_diffs(
 )
 ```
 
-![Heat map of the EAF difference on ZDT1 between the final populations of NSGA2 and SMS-EMOA: overlapping rectangles in a band along the front, coloured on a scale from -4 to 5 by the number of NSGA2 runs less the number of SMS-EMOA runs that attained each region. Most of the band is between -1 and -3, where more of SMS-EMOA's runs attain it; a few small regions are +1 or +2.](../assets/tutorials/multi-objective-24.png)
+![Heat map of the EAF difference on ZDT1 between the final populations of NSGA2 and SMS-EMOA: overlapping rectangles in a band along the front, coloured by the number of NSGA2 runs less the number of SMS-EMOA runs that attained each region, on a scale centred on 0 from -5 (dark vermillion, SMS-EMOA attains more) to 5 (dark blue, NSGA2 attains more), white where both attain it equally often. Most of the band is vermillion, between -1 and -3, where more of SMS-EMOA's runs attain it; a few small regions are blue, +1 or +2.](../assets/tutorials/multi-objective-24.png)
 
 ## Step 5: Robust ranking
 
-The `robustranking` package ranks algorithms on an indicator with bootstrap confidence intervals, and puts algorithms whose difference is not significant into one group. `plot_robustrank_changes` draws the ranking at several budgets: the algorithms at the left in their order at the first budget, each algorithm's rank at each budget (the first at the top) joined by a line to its rank at the next, and a grey band around each group. The data must be one problem; here ZDT1, on IGD+ with a reference set from the runs on ZDT1. With 5 runs per algorithm, robustranking warns that its bootstrap has few distinct samples; the warning is turned off here.
+The `robustranking` package ranks algorithms on an indicator with bootstrap confidence intervals, and puts algorithms whose difference is not significant into one group. `plot_robustrank_changes` draws the ranking at several budgets: each algorithm's rank at each budget (the first at the top) joined by a line to its rank at the next, its name at both ends, and a grey bar behind the algorithms of one group, which are not significantly different. The data must be one problem; here ZDT1, on IGD+ with a reference set from the runs on ZDT1. With 5 runs per algorithm, robustranking warns that its bootstrap has few distinct samples; the warning is turned off here.
 
 ```python
 import warnings
@@ -342,7 +339,7 @@ ax, rankings = iohinspector.plots.plot_robustrank_changes(
 )
 ```
 
-![Robust ranking on ZDT1 by IGD+ at 10, 100, 1000 and 2000 evaluations: NSGA2 is ranked first at 10 evaluations and SMS-EMOA first from 100 on, so their lines cross once; at every budget one grey band encloses both, so the difference is not significant.](../assets/tutorials/multi-objective-26.png)
+![Robust ranking on ZDT1 by IGD+ at 10, 100, 1000 and 2000 evaluations, rank 1 on top and each algorithm's name at both ends: NSGA2 is ranked first at 10 evaluations and SMS-EMOA first from 100 on, so their lines cross once; at every budget a grey bar spans both ranks, so the difference is not significant.](../assets/tutorials/multi-objective-26.png)
 
 ## Where to go next
 

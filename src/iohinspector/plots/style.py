@@ -21,6 +21,7 @@ import weakref
 from collections.abc import Iterable, Mapping, Sequence
 
 import matplotlib as mpl
+import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import (
     BoundaryNorm,
@@ -42,7 +43,8 @@ MUTED = "#4D4D4D"
 GRID = "#D0D0D0"
 TIE = "#E6E6E6"
 # Inter ships with iohinspector; DejaVu Sans, with matplotlib, has the glyphs
-# the subset leaves out. Fonts that may be missing would log a warning per text.
+# the subset leaves out. Fonts that may be missing would log a warning per text,
+# and so would DejaVu Sans for SemiBold text (titles), which is set in FAMILY alone.
 FONTS = [FAMILY, "DejaVu Sans"]
 SIZE = 10  # axis labels, colour bar labels, panel titles
 SMALL = 9  # ticks, legends, direct labels, notes
@@ -141,8 +143,16 @@ _PENDING: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
 @contextlib.contextmanager
 def house_style():
     """matplotlib's settings for a plot, for the duration of the ``with`` block;
-    the user's are back afterwards. Registers the bundled Inter on first use."""
+    the user's are back afterwards. Registers the bundled Inter on first use.
+
+    pyplot loads its backend with the first figure, and a backend may change
+    settings as it loads: IPython's inline backend turns interactive mode on, which
+    is how a notebook knows to show the figures of a cell. Loaded inside the
+    block, those changes would be undone on leaving it, so it is loaded first."""
     register_fonts()
+    load_backend = getattr(plt, "_get_backend_mod", None)  # matplotlib >= 3.6
+    if load_backend is not None:
+        load_backend()
     with mpl.rc_context(RC):
         yield
 
@@ -328,36 +338,45 @@ def label_lines(ax, lines: Sequence[tuple[str, Line2D]]) -> None:
 
 def finish(ax) -> None:
     """Place the pending direct labels of ``ax`` (``label_lines``). A line that
-    ends at the right edge is named right of the axes, at the height of its end,
-    the names spread so that none overlap (BBOB style); a line that stops before
-    it, such as a running time that reaches no harder target, is named at its
-    end."""
+    ends near the right edge is named right of the axes, at the height of its
+    end, the names spread so that none overlap (BBOB style); a line that stops
+    well before it, such as a running time that reaches no harder target, is
+    named at its end, unless the name would reach past the edge."""
     lines = _PENDING.pop(ax, None)
     if not lines:
         return
     ax.get_xlim()  # the final limits, so that the transform below is current
     to_axes = ax.transData + ax.transAxes.inverted()
-    ends = []
+    margin, inline = [], []
     for name, line in lines:
         end = _end(ax, line)
         if end is None:
             continue
-        if to_axes.transform(end)[0] > 0.98:
-            ends.append((name, *end, line.get_color()))
-        else:
-            ax.annotate(
-                name,
-                xy=end,
-                xytext=(4, 0),
-                textcoords="offset points",
-                va="center",
-                ha="left",
-                fontsize=SMALL,
-            )
-    texts = add_direct_labels(ax, ends, SMALL)
+        look = (name, *end, line.get_color())
+        if to_axes.transform(end)[0] > 0.9:
+            margin.append(look)
+            continue
+        text = ax.annotate(
+            name,
+            xy=end,
+            xytext=(4, 0),
+            textcoords="offset points",
+            va="center",
+            ha="left",
+            fontsize=SMALL,
+        )
+        inline.append((text, look))
     figure = ax.get_figure()
     while getattr(figure, "figure", figure) is not figure:
         figure = figure.figure  # the root of a subfigure
+    if inline:
+        figure.draw_without_rendering()
+        renderer = figure.canvas.get_renderer()
+        for text, look in inline:
+            if text.get_window_extent(renderer).x1 > ax.bbox.x1:
+                text.remove()
+                margin.append(look)
+    texts = add_direct_labels(ax, margin, SMALL)
     figure.draw_without_rendering()
     place_direct_labels(ax, texts, SMALL)
 

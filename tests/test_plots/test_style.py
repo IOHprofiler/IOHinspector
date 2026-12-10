@@ -3,6 +3,9 @@ Inter, labels in words, group looks, legends, the colour scales, and that an
 explicit argument wins."""
 
 import io
+import os
+import subprocess
+import sys
 import warnings
 from pathlib import Path
 
@@ -262,7 +265,9 @@ def test_eaf_difference_cells_use_the_colour_bars_scale():
     assert np.allclose(cells.get_facecolors(), cells.cmap(norm(values)))
     assert 0 not in values  # equal attainment stays white
     cbar = ax.get_figure().axes[-1]
-    assert "first − second" in cbar.get_ylabel()
+    assert cbar.get_ylabel() == "EAF difference in runs"
+    notes = [t.get_text() for t in cbar.texts]
+    assert notes == ["first attains more", "second attains more"]
 
 
 def test_eaf_single_bands_are_coloured_by_their_level():
@@ -334,3 +339,29 @@ def test_saved_files_carry_inter(tmp_path):
     png = io.BytesIO()
     plot_ecdf(RUNS)[0].get_figure().savefig(png, format="png")
     assert png.getvalue().startswith(b"\x89PNG")
+
+
+def test_a_backend_loaded_by_the_first_plot_keeps_its_settings(tmp_path):
+    """pyplot loads its backend with the first figure, and IPython's inline backend
+    turns interactive mode on as it loads, which a notebook needs to show the
+    figures; the house style must not undo that on leaving its rc context."""
+    (tmp_path / "loads_interactive.py").write_text(
+        "import matplotlib\n"
+        "from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas\n"
+        "matplotlib.interactive(True)\n"
+    )
+    code = (
+        "import matplotlib, polars as pl\n"
+        "from iohinspector.plots import plot_single_function_fixed_budget\n"
+        "assert not matplotlib.is_interactive()\n"
+        "data = pl.DataFrame({'run_id': [1, 1], 'algorithm_name': ['A', 'A'],\n"
+        "                     'evaluations': [1, 2], 'raw_y': [2.0, 1.0]})\n"
+        "plot_single_function_fixed_budget(data)\n"
+        "assert matplotlib.is_interactive()\n"
+    )
+    env = {
+        **os.environ,
+        "MPLBACKEND": "module://loads_interactive",
+        "PYTHONPATH": str(tmp_path),
+    }
+    subprocess.run([sys.executable, "-c", code], check=True, env=env)
