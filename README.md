@@ -150,3 +150,6 @@ Preuß, Jacob de Nobel, Carola Doerr, Manuel López-Ibáñez, Heike Trautmann an
 
 IOHinspector is released under the BSD 3-Clause license; see
 [LICENSE](https://github.com/IOHprofiler/IOHinspector/blob/main/LICENSE).
+It bundles a subset of the Inter typeface (Copyright 2016 The Inter Project Authors) for its plots and
+figures, under the SIL Open Font License 1.1; see
+[OFL.txt](https://github.com/IOHprofiler/IOHinspector/blob/main/src/iohinspector/fonts/OFL.txt).
