@@ -71,7 +71,7 @@ GROUPS = {  # heading: its introduction
     "Venues": (
         'The default figure, the ECDF, in each venue preset: one column (`span` `"single"`,\n'
         'the default) and the full text width (`"double"`). The generic preset in one column\n'
-        "is the [ecdf](#ecdf-generic-single) figure above."
+        "is the [ecdf](figure-gallery.md#ecdf-generic-single) figure above."
     ),
     "Panels and styles": (
         "Several panels in one figure, with one algorithm highlighted and annotations in the\n"

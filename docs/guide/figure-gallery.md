@@ -398,7 +398,7 @@ Path("kind-atlas.png").write_bytes(render(spec, runs))
 
 The default figure, the ECDF, in each venue preset: one column (`span` `"single"`,
 the default) and the full text width (`"double"`). The generic preset in one column
-is the [ecdf](#ecdf-generic-single) figure above.
+is the [ecdf](figure-gallery.md#ecdf-generic-single) figure above.
 
 ### lncs, single column { #ecdf-lncs-single }
 
