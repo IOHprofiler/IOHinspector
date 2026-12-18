@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased (0.4.1)
+
+### Changed (behaviour change)
+
+- **The direction of optimisation comes from the runs** (#67). The metric functions
+  that defaulted to `maximization=False`, the plots, and `figures.Data.maximization` now
+  default to `None`: the direction is taken from the frame's `maximization` column when
+  it has one (`DataManager.load(include_meta_data=True)`, or
+  `include_columns=["maximization"]`), and is minimisation when it has not. A column
+  that holds both directions raises a `ValueError`; select the runs of one direction.
+  An explicit `True` or `False` overrides the column, as before. Results for
+  minimisation data, and for any frame without the column, do not change. Results for
+  maximisation data loaded with the column change: they were wrong unless
+  `maximization=True` was passed (see issue #67 for an example). Pass
+  `maximization=False` to keep the old numbers on such data.
+  The low-level `align_data`, `best_so_far` and `targets.get_target_dt` and
+  `targets_per_pair` keep their `False` default; `targets.get_relative_targets` follows
+  the column.
+
+### Fixed
+
+- `DataManager.add_folder` opens a dataset that `iohinspector convert` wrote (a folder
+  with a `manifest.json`), as `add_dataset` does, instead of failing with
+  `no reader recognises this input` (#68).
+- `indicators.anytime.Epsilon` works with a reference set (#69). Its points are no longer
+  clipped to a reference of several rows; they are still clipped to a single reference
+  point, so results with one reference point are unchanged.
+
 ## 0.4.0
 
 The statistics, rankings and measures of the IOHanalyzer website's Workbench,

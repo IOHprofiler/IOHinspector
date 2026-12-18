@@ -31,9 +31,8 @@ manager.add_dataset("so_dataset")     # opens the converted dataset
 print(manager.overview)
 ```
 
-Open a converted dataset with `add_dataset`, not `add_folder`: `add_folder` reads a source (logs
-of IOHexperimenter, COCO, Nevergrad or CSV files) and converts it again each time, and it does not
-recognise a converted dataset as a source. [The data model](../guide/data-model.md#sources-and-datasets)
+`add_folder` opens a converted dataset too, as `add_dataset` does. For any other folder it reads a
+source (logs of IOHexperimenter, COCO, Nevergrad or CSV files) and converts it again each time. [The data model](../guide/data-model.md#sources-and-datasets)
 explains the difference.
 
 [Convert and verify](../guide/convert-verify.md) has the rest: every option, the tags you can

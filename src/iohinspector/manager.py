@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any
 
 import polars as pl
@@ -26,7 +27,7 @@ from .format import (
     descriptor_columns,
     scan_dataset,
 )
-from .format.schema import ALGORITHM_DESCRIPTORS
+from .format.schema import ALGORITHM_DESCRIPTORS, MANIFEST_FILE
 from .targets import PAIR
 
 _EMPTY = {"runs": RUNS_SCHEMA, "descriptors": DESCRIPTORS_SCHEMA, "trace": TRACE_SCHEMA}
@@ -53,17 +54,21 @@ class DataManager:
         return _removed(name)
 
     def add_folder(self, path: str | os.PathLike[str], **options: Any) -> None:
-        """Add a source in any format: a file, a folder or an archive.
+        """Add a source in any format: a file, a folder or an archive, or a
+        dataset that ``iohinspector convert`` wrote.
 
-        The source is converted to a temporary dataset on every call. A dataset
-        that ``iohinspector convert`` wrote is not a source: open it with
-        ``add_dataset``. ``options`` go to ``iohinspector.convert.convert``:
+        A folder with the dataset's manifest is opened as ``add_dataset`` does,
+        and ``options`` do not apply. Any other source is converted to a
+        temporary dataset on every call. ``options`` go to ``iohinspector.convert.convert``:
         ``format`` (default: detected), ``mapping`` for custom CSV, ``dataset_id``
         (default: the name of ``path``), ``tags`` and ``tags_from_path``. Source
         warnings, such as limited precision, are not shown; they are in each
         dataset's ``manifest["warnings"]``.
         """
-        self._add(read_dataset(path, **options))
+        if (Path(path) / MANIFEST_FILE).is_file():
+            self.add_dataset(path)
+        else:
+            self._add(read_dataset(path, **options))
 
     def add_folders(self, paths: Iterable[str | os.PathLike[str]], **options: Any):
         """``add_folder`` for each path."""
