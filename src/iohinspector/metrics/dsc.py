@@ -82,7 +82,8 @@ def get_dsc_sample(  # pylint: disable=too-many-arguments
         by: the columns that make an algorithm.
         na: ``"par"``, ``"ert"`` or ``"remove"``: failed runs, fixed target only.
         k: the PAR-k factor.
-        maximization: whether larger function values are better. None (default): from the runs' ``maximization`` column, else False.
+        maximization: whether larger function values are better. None (default): from the runs'
+            ``maximization`` column, else False.
         fval_var: the column of function values.
         eval_var: the column of evaluation numbers.
 

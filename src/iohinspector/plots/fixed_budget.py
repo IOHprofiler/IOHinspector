@@ -51,7 +51,8 @@ def plot_single_function_fixed_budget(
             runs columns or descriptors. Defaults to ["algorithm_name"].
         eval_min (float, optional): Minimum evaluation bound for the plot. If None, uses data minimum. Defaults to None.
         eval_max (float, optional): Maximum evaluation bound for the plot. If None, uses data maximum. Defaults to None.
-        maximization (bool, optional): Whether the optimization problem is maximization. None (default): from the runs' ``maximization`` column, else False.
+        maximization (bool, optional): Whether the optimization problem is maximization. None
+            (default): from the runs' ``maximization`` column, else False.
         measures (Iterable[str], optional): Aggregate measures to plot: columns of
             ``aggregate_convergence``, such as "geometric_mean", "mean", "median",
             "best", "worst" or "q50". Defaults to ["geometric_mean"].

@@ -248,7 +248,8 @@ def transform_fval(
         lb (float, optional): Lower bound for normalization. Defaults to 1e-8.
         ub (float, optional): Upper bound for normalization. Defaults to 1e8.
         scale_log (bool, optional): Whether to apply logarithmic scaling. Defaults to True.
-        maximization (bool, optional): Whether the problem is a maximization problem. None (default): from the runs' ``maximization`` column, else False.
+        maximization (bool, optional): Whether the problem is a maximization problem. None
+            (default): from the runs' ``maximization`` column, else False.
         fval_var (str, optional): Which column contains the function values to transform. Defaults to "raw_y".
 
     Returns:

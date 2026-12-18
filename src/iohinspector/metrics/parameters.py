@@ -54,7 +54,8 @@ def get_parameter_sample(  # pylint: disable=too-many-arguments
         target: look up at targets instead of budgets.
         eval_var: the column of evaluation numbers.
         fval_var: the column of function values.
-        maximization: whether larger function values are better. None (default): from the runs' ``maximization`` column, else False.
+        maximization: whether larger function values are better. None (default): from the runs'
+            ``maximization`` column, else False.
 
     Returns:
         pl.DataFrame: one row per run and budget (``eval_var``) or target

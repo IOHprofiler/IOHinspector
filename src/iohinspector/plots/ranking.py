@@ -57,7 +57,8 @@ def plot_tournament_ranking(
             Defaults to ["function_name"].
         fval_var (str, optional): Which column contains the performance values. Defaults to "raw_y".
         nrounds (int, optional): Number of tournament rounds to simulate. Defaults to 25.
-        maximization (bool, optional): Whether the performance should be maximized. None (default): from the runs' ``maximization`` column, else False.
+        maximization (bool, optional): Whether the performance should be maximized. None (default):
+            from the runs' ``maximization`` column, else False.
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (str, optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | BasePlotArgs, optional): Plot styling arguments. Can include:

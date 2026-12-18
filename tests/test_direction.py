@@ -2,13 +2,10 @@
 (#67), ``add_folder`` opens a converted dataset (#68) and ``Epsilon`` takes a
 reference set (#69)."""
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
 import pytest
+from matplotlib.figure import Figure
 from moocore import epsilon_additive, epsilon_mult
 
 from iohinspector import DataManager
@@ -102,12 +99,11 @@ def test_other_metrics_and_plots_follow_the_column(runs):
     assert sample.equals(
         get_value_sample(plain, [10], by=["algorithm_name"], maximization=True)
     )
-    ax, ax2 = (plt.figure().add_subplot() for _ in range(2))
+    ax, ax2 = (Figure().add_subplot() for _ in range(2))
     plot_ecdf(runs, ax=ax)
     plot_ecdf(plain, maximization=True, ax=ax2)
     drawn = [line.get_ydata().tolist() for line in ax.get_lines()]
     assert drawn and drawn == [line.get_ydata().tolist() for line in ax2.get_lines()]
-    plt.close("all")
 
 
 def test_explicit_value_overrides_the_column(runs):

@@ -313,7 +313,8 @@ def get_win_fractions(  # pylint: disable=too-many-arguments
             (default), ``mean`` (of the successful runs, IOHanalyzer's), ``par_k``
             or ``median``; fixed budget ``mean`` (default), ``median`` or ``best``.
         k: the PAR-k factor.
-        maximization: whether larger function values are better. None (default): from the runs' ``maximization`` column, else False.
+        maximization: whether larger function values are better. None (default): from the runs'
+            ``maximization`` column, else False.
         eval_var: the column of evaluation numbers.
         fval_var: the column of function values.
 

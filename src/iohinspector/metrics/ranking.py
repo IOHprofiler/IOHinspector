@@ -384,7 +384,8 @@ def get_tournament_ranking(  # pylint: disable=too-many-arguments
         method: ``"glicko2"`` or ``"elo"`` (K = 20).
         rounds: the number of rounds.
         tau: Glicko-2's system constant τ (IOHanalyzer's is 1.2).
-        maximization: whether larger function values are better. None (default): from the runs' ``maximization`` column, else False.
+        maximization: whether larger function values are better. None (default): from the runs'
+            ``maximization`` column, else False.
         eval_var: the column of evaluation numbers.
         fval_var: the column of function values.
         blocks: the columns that make a block (ST-12), such as the pair and
@@ -656,7 +657,8 @@ def get_tournament_ratings(
         fid_vars (Iterable[str], optional): Which columns denote the problems on which competition occurs. Defaults to ["function_name"].
         fval_var (str, optional): Which column contains the performance values. Defaults to "raw_y".
         nrounds (int, optional): Number of tournament rounds to play. Defaults to 25.
-        maximization (bool, optional): Whether the performance metric is being maximized. None (default): from the runs' ``maximization`` column, else False.
+        maximization (bool, optional): Whether the performance metric is being maximized. None
+            (default): from the runs' ``maximization`` column, else False.
 
     Returns:
         pl.DataFrame: A DataFrame with Elo ratings, deviations, and algorithm

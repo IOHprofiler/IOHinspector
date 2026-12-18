@@ -61,7 +61,8 @@ def aggregate_running_time(  # pylint: disable=R0913,R0914,R0917
         f_max: the largest default target; the data's maximum when None.
         scale_f_log: whether the default targets are log-spaced.
         eval_max: the budget cap C; None for no cap.
-        maximization: whether larger function values are better. None (default): from the runs' ``maximization`` column, else False.
+        maximization: whether larger function values are better. None (default): from the runs'
+            ``maximization`` column, else False.
         custom_op: a further statistic of each target's runtimes (``inf`` for a
             failure), as a column named after the function.
         targets: the targets; 50 between ``f_min`` and ``f_max`` when None.
@@ -252,7 +253,8 @@ def get_ert_over_pairs(  # pylint: disable=too-many-arguments,too-many-locals
         divide_by_dimension: divide each pair's ERT (and, pooled, each run's
             evaluations) by its dimension.
         eval_max: the budget cap C; None for none.
-        maximization: whether larger values are better. None (default): from the runs' ``maximization`` column, else False.
+        maximization: whether larger values are better. None (default): from the runs'
+            ``maximization`` column, else False.
         fval_var, eval_var: the value and evaluations columns.
 
     Returns:

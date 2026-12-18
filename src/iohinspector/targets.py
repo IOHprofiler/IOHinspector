@@ -179,7 +179,8 @@ def get_relative_targets(  # pylint: disable=too-many-arguments,too-many-locals
             every run of the selection, as the bounds depend on all of them.
         levels: the relative levels; 10 evenly spaced from 0 to 1 by default.
         scale_f_log: log10 (default) or linear spacing, as ``get_ecdf_targets``.
-        maximization: whether larger values are better. None (default): from the runs' ``maximization`` column, else False.
+        maximization: whether larger values are better. None (default): from the runs'
+            ``maximization`` column, else False.
         lower, upper: bounds for every pair in place of the default ones.
         fval_var: the value column.
 

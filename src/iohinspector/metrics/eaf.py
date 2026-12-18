@@ -75,7 +75,8 @@ def get_discritized_eaf_single_objective(
         f_max (float, optional): Maximum function value for scaling. Defaults to 1e2.
         scale_f_log (bool, optional): Whether to use logarithmic scaling for function values. Defaults to True.
         f_targets (int, optional): Number of function value targets to generate. Defaults to 101.
-        maximization (bool, optional): Whether larger function values are better. None (default): from the runs' ``maximization`` column, else False.
+        maximization (bool, optional): Whether larger function values are better. None (default):
+            from the runs' ``maximization`` column, else False.
 
     Returns:
         pl.DataFrame: The discretized EAF: an ``eaf_target`` column and one column per

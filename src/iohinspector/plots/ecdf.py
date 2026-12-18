@@ -46,7 +46,8 @@ def plot_ecdf(
         eval_var (str, optional): Which column contains the evaluation counts. Defaults to "evaluations".
         by (Sequence[str], optional): The columns whose values tell the lines apart:
             runs columns or descriptors. Defaults to ["algorithm_name"].
-        maximization (bool, optional): Whether the optimization problem is maximization. None (default): from the runs' ``maximization`` column, else False.
+        maximization (bool, optional): Whether the optimization problem is maximization. None
+            (default): from the runs' ``maximization`` column, else False.
         f_min (int, optional): Minimum function value bound. If None, uses data minimum. Defaults to None.
         f_max (int, optional): Maximum function value bound. If None, uses data maximum. Defaults to None.
         scale_f_log (bool, optional): Whether function values should be log-scaled before

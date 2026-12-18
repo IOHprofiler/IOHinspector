@@ -29,7 +29,8 @@ def get_trajectory(
         fval_variable (str, optional): Which column contains the function values. Defaults to "raw_y".
         by (Sequence[str], optional): The columns to group by: runs columns or
             descriptors. Defaults to ["algorithm_name"].
-        maximization (bool, optional): Whether the performance metric is being maximized. None (default): from the runs' ``maximization`` column, else False.
+        maximization (bool, optional): Whether the performance metric is being maximized. None
+            (default): from the runs' ``maximization`` column, else False.
 
     Returns:
         pl.DataFrame: A DataFrame with aligned trajectory data where each row

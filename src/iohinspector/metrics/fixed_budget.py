@@ -47,7 +47,8 @@ def aggregate_convergence(  # pylint: disable=R0913,R0914,R0917
         eval_max: the largest default budget; the data's when None.
         custom_op: a further statistic of each budget's values, as a column named
             after the function.
-        maximization: whether larger function values are better. None (default): from the runs' ``maximization`` column, else False.
+        maximization: whether larger function values are better. None (default): from the runs'
+            ``maximization`` column, else False.
         budgets: the budgets; 50 log-spaced from ``eval_min`` to ``eval_max`` when
             None.
         stopped: ``"carry_forward"`` or ``"restart"`` (FB-6).

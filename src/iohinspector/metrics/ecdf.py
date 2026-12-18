@@ -663,7 +663,8 @@ def get_fixed_budget_ecdf(
         by: the columns that make a group, as for ``get_ecdf``.
         x_values: values to sample the ECDF at, for display.
         fval_var: the function value column.
-        **options: keyword-only: ``maximization`` (None: from the runs' column, else False), ``pairs``
+        **options: keyword-only: ``maximization`` (None: from the runs' column, else False),
+            ``pairs``
             (``"common"``) and ``eval_var`` (``"evaluations"``), as for
             ``get_ecdf``; ``stopped``: ``"restart"`` (default),
             ``"restart_exact"`` or
