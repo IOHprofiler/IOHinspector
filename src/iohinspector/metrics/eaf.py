@@ -12,6 +12,7 @@ from moocore import eaf, eafdiff
 
 from .._upgrade import upgrade_hints
 from ..align import align_data, best_so_far
+from ..direction import directed
 from ..targets import PAIR, seq_fv, seq_rt, spaced
 from .ecdf import ALL, _one_group, _quality, _with_targets
 from .restarts import EXACT, failed, gained, restarts, run_sets
@@ -43,6 +44,7 @@ RECTANGLE = ["x_min", "y_min", "x_max", "y_max", "eaf_diff"]
 
 
 @upgrade_hints
+@directed
 def get_discritized_eaf_single_objective(
     data: pl.DataFrame,
     fval_var: str = "raw_y",
@@ -56,7 +58,7 @@ def get_discritized_eaf_single_objective(
     f_max=1e2,
     scale_f_log: bool = True,
     f_targets=101,
-    maximization: bool = False,
+    maximization: bool | None = None,
 ) -> pl.DataFrame:
     """Generate discretized EAF data for single-objective optimization problems.
 
@@ -73,7 +75,8 @@ def get_discritized_eaf_single_objective(
         f_max (float, optional): Maximum function value for scaling. Defaults to 1e2.
         scale_f_log (bool, optional): Whether to use logarithmic scaling for function values. Defaults to True.
         f_targets (int, optional): Number of function value targets to generate. Defaults to 101.
-        maximization (bool, optional): Whether larger function values are better.
+        maximization (bool, optional): Whether larger function values are better. None (default):
+            from the runs' ``maximization`` column, else False.
 
     Returns:
         pl.DataFrame: The discretized EAF: an ``eaf_target`` column and one column per
@@ -116,13 +119,14 @@ def get_discritized_eaf_single_objective(
 
 
 @upgrade_hints
+@directed
 def get_eaf_data(
     data: pl.DataFrame,
     eval_var: str = "evaluations",
     eval_min: int | None = None,
     eval_max: int | None = None,
     scale_eval_log: bool = True,
-    maximization: bool = False,
+    maximization: bool | None = None,
 ) -> pl.DataFrame:
     """Generate aligned EAF data for visualization and analysis.
 
@@ -132,7 +136,8 @@ def get_eaf_data(
         eval_min (int, optional): Minimum evaluation value. If None, uses minimum from data.
         eval_max (int, optional): Maximum evaluation value. If None, uses maximum from data.
         scale_eval_log (bool, optional): Whether to use logarithmic scaling for evaluations. Defaults to True.
-        maximization (bool, optional): Whether larger function values are better.
+        maximization (bool, optional): Whether larger function values are better. None (default):
+            from the runs' ``maximization`` column, else False.
 
     Returns:
         pl.DataFrame: A DataFrame with aligned EAF data; null before a run's first
@@ -489,7 +494,7 @@ def _warn_runs(uneven: pl.DataFrame, weighting: str) -> None:
     warnings.warn(
         f"the {tuple(PAIR)} pairs of a group of by have different numbers of runs: "
         f"{action}. Runs per pair: " + "; ".join(rows[:5]) + more,
-        stacklevel=6,
+        stacklevel=7,
     )
 
 
@@ -529,6 +534,7 @@ def _finish(result: pl.DataFrame, data: pl.DataFrame, eval_var: str) -> pl.DataF
 
 
 @upgrade_hints
+@directed
 def get_eaf(
     data: pl.DataFrame,
     by: Sequence[str] = ("algorithm_name",),
@@ -571,7 +577,7 @@ def get_eaf(
               largest ``target`` (a frame as ``targets.get_ecdf_targets`` gives).
               By default those of ``get_ecdf_targets(data)``, as for the continuum
               ECDF: the observed range of each pair.
-            - ``maximization`` (False): larger values are better.
+            - ``maximization`` (None: from the runs' column, else False): larger values are better.
             - ``weighting`` (``"pairs"``): when a group spans several pairs,
               each pair weighs equally, each of its n runs 1/n, as in the AOCC
               (EC-2); the area under the EAF over q in [0, 1] is then the
@@ -653,6 +659,7 @@ def _margin(prepared, eval_var: str, column: str) -> pl.DataFrame:
 
 
 @upgrade_hints
+@directed
 def get_eaf_difference(
     data: pl.DataFrame,
     by: Sequence[str] = ("algorithm_name",),
@@ -691,6 +698,7 @@ def get_eaf_difference(
 
 
 @upgrade_hints
+@directed
 def get_eaf_margin(
     data: pl.DataFrame,
     by: Sequence[str] = ("algorithm_name",),

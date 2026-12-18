@@ -7,12 +7,14 @@ import polars as pl
 
 from .._upgrade import upgrade_hints
 from ..align import align_data
+from ..direction import directed
 from ..targets import seq_rt
 from .restarts import EXACT, restarts
 from .utils import custom, describe, name_run_sets, runs_of
 
 
 @upgrade_hints
+@directed
 def aggregate_convergence(  # pylint: disable=R0913,R0914,R0917
     data: pl.DataFrame,
     eval_var: str = "evaluations",
@@ -21,7 +23,7 @@ def aggregate_convergence(  # pylint: disable=R0913,R0914,R0917
     eval_min: int | None = None,
     eval_max: int | None = None,
     custom_op: Callable[[pl.Series], float] | None = None,
-    maximization: bool = False,
+    maximization: bool | None = None,
     *,
     budgets: Iterable[int] | None = None,
     stopped: str = "carry_forward",
@@ -45,7 +47,8 @@ def aggregate_convergence(  # pylint: disable=R0913,R0914,R0917
         eval_max: the largest default budget; the data's when None.
         custom_op: a further statistic of each budget's values, as a column named
             after the function.
-        maximization: whether larger function values are better.
+        maximization: whether larger function values are better. None (default): from the runs'
+            ``maximization`` column, else False.
         budgets: the budgets; 50 log-spaced from ``eval_min`` to ``eval_max`` when
             None.
         stopped: ``"carry_forward"`` or ``"restart"`` (FB-6).
@@ -186,13 +189,14 @@ def _restart(  # pylint: disable=R0913,R0914,R0917
     )
 
 
+@directed
 def get_overview(
     data: pl.DataFrame,
     by: Sequence[str] = ("algorithm_name",),
     *,
     eval_var: str = "evaluations",
     fval_var: str = "raw_y",
-    maximization: bool = False,
+    maximization: bool | None = None,
 ) -> pl.DataFrame:
     """Overview table of each run set (a group of ``by``), FB-4.
 

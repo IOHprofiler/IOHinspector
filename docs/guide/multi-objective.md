@@ -89,7 +89,7 @@ every run, and gives one row per run and evaluation, with the indicator in its o
 | `HyperVolume` | `reference_point`: points beyond it are clipped to it | `HyperVolume` | larger |
 | `IGDPlus` | `reference_set`, such as `get_reference_set(data, obj_vars)`: the nondominated points of all the data, sampled at random down to 1000 when there are more | `IGD+` | smaller |
 | `R2` | `n_ref_dirs` weight vectors and the `ideal_point`; needs pymoo | `R2` | smaller |
-| `Epsilon` | `reference_point`, and `version="additive"` or `"multiplicative"` | `Epsilon_Additive`, `Epsilon_Mult` | smaller |
+| `Epsilon` | `reference_point` (one point, to which the points are clipped, or a reference set, which they are compared with unclipped), and `version="additive"` or `"multiplicative"` | `Epsilon_Additive`, `Epsilon_Mult` | smaller |
 
 The values are computed with [moocore](https://multi-objective.github.io/moocore/python/). There is
 no definitions page for the multi-objective indicators yet; the reference set and the reference

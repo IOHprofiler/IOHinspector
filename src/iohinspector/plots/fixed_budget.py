@@ -4,6 +4,7 @@ import matplotlib
 import polars as pl
 
 from .._upgrade import upgrade_hints
+from ..direction import directed
 from ..metrics.fixed_budget import aggregate_convergence
 from . import style
 from .utils import (
@@ -17,6 +18,7 @@ from .utils import (
 
 
 @upgrade_hints
+@directed
 def plot_single_function_fixed_budget(
     data: pl.DataFrame,
     eval_var: str = "evaluations",
@@ -24,7 +26,7 @@ def plot_single_function_fixed_budget(
     by: Sequence[str] = ("algorithm_name",),
     eval_min: float | None = None,
     eval_max: float | None = None,
-    maximization: bool = False,
+    maximization: bool | None = None,
     measures: Iterable[str] = ["geometric_mean"],
     *,
     ax: matplotlib.axes._axes.Axes = None,
@@ -49,7 +51,8 @@ def plot_single_function_fixed_budget(
             runs columns or descriptors. Defaults to ["algorithm_name"].
         eval_min (float, optional): Minimum evaluation bound for the plot. If None, uses data minimum. Defaults to None.
         eval_max (float, optional): Maximum evaluation bound for the plot. If None, uses data maximum. Defaults to None.
-        maximization (bool, optional): Whether the optimization problem is maximization. Defaults to False.
+        maximization (bool, optional): Whether the optimization problem is maximization. None
+            (default): from the runs' ``maximization`` column, else False.
         measures (Iterable[str], optional): Aggregate measures to plot: columns of
             ``aggregate_convergence``, such as "geometric_mean", "mean", "median",
             "best", "worst" or "q50". Defaults to ["geometric_mean"].

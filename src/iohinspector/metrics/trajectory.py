@@ -5,9 +5,11 @@ import polars as pl
 
 from .._upgrade import upgrade_hints
 from ..align import align_data
+from ..direction import directed
 
 
 @upgrade_hints
+@directed
 def get_trajectory(
     data: pl.DataFrame,
     traj_length: int | None = None,
@@ -15,7 +17,7 @@ def get_trajectory(
     evaluation_variable: str = "evaluations",
     fval_variable: str = "raw_y",
     by: Sequence[str] = ("algorithm_name",),
-    maximization: bool = False,
+    maximization: bool | None = None,
 ) -> pl.DataFrame:
     """Generate aligned performance trajectories for algorithm comparison over fixed evaluation sequences.
 
@@ -27,7 +29,8 @@ def get_trajectory(
         fval_variable (str, optional): Which column contains the function values. Defaults to "raw_y".
         by (Sequence[str], optional): The columns to group by: runs columns or
             descriptors. Defaults to ["algorithm_name"].
-        maximization (bool, optional): Whether the performance metric is being maximized. Defaults to False.
+        maximization (bool, optional): Whether the performance metric is being maximized. None
+            (default): from the runs' ``maximization`` column, else False.
 
     Returns:
         pl.DataFrame: A DataFrame with aligned trajectory data where each row

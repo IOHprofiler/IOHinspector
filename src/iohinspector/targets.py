@@ -12,6 +12,8 @@ from decimal import Decimal, localcontext
 import numpy as np
 import polars as pl
 
+from .direction import directed
+
 __all__ = [
     "bbob_targets",
     "get_ecdf_budgets",
@@ -149,12 +151,13 @@ def get_ecdf_targets(  # pylint: disable=too-many-arguments
     return targets.explode("target").sort(PAIR, maintain_order=True)
 
 
+@directed
 def get_relative_targets(  # pylint: disable=too-many-arguments,too-many-locals
     data: pl.DataFrame,
     levels: Iterable[float] | None = None,
     *,
     scale_f_log: bool = True,
-    maximization: bool = False,
+    maximization: bool | None = None,
     lower: float | None = None,
     upper: float | None = None,
     fval_var: str = "raw_y",
@@ -176,7 +179,8 @@ def get_relative_targets(  # pylint: disable=too-many-arguments,too-many-locals
             every run of the selection, as the bounds depend on all of them.
         levels: the relative levels; 10 evenly spaced from 0 to 1 by default.
         scale_f_log: log10 (default) or linear spacing, as ``get_ecdf_targets``.
-        maximization: whether larger values are better.
+        maximization: whether larger values are better. None (default): from the runs'
+            ``maximization`` column, else False.
         lower, upper: bounds for every pair in place of the default ones.
         fval_var: the value column.
 

@@ -12,6 +12,8 @@ from iohinspector.metrics import get_attractor_network
 from iohinspector.plots import style
 from iohinspector.plots.utils import BasePlotArgs, _canvas, _create_plot_args
 
+from ..direction import directed
+
 
 @dataclass
 class AttractorNetworkPlotArgs(BasePlotArgs):
@@ -35,12 +37,13 @@ class AttractorNetworkPlotArgs(BasePlotArgs):
         return results
 
 
+@directed
 def plot_attractor_network(  # pylint: disable=R0913,R0914,R0917,W0102,R1710
     data: pl.DataFrame,
     coord_vars: Iterable[str] = ["x0", "x1"],
     fval_var: str = "raw_y",
     eval_var: str = "evaluations",
-    maximization: bool = False,
+    maximization: bool | None = None,
     beta: int = 40,
     epsilon: float = 0.0001,
     *,
@@ -61,7 +64,8 @@ def plot_attractor_network(  # pylint: disable=R0913,R0914,R0917,W0102,R1710
             Defaults to ["x0", "x1"].
         fval_var (str, optional): Which column contains the fitness/objective values. Defaults to "raw_y".
         eval_var (str, optional): Which column contains the evaluation counts. Defaults to "evaluations".
-        maximization (bool, optional): Whether the optimization problem is maximization. Defaults to False.
+        maximization (bool, optional): Whether the optimization problem is maximization. None
+            (default): from the runs' ``maximization`` column, else False.
         beta (int, optional): Minimum stagnation length for attractor detection. Defaults to 40.
         epsilon (float, optional): Distance threshold below which positions are considered identical.
             Defaults to 0.0001.

@@ -16,8 +16,8 @@ The paths are relative to that folder, so run the code from `examples/`, or writ
 ## Load data
 
 A `DataManager` reads any supported source with `add_folder`: IOHexperimenter folders, COCO
-folders, Nevergrad and CSV files, and archives of them. A dataset that `iohinspector convert` wrote
-is opened with `add_dataset` instead ([converting data](converting-data.md)).
+folders, Nevergrad and CSV files, and archives of them. It also opens a dataset that
+`iohinspector convert` wrote, as `add_dataset` does ([converting data](converting-data.md)).
 
 ```python
 import polars as pl
@@ -55,9 +55,10 @@ Every metric groups its result by `by`, a list of columns: any column of the ove
 `algorithm_name`, `function_id`, `dimension` or a descriptor of the runs. Results are polars
 DataFrames; call `.to_pandas()` if you prefer pandas.
 
-The metrics treat smaller values as better. They do not read the runs' `maximization` column: for
-data where larger is better, pass `maximization=True` to each metric and plot (and
-`Data(maximization=True)` to a figure).
+The metrics take the direction of optimisation from the runs' `maximization` column, which
+`include_meta_data=True` puts in the frame (`include_columns=["maximization"]` does too). Without
+the column they treat smaller values as better. Pass `maximization=True` or `False` to a metric or
+plot (`Data(maximization=...)` to a figure) to override it.
 
 ```python
 from iohinspector import metrics, targets

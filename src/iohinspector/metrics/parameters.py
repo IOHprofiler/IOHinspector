@@ -16,10 +16,12 @@ import numpy as np
 import polars as pl
 
 from ..align import align_data
+from ..direction import directed
 from ..targets import seq_fv, seq_rt
 from .utils import describe
 
 
+@directed
 def get_parameter_sample(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     parameters: Sequence[str],
@@ -29,7 +31,7 @@ def get_parameter_sample(  # pylint: disable=too-many-arguments
     target: bool = False,
     eval_var: str = "evaluations",
     fval_var: str = "raw_y",
-    maximization: bool = False,
+    maximization: bool | None = None,
 ) -> pl.DataFrame:
     """Each run's parameter values at budgets, or at targets (PA-1).
 
@@ -52,7 +54,8 @@ def get_parameter_sample(  # pylint: disable=too-many-arguments
         target: look up at targets instead of budgets.
         eval_var: the column of evaluation numbers.
         fval_var: the column of function values.
-        maximization: whether larger function values are better.
+        maximization: whether larger function values are better. None (default): from the runs'
+            ``maximization`` column, else False.
 
     Returns:
         pl.DataFrame: one row per run and budget (``eval_var``) or target
@@ -77,6 +80,7 @@ def get_parameter_sample(  # pylint: disable=too-many-arguments
     return sample.sort(*keys[1:], "run_id", x_col)  # by first
 
 
+@directed
 def get_parameter_summary(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     parameters: Sequence[str],
@@ -86,7 +90,7 @@ def get_parameter_summary(  # pylint: disable=too-many-arguments
     target: bool = False,
     eval_var: str = "evaluations",
     fval_var: str = "raw_y",
-    maximization: bool = False,
+    maximization: bool | None = None,
 ) -> pl.DataFrame:
     """Summary of each parameter per run set (a group of ``by``) at budgets or
     targets, over the runs with a defined value (``get_parameter_sample``; PA-2).
@@ -145,6 +149,7 @@ def get_logged_rows(
     return data.select(*keys).drop_nulls(columns)
 
 
+@directed
 def apply_penalty(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     method: str = "relative",
@@ -152,7 +157,7 @@ def apply_penalty(  # pylint: disable=too-many-arguments
     factor: float = 1.0,
     exponent: float = 1.0,
     feasible: str | Callable[[pl.Expr], pl.Expr] = "zero",
-    maximization: bool = False,
+    maximization: bool | None = None,
     violation: str = "violation",
     fval_var: str = "raw_y",
 ) -> pl.DataFrame:

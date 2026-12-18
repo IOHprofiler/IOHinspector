@@ -10,6 +10,7 @@ import polars as pl
 
 from .._upgrade import upgrade_hints
 from ..align import align_data, best_so_far
+from ..direction import directed
 from ..targets import PAIR, get_ecdf_budgets, get_ecdf_targets, seq_rt
 from .restarts import EXACT, continued, failed, gained, restarts, run_sets, split
 from .utils import runs_of
@@ -385,6 +386,7 @@ def _area(steps, by, x, lo, hi):
 
 
 @upgrade_hints
+@directed
 def get_ecdf(
     data: pl.DataFrame,
     targets: pl.DataFrame | None = None,
@@ -433,7 +435,7 @@ def get_ecdf(
               are each pair's observed range, or its suite's (TG-8).
             - ``scale_f_log`` (True): default targets log-linear, else linear; for
               the continuum ECDF also the scale of the quality.
-            - ``maximization`` (False): larger values are better.
+            - ``maximization`` (None: from the runs' column, else False): larger values are better.
             - ``pairs`` (``"common"``): average over the pairs every group has, or
               ``"all"``: over each group's own pairs. Both warn, naming the
               missing pairs, when the groups' pairs differ (EC-2).
@@ -469,6 +471,7 @@ def get_ecdf(
 
 
 @upgrade_hints
+@directed
 def get_ecdf_auc(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     targets: pl.DataFrame | None = None,
@@ -513,6 +516,7 @@ def get_ecdf_auc(  # pylint: disable=too-many-arguments
     return _with_counts(auc, counts, by)
 
 
+@directed
 def get_restart_cost(
     data: pl.DataFrame,
     targets: pl.DataFrame | None = None,
@@ -625,6 +629,7 @@ def _with_counts(result: pl.DataFrame, counts: pl.DataFrame | None, by: list[str
 
 
 @upgrade_hints
+@directed
 def get_fixed_budget_ecdf(
     data: pl.DataFrame,
     budgets: pl.DataFrame | None = None,
@@ -658,7 +663,8 @@ def get_fixed_budget_ecdf(
         by: the columns that make a group, as for ``get_ecdf``.
         x_values: values to sample the ECDF at, for display.
         fval_var: the function value column.
-        **options: keyword-only: ``maximization`` (False), ``pairs``
+        **options: keyword-only: ``maximization`` (None: from the runs' column, else False),
+            ``pairs``
             (``"common"``) and ``eval_var`` (``"evaluations"``), as for
             ``get_ecdf``; ``stopped``: ``"restart"`` (default),
             ``"restart_exact"`` or
@@ -678,6 +684,7 @@ def get_fixed_budget_ecdf(
 
 
 @upgrade_hints
+@directed
 def get_fixed_budget_ecdf_auc(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     budgets: pl.DataFrame | None = None,
@@ -798,6 +805,7 @@ def _ecdf_on_grid(  # pylint: disable=R0913,R0914,R0917
 
 
 @upgrade_hints
+@directed
 def get_data_ecdf(  # pylint: disable=R0913,R0917,W0613
     data: pl.DataFrame,
     fval_var: str = "raw_y",
@@ -810,7 +818,7 @@ def get_data_ecdf(  # pylint: disable=R0913,R0917,W0613
     eval_min: int | None = None,
     eval_max: int | None = None,
     scale_eval_log: bool = True,
-    maximization: bool = False,
+    maximization: bool | None = None,
 ) -> pl.DataFrame:
     """Deprecated in 0.2.0: use ``get_ecdf(data, continuous=True, x_values=...)``.
 
@@ -835,6 +843,6 @@ def get_data_ecdf(  # pylint: disable=R0913,R0917,W0613
         "get_data_ecdf is deprecated since 0.2.0; use get_ecdf(data, "
         "continuous=True, x_values=...)",
         DeprecationWarning,
-        stacklevel=3,
+        stacklevel=4,
     )
     return _ecdf_on_grid(**arguments)

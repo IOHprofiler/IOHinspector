@@ -8,6 +8,7 @@ from typing import Literal, get_args
 import numpy as np
 import polars as pl
 
+from ..direction import directed
 from ..targets import PAIR
 from .ecdf import _hits, _prepare, _restarted, _x
 from .restarts import EXACT, restarts
@@ -340,6 +341,7 @@ def _ecdf_options(options: dict) -> dict:
     return ECDF_OPTIONS | options
 
 
+@directed
 def get_portfolio_ecdf(
     data: pl.DataFrame,
     targets: pl.DataFrame | None = None,
@@ -381,6 +383,7 @@ def get_portfolio_ecdf(
     )
 
 
+@directed
 def get_shapley_values(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     targets: pl.DataFrame | None = None,

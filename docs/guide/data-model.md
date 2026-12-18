@@ -40,9 +40,12 @@ those columns in `include_columns`.
 
 Each run has a `maximization` column, from its log. `load` reads it: with `monotonic=True` the
 best-so-far value of a maximised run is its largest value so far. The metrics, the plots and the
-figures do not read it. They treat smaller values as better unless you pass `maximization=True`
-(`Data(maximization=True)` for a figure), so for data where larger is better, pass it to every
-call. A selection that mixes both directions is analysed in one direction: select one first.
+figures read it too, from the frame, when `maximization` is `None` (the default): load with
+`include_meta_data=True` (or `include_columns=["maximization"]`) to have the column. A frame
+without the column is minimised. Pass `maximization=True` or `False` (`Data(maximization=...)` for
+a figure) to override it. A selection that mixes both directions raises an error, because one
+direction applies to a whole call: select one first. The
+[alignment definitions](../definitions/alignment.md) say what better means in each direction.
 
 ```python
 from iohinspector import DataManager, metrics
@@ -50,8 +53,8 @@ from iohinspector import DataManager, metrics
 manager = DataManager()
 manager.add_folder("SO_Data")
 runs = manager.load(monotonic=True, include_meta_data=True)
-print(runs["maximization"].unique().to_list())    # [False]: the defaults apply
-ert = metrics.aggregate_running_time(runs, by=["algorithm_name"], maximization=False)
+print(runs["maximization"].unique().to_list())    # [False]: minimisation
+ert = metrics.aggregate_running_time(runs, by=["algorithm_name"])   # as maximization=False
 ```
 
 ## Sources and datasets
@@ -62,7 +65,8 @@ A `DataManager` takes two kinds of input:
   with a column mapping, or an archive of them. It converts the source to a temporary dataset
   each time it is called, so a large source takes a while.
 * `add_dataset(path)` opens a **dataset** that `iohinspector convert` wrote, without reading the
-  logs again. `add_folder` does not recognise a dataset as a source.
+  logs again. `add_folder` opens a dataset folder (one with a `manifest.json`) the same way, and
+  then ignores its reader options.
 
 Convert a large source once and open the dataset after that
 ([converting data](../getting-started/converting-data.md)).

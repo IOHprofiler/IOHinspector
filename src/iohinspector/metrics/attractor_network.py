@@ -6,6 +6,7 @@ import pandas as pd
 import polars as pl
 
 from .._upgrade import upgrade_hints
+from ..direction import directed
 
 
 def _get_nodeidx(xloc: np.ndarray, yval: float, nodes: pd.DataFrame, epsilon: float):
@@ -34,12 +35,13 @@ def _get_nodeidx(xloc: np.ndarray, yval: float, nodes: pd.DataFrame, epsilon: fl
 
 
 @upgrade_hints
+@directed
 def get_attractor_network(
     data: pl.DataFrame,
     coord_vars: Iterable[str] = ["x1", "x2"],
     fval_var: str = "raw_y",
     eval_var: str = "evaluations",
-    maximization: bool = False,
+    maximization: bool | None = None,
     beta: int = 40,
     epsilon: float = 0.0001,
     eval_max=None,
@@ -51,7 +53,8 @@ def get_attractor_network(
         coord_vars (Iterable[str], optional): Which columns correspond to position information. Defaults to ["x1", "x2"].
         fval_var (str, optional): Which column corresponds to performance values. Defaults to "raw_y".
         eval_var (str, optional): Which column corresponds to evaluation numbers. Defaults to "evaluations".
-        maximization (bool, optional): Whether fval_var is to be maximized. Defaults to False.
+        maximization (bool, optional): Whether fval_var is to be maximized. None (default): from
+            the runs' ``maximization`` column, else False.
         beta (int, optional): Minimum stagnation length threshold. Defaults to 40.
         epsilon (float, optional): Radius below which positions should be considered identical in the network. Defaults to 0.0001.
         eval_max (int, optional): Maximum evaluation number to consider. Defaults to the maximum of eval_var if None.

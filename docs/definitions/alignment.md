@@ -16,7 +16,9 @@ budget (fixed-budget view) [Doerr2018, Wang2022].
 - B_i is the number of evaluations run i used (run metadata; see
   [runtime](runtime.md)).
 - "Better" means smaller when minimising and larger when maximising. The
-  direction comes from the run set's `maximization` flag. Below, ≤ and min are
+  direction comes from the run set's `maximization` flag: the metrics read the
+  `maximization` column of the runs when they are not told, and an explicit
+  `maximization=` overrides it. Below, ≤ and min are
   written for minimisation; under maximisation read ≥ and max.
 
 ## Definitions

@@ -102,7 +102,7 @@ class Data:
     where: dict[str, list] = field(default_factory=dict)
     targets: str = "log-linear"
     per_dimension: bool = True
-    maximization: bool = False
+    maximization: bool | None = None
     at: float | None = None
     measure: str = "value"
     mode: str | None = None

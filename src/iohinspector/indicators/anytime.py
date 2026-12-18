@@ -120,9 +120,11 @@ class HyperVolume(_Anytime):
 
 
 class Epsilon(_Anytime):
-    """The additive or multiplicative epsilon indicator over time."""
+    """The additive or multiplicative epsilon indicator over time.
 
-    clip = True
+    The points are clipped to the reference when it is one point, as for the
+    hypervolume. A reference set (several rows) is not a bound the points are
+    clipped to: they are compared with it as they are."""
 
     def __init__(self, reference_point: np.ndarray, version: str = "additive"):
         """
@@ -131,6 +133,7 @@ class Epsilon(_Anytime):
             version (str): Whether to use the additive or multiplicative version of this indicator.
         """
         self.reference_point = reference_point
+        self.clip = np.atleast_2d(reference_point).shape[0] == 1
         if version == "additive":
             self.indicator, self.var_name = epsilon_additive, "Epsilon_Additive"
         else:

@@ -4,6 +4,7 @@ import matplotlib
 import polars as pl
 
 from .._upgrade import upgrade_hints
+from ..direction import directed
 from ..metrics.fixed_target import aggregate_running_time
 from . import style
 from .utils import (
@@ -19,6 +20,7 @@ RUNNING_TIMES = {"ERT": "ERT", "median": "Median running time", "par_10": "PAR10
 
 
 @upgrade_hints
+@directed
 def plot_single_function_fixed_target(
     data: pl.DataFrame,
     eval_var: str = "evaluations",
@@ -28,7 +30,7 @@ def plot_single_function_fixed_target(
     f_max: float | None = None,
     scale_f_log: bool = True,
     eval_max: int | None = None,
-    maximization: bool = False,
+    maximization: bool | None = None,
     measures: Iterable[str] = ["ERT"],
     *,
     ax: matplotlib.axes._axes.Axes = None,
@@ -55,7 +57,8 @@ def plot_single_function_fixed_target(
         scale_f_log (bool, optional): Whether function values should be log-scaled for target sampling. Defaults to True.
         eval_max (int, optional): The budget cap C of ``aggregate_running_time``: a
             target reached later counts as missed. Defaults to None (no cap).
-        maximization (bool, optional): Whether the optimization problem is maximization. Defaults to False.
+        maximization (bool, optional): Whether the optimization problem is maximization. None
+            (default): from the runs' ``maximization`` column, else False.
         measures (Iterable[str], optional): Running time measures to plot: columns of
             ``aggregate_running_time``, such as "ERT" (Expected Running Time),
             "mean", "median", "par_10" or "q50". Defaults to ["ERT"].

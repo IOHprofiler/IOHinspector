@@ -26,7 +26,9 @@ Path("ecdf-ieee.png").write_bytes(render(spec, runs))
 `spec.dpi`), or `"pgf"` for LaTeX. `data` is the runs' logged rows (`DataManager.load`). The default
 figure is the ECDF of each algorithm over the default targets of each (function, dimension) pair, with
 runs that stopped early continued by simulated restarts, as `metrics.get_ecdf` computes it. As for the
-metrics, smaller values are better: for maximisation, set `Data(maximization=True)` in each panel.
+metrics, `Data.maximization` is `None` by default: the direction comes from the runs' `maximization`
+column when `data` has it (load with `include_meta_data=True`), else smaller values are better. Set
+`Data(maximization=True)` or `False` in a panel to override it.
 
 ## The spec
 

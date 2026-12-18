@@ -14,6 +14,7 @@ import polars as pl
 from skelo.model.elo import EloEstimator
 
 from .._upgrade import upgrade_hints
+from ..direction import directed
 from ..indicators import add_indicator
 from ..targets import PAIR, targets_per_pair
 from .distributions import get_runtime_sample, get_value_sample
@@ -337,6 +338,7 @@ def _rate(games, n_players: int, *, method: str, tau: float, rng) -> pl.DataFram
     return elo(games[np.concatenate(order)], n_players)
 
 
+@directed
 def get_tournament_ranking(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     targets: pl.DataFrame | None = None,
@@ -347,7 +349,7 @@ def get_tournament_ranking(  # pylint: disable=too-many-arguments
     method: str = "glicko2",
     rounds: int = 25,
     tau: float = 0.5,
-    maximization: bool = False,
+    maximization: bool | None = None,
     eval_var: str = "evaluations",
     fval_var: str = "raw_y",
     blocks: Sequence[str] | None = None,
@@ -382,7 +384,8 @@ def get_tournament_ranking(  # pylint: disable=too-many-arguments
         method: ``"glicko2"`` or ``"elo"`` (K = 20).
         rounds: the number of rounds.
         tau: Glicko-2's system constant τ (IOHanalyzer's is 1.2).
-        maximization: whether larger function values are better.
+        maximization: whether larger function values are better. None (default): from the runs'
+            ``maximization`` column, else False.
         eval_var: the column of evaluation numbers.
         fval_var: the column of function values.
         blocks: the columns that make a block (ST-12), such as the pair and
@@ -411,7 +414,7 @@ def get_tournament_ranking(  # pylint: disable=too-many-arguments
     )
     groups = data.select(by).unique().sort(by)
     if blocks is not None:
-        rows = _matched(rows, by, [*blocks, x])
+        rows = _matched(rows, by, [*blocks, x], stacklevel=4)  # via @directed
         groups = rows.select(by).unique().sort(by)
     keys = [*PAIR, x] if blocks is None else [*blocks, x]
     rng = np.random.default_rng(seed)
@@ -630,13 +633,14 @@ def _dsc_scores(kept, value, by, blocks, budget, **options) -> pl.DataFrame:
 
 
 @upgrade_hints
+@directed
 def get_tournament_ratings(
     data: pl.DataFrame,
     by: Sequence[str] = ("algorithm_name",),
     fid_vars: Iterable[str] = ["function_name"],
     fval_var: str = "raw_y",
     nrounds: int = 25,
-    maximization: bool = False,
+    maximization: bool | None = None,
 ) -> pl.DataFrame:
     """Calculate Elo tournament ratings for algorithms competing on multiple problems.
 
@@ -653,7 +657,8 @@ def get_tournament_ratings(
         fid_vars (Iterable[str], optional): Which columns denote the problems on which competition occurs. Defaults to ["function_name"].
         fval_var (str, optional): Which column contains the performance values. Defaults to "raw_y".
         nrounds (int, optional): Number of tournament rounds to play. Defaults to 25.
-        maximization (bool, optional): Whether the performance metric is being maximized. Defaults to False.
+        maximization (bool, optional): Whether the performance metric is being maximized. None
+            (default): from the runs' ``maximization`` column, else False.
 
     Returns:
         pl.DataFrame: A DataFrame with Elo ratings, deviations, and algorithm
@@ -663,7 +668,7 @@ def get_tournament_ratings(
         "get_tournament_ratings is deprecated; use get_tournament_ranking(data, "
         'method="elo", seed=...), or the default method="glicko2"',
         DeprecationWarning,
-        stacklevel=3,
+        stacklevel=4,
     )
     fids = data[fid_vars].unique()
     by = list(by)
