@@ -9,6 +9,7 @@ from matplotlib.patches import FancyBboxPatch, Patch
 from matplotlib.ticker import MaxNLocator
 
 from .._upgrade import upgrade_hints
+from ..direction import directed
 from ..metrics.ranking import (
     get_robustrank_changes,
     get_robustrank_over_time,
@@ -19,13 +20,14 @@ from .utils import BasePlotArgs, _canvas, _create_plot_args, _figure, _save_fig
 
 
 @upgrade_hints
+@directed
 def plot_tournament_ranking(
     data,
     by: Sequence[str] = ("algorithm_name",),
     fid_vars: Iterable[str] = ["function_name"],
     fval_var: str = "raw_y",
     nrounds: int = 25,
-    maximization: bool = False,
+    maximization: bool | None = None,
     *,
     ax: matplotlib.axes._axes.Axes = None,
     file_name: str | None = None,
@@ -55,7 +57,7 @@ def plot_tournament_ranking(
             Defaults to ["function_name"].
         fval_var (str, optional): Which column contains the performance values. Defaults to "raw_y".
         nrounds (int, optional): Number of tournament rounds to simulate. Defaults to 25.
-        maximization (bool, optional): Whether the performance should be maximized. Defaults to False.
+        maximization (bool, optional): Whether the performance should be maximized. None (default): from the runs' ``maximization`` column, else False.
         ax (matplotlib.axes._axes.Axes, optional): Matplotlib axes to plot on. If None, creates new figure. Defaults to None.
         file_name (str, optional): Path to save the plot. If None, plot is not saved. Defaults to None.
         plot_args (dict | BasePlotArgs, optional): Plot styling arguments. Can include:

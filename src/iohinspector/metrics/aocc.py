@@ -8,12 +8,14 @@ import numpy as np
 import polars as pl
 
 from .._upgrade import upgrade_hints
+from ..direction import directed
 from ..targets import PAIR
 from .ecdf import _axis, _quality, _with_targets, _x, get_ecdf_auc
 from .restarts import EXACT, restarts
 from .utils import runs_of
 
 
+@directed
 def get_aocc_sample(  # pylint: disable=too-many-arguments,too-many-locals
     data: pl.DataFrame,
     budgets: Iterable[float],
@@ -23,7 +25,7 @@ def get_aocc_sample(  # pylint: disable=too-many-arguments,too-many-locals
     b_lo: float = 1.0,
     scale_eval_log: bool = False,
     scale_f_log: bool = True,
-    maximization: bool = False,
+    maximization: bool | None = None,
     divide_by_dimension: bool = False,
     fval_var: str = "raw_y",
     eval_var: str = "evaluations",

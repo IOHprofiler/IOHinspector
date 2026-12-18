@@ -5,18 +5,20 @@ import polars as pl
 from matplotlib.ticker import MultipleLocator
 
 from .._upgrade import upgrade_hints
+from ..direction import directed
 from ..metrics.ecdf import _ecdf_on_grid  # get_data_ecdf without its warning
 from . import style
 from .utils import LinePlotArgs, _canvas, _create_plot_args, _line_legend, _lines
 
 
 @upgrade_hints
+@directed
 def plot_ecdf(
     data: pl.DataFrame,
     fval_var: str = "raw_y",
     eval_var: str = "evaluations",
     by: Sequence[str] = ("algorithm_name",),
-    maximization: bool = False,
+    maximization: bool | None = None,
     f_min: int | None = None,
     f_max: int | None = None,
     scale_f_log: bool = True,
@@ -44,7 +46,7 @@ def plot_ecdf(
         eval_var (str, optional): Which column contains the evaluation counts. Defaults to "evaluations".
         by (Sequence[str], optional): The columns whose values tell the lines apart:
             runs columns or descriptors. Defaults to ["algorithm_name"].
-        maximization (bool, optional): Whether the optimization problem is maximization. Defaults to False.
+        maximization (bool, optional): Whether the optimization problem is maximization. None (default): from the runs' ``maximization`` column, else False.
         f_min (int, optional): Minimum function value bound. If None, uses data minimum. Defaults to None.
         f_max (int, optional): Maximum function value bound. If None, uses data maximum. Defaults to None.
         scale_f_log (bool, optional): Whether function values should be log-scaled before

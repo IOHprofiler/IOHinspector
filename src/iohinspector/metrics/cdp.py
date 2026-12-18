@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 import polars as pl
 
+from ..direction import directed
 from ..targets import PAIR
 from .distributions import get_runtime_sample, get_value_sample
 
@@ -196,18 +197,19 @@ def _subsampled(runs: pl.DataFrame, subsample: bool, rng, seed) -> pl.DataFrame:
             f"group {large} has {sizes[large]} runs and the other {n}: "
             f"{sizes[large] - n} runs of {large} were left out at random (seed {seed}); "
             "see result.runs",
-            stacklevel=3,
+            stacklevel=4,
         )
     return runs.with_columns(used=pl.Series(mask))
 
 
+@directed
 def get_cumulative_difference(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     *,
     target: float | None = None,
     budget: int | None = None,
     by: Sequence[str] = ("algorithm_name",),
-    maximization: bool = False,
+    maximization: bool | None = None,
     subsample: bool = True,
     seed: int | None = None,
     alpha: float = 0.05,
@@ -232,7 +234,7 @@ def get_cumulative_difference(  # pylint: disable=too-many-arguments
         data: the logged rows of one (function, dimension) pair.
         target, budget: exactly one of them.
         by: the columns that make the two groups: descriptors or runs columns.
-        maximization: larger values are better.
+        maximization: larger values are better. None (default): from the runs' ``maximization`` column, else False.
         subsample: subsample the larger group (default) or raise.
         seed: the random seed of the subsample and the bootstrap.
         alpha, epsilon, n_bootstrap: as in ``cumulative_difference``.

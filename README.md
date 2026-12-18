@@ -66,8 +66,8 @@ with open("ecdf.png", "wb") as file:
 
 `by` groups every result. It takes any column of `manager.overview`, such as `algorithm_name`,
 `function_id`, `dimension` or a descriptor of the runs. Results are polars DataFrames; call
-`.to_pandas()` if you prefer pandas. The metrics treat smaller values as better: for maximisation,
-pass `maximization=True`. The
+`.to_pandas()` if you prefer pandas. The metrics take the direction from the runs' `maximization`
+column (`include_meta_data=True`), or minimise without it; pass `maximization=True` or `False` to override. The
 [quickstart](https://iohinspector.readthedocs.io/en/latest/getting-started/quickstart/) goes on from
 here.
 

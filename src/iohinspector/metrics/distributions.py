@@ -7,6 +7,7 @@ from collections.abc import Iterable, Sequence
 import numpy as np
 import polars as pl
 
+from ..direction import directed
 from .parameters import get_parameter_sample
 
 __all__ = [
@@ -21,6 +22,7 @@ __all__ = [
 EPS = np.finfo(float).eps
 
 
+@directed
 def get_runtime_sample(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     targets: Iterable[float],
@@ -28,7 +30,7 @@ def get_runtime_sample(  # pylint: disable=too-many-arguments
     *,
     fval_var: str = "raw_y",
     eval_var: str = "evaluations",
-    maximization: bool = False,
+    maximization: bool | None = None,
 ) -> pl.DataFrame:
     """The runtime of every run at every target: ``run_id``, ``by`` columns,
     ``target`` and ``runtime`` (``inf`` when the run never reached the target).
@@ -46,6 +48,7 @@ def get_runtime_sample(  # pylint: disable=too-many-arguments
     return sample.rename({fval_var: "target", eval_var: "runtime"})
 
 
+@directed
 def get_value_sample(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     budgets: Iterable[int],
@@ -53,7 +56,7 @@ def get_value_sample(  # pylint: disable=too-many-arguments
     *,
     fval_var: str = "raw_y",
     eval_var: str = "evaluations",
-    maximization: bool = False,
+    maximization: bool | None = None,
 ) -> pl.DataFrame:
     """The best value of every run at every budget: ``run_id``, ``by`` columns,
     ``budget`` and ``value`` (null before the run's first logged evaluation,

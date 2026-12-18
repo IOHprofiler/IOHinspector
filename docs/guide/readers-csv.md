@@ -69,7 +69,7 @@ RandomSearch,sphere,5,1,100,5.1,
 - `evaluations` and `value` name the columns with the evaluation count and the objective value (`raw_y`).
 - `run_by` lists the columns that together identify a run: rows with the same values are one run. Here that gives three runs.
 - `fields` fills the run's fields, from a column or as `{"constant": ...}`. `algorithm_name`, `dimension` and `maximization` are required. Without `function_id`, the function names get ids 1, 2, ... in sorted order.
-- `maximization` is each run's direction. `load` uses it for the best-so-far values, but the metrics, plots and figures do not read it: for data where larger is better, also pass `maximization=True` to them (and `Data(maximization=True)` to a figure). See [the data model](data-model.md#minimisation-and-maximisation).
+- `maximization` is each run's direction. `load` uses it for the best-so-far values, and the metrics, plots and figures use it when the frame has the column (`include_meta_data=True`) and you pass no `maximization`. See [the data model](data-model.md#minimisation-and-maximisation).
 - `descriptors` keeps columns as run descriptors (here `seed`), so you can select and group by them. `"rest"` keeps every column not used otherwise.
 - `trace_columns` keeps columns per evaluation (here `sigma`; an empty cell is null).
 - `positions` names the columns of the evaluated point, `x0`, `x1`, ..., one per dimension.

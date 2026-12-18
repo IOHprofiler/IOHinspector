@@ -8,6 +8,7 @@ from moocore import (
     filter_dominated,
 )
 
+from ..direction import directed
 from ..targets import seq_rt, spaced
 
 #: The probabilities of the quantile columns ``q2`` ... ``q98``, in percent: the
@@ -231,12 +232,13 @@ def add_normalized_objectives(
     )
 
 
+@directed
 def transform_fval(
     data: pl.DataFrame,
     lb: float = 1e-8,
     ub: float = 1e8,
     scale_log: bool = True,
-    maximization: bool = False,
+    maximization: bool | None = None,
     fval_var: str = "raw_y",
 ) -> pl.DataFrame:
     """Helper function to transform function values using min-max normalization based on provided bounds and scaling.
@@ -246,7 +248,7 @@ def transform_fval(
         lb (float, optional): Lower bound for normalization. Defaults to 1e-8.
         ub (float, optional): Upper bound for normalization. Defaults to 1e8.
         scale_log (bool, optional): Whether to apply logarithmic scaling. Defaults to True.
-        maximization (bool, optional): Whether the problem is a maximization problem. Defaults to False.
+        maximization (bool, optional): Whether the problem is a maximization problem. None (default): from the runs' ``maximization`` column, else False.
         fval_var (str, optional): Which column contains the function values to transform. Defaults to "raw_y".
 
     Returns:

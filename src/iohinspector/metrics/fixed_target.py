@@ -7,6 +7,7 @@ import polars as pl
 
 from .._upgrade import upgrade_hints
 from ..align import align_data
+from ..direction import directed
 from ..targets import PAIR, get_target_dt, seq_fv
 from .ecdf import ALL, _one_group, _weights
 from .utils import QUANTILES, custom, name_run_sets, runs_of
@@ -26,6 +27,7 @@ def _type3(t: pl.Expr, n: pl.Expr, pct: int) -> pl.Expr:
 
 
 @upgrade_hints
+@directed
 def aggregate_running_time(  # pylint: disable=R0913,R0914,R0917
     data: pl.DataFrame,
     eval_var: str = "evaluations",
@@ -35,7 +37,7 @@ def aggregate_running_time(  # pylint: disable=R0913,R0914,R0917
     f_max: float | None = None,
     scale_f_log: bool = True,
     eval_max: int | None = None,
-    maximization: bool = False,
+    maximization: bool | None = None,
     custom_op: Callable[[pl.Series], float] | None = None,
     *,
     targets: Iterable[float] | None = None,
@@ -59,7 +61,7 @@ def aggregate_running_time(  # pylint: disable=R0913,R0914,R0917
         f_max: the largest default target; the data's maximum when None.
         scale_f_log: whether the default targets are log-spaced.
         eval_max: the budget cap C; None for no cap.
-        maximization: whether larger function values are better.
+        maximization: whether larger function values are better. None (default): from the runs' ``maximization`` column, else False.
         custom_op: a further statistic of each target's runtimes (``inf`` for a
             failure), as a column named after the function.
         targets: the targets; 50 between ``f_min`` and ``f_max`` when None.
@@ -204,6 +206,7 @@ def _pair_runtimes(  # pylint: disable=R0913
 
 
 @upgrade_hints
+@directed
 def get_ert_over_pairs(  # pylint: disable=too-many-arguments,too-many-locals
     data: pl.DataFrame,
     targets: pl.DataFrame | float | Iterable[float] | None = None,
@@ -213,7 +216,7 @@ def get_ert_over_pairs(  # pylint: disable=too-many-arguments,too-many-locals
     pairs: str = "common",
     divide_by_dimension: bool = False,
     eval_max: int | None = None,
-    maximization: bool = False,
+    maximization: bool | None = None,
     fval_var: str = "raw_y",
     eval_var: str = "evaluations",
 ) -> pl.DataFrame:
@@ -249,7 +252,7 @@ def get_ert_over_pairs(  # pylint: disable=too-many-arguments,too-many-locals
         divide_by_dimension: divide each pair's ERT (and, pooled, each run's
             evaluations) by its dimension.
         eval_max: the budget cap C; None for none.
-        maximization: whether larger values are better.
+        maximization: whether larger values are better. None (default): from the runs' ``maximization`` column, else False.
         fval_var, eval_var: the value and evaluations columns.
 
     Returns:
@@ -264,7 +267,7 @@ def get_ert_over_pairs(  # pylint: disable=too-many-arguments,too-many-locals
     table, key = _target_table(data, targets, by, maximization, fval_var, eval_var)
     pairs_with_targets = table.select(PAIR).unique()
     data = data.join(pairs_with_targets, on=PAIR, how="semi", maintain_order="left")
-    data = _weights(data, by, pairs, stacklevel=5).drop("weight")
+    data = _weights(data, by, pairs, stacklevel=6).drop("weight")
     sets = list(dict.fromkeys([*by, *PAIR]))
     per_pair = _pair_runtimes(
         data,

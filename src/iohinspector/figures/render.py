@@ -11,6 +11,7 @@ import math
 import re
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import replace
 
 import matplotlib as mpl
 import numpy as np
@@ -21,6 +22,7 @@ from matplotlib.lines import Line2D
 from matplotlib.style import context as style_context
 from matplotlib.text import Text
 
+from ..direction import resolve_maximization
 from ..fonts import register_fonts
 from . import compare, distributions, eaf, parameters, performance
 from .base import Curve, Kind, Plot
@@ -125,7 +127,7 @@ def panel_frames(spec: FigureSpec, data) -> list[pl.DataFrame]:
     """The frame of each panel (``base.Kind``), computed from the runs ``data``:
     one frame for every panel or a list with one per panel."""
     return [
-        KINDS[panel.kind].frame(panel, _select(panel, runs))
+        KINDS[panel.kind].frame(*_directed(panel, _select(panel, runs)))
         for panel, runs in zip(spec.panels, _per_panel(spec, data, "data"))
     ]
 
@@ -295,10 +297,24 @@ def _select(panel: Panel, data: pl.DataFrame | None) -> pl.DataFrame:
     return data
 
 
+def _directed(
+    panel: Panel, runs: pl.DataFrame | None
+) -> tuple[Panel, pl.DataFrame | None]:
+    """``panel`` with ``data.maximization`` filled from the runs' ``maximization``
+    column when it is None (``resolve_maximization``)."""
+    if panel.data.maximization is None and runs is not None:
+        data = replace(panel.data, maximization=resolve_maximization(runs))
+        panel = replace(panel, data=data)
+    return panel, runs
+
+
 def _plot(panel: Panel, runs, frame) -> Plot:
     kind = KINDS[panel.kind]
     if frame is None:
-        frame = kind.frame(panel, _select(panel, runs))
+        panel, selected = _directed(panel, _select(panel, runs))
+        frame = kind.frame(panel, selected)
+    elif runs is not None and panel.data.maximization is None:
+        panel, _ = _directed(panel, _select(panel, runs))
     missing = [c for c in kind.columns if c not in frame.columns]
     if missing:
         raise ValueError(f"the {panel.kind} frame has no columns {missing}")

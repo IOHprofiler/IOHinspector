@@ -10,6 +10,7 @@ from collections.abc import Sequence
 import numpy as np
 import polars as pl
 
+from ..direction import directed
 from ..targets import PAIR, targets_per_pair
 from .distributions import _split
 from .fixed_budget import aggregate_convergence
@@ -278,6 +279,7 @@ def _summaries(data, targets, by, column, *, fixed_target, **options) -> pl.Data
     return pl.concat(out)
 
 
+@directed
 def get_win_fractions(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     targets: pl.DataFrame | None = None,
@@ -286,7 +288,7 @@ def get_win_fractions(  # pylint: disable=too-many-arguments
     perspective: str = "fixed_target",
     measure: str | None = None,
     k: float = 10,
-    maximization: bool = False,
+    maximization: bool | None = None,
     eval_var: str = "evaluations",
     fval_var: str = "raw_y",
 ) -> pl.DataFrame:
@@ -311,7 +313,7 @@ def get_win_fractions(  # pylint: disable=too-many-arguments
             (default), ``mean`` (of the successful runs, IOHanalyzer's), ``par_k``
             or ``median``; fixed budget ``mean`` (default), ``median`` or ``best``.
         k: the PAR-k factor.
-        maximization: whether larger function values are better.
+        maximization: whether larger function values are better. None (default): from the runs' ``maximization`` column, else False.
         eval_var: the column of evaluation numbers.
         fval_var: the column of function values.
 
@@ -374,7 +376,9 @@ def _win_fractions(summary: pl.DataFrame, by: list[str], *, higher: bool):
     return out.sort(groups)
 
 
-def _matched(sample: pl.DataFrame, by: list[str], blocks: list[str]):
+def _matched(
+    sample: pl.DataFrame, by: list[str], blocks: list[str], stacklevel: int = 3
+):
     """The rows of the blocks every group of ``by`` has (ST-4), with a warning that
     names the others."""
     kept, dropped = common_blocks(sample, by, blocks)
@@ -384,7 +388,7 @@ def _matched(sample: pl.DataFrame, by: list[str], blocks: list[str]):
         warnings.warn(
             f"blocks {tuple(blocks)} that not every group of {tuple(by)} has are "
             "left out: " + "; ".join(rows[:10]) + more,
-            stacklevel=3,
+            stacklevel=stacklevel,
         )
     if kept.is_empty():
         raise ValueError(f"the groups of {by} share no block {tuple(blocks)}")

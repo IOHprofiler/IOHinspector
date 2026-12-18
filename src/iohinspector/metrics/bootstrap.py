@@ -21,6 +21,7 @@ import numpy as np
 import polars as pl
 
 from .._upgrade import upgrade_hints
+from ..direction import directed
 from ..targets import PAIR, get_ecdf_targets, seq_rt, spaced
 from .ecdf import (
     ALL,
@@ -334,6 +335,7 @@ def _replicates(  # pylint: disable=R0913,R0914,R0917
 
 
 @upgrade_hints
+@directed
 def get_ecdf_band(  # pylint: disable=too-many-arguments,too-many-locals
     data: pl.DataFrame,
     targets: pl.DataFrame | None = None,

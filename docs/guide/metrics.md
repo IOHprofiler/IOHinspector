@@ -19,9 +19,11 @@ runs = manager.load(monotonic=True, include_meta_data=True)
 * The metrics need `function_id`, `dimension` and your `by` columns in the data: load with
   `include_meta_data=True`, or name them in `include_columns=[...]`.
 * `by` is a list of columns that makes the groups to compare; the result has one row per group.
-* Smaller values are better. The metrics do not read the runs' `maximization` column: for data
-  where larger is better, pass `maximization=True` to every metric (and to the plots, and
-  `Data(maximization=True)` to a figure). `load` does read it, for the best-so-far values
+* The direction of optimisation (`maximization=None`, the default) comes from the runs'
+  `maximization` column when the frame has it, which `include_meta_data=True` adds, and is
+  minimisation otherwise. A frame whose column holds both directions raises an error: select the
+  runs of one direction. Pass `maximization=True` or `False` to override the column (and to the
+  plots; `Data(maximization=...)` for a figure)
   ([the data model](data-model.md#minimisation-and-maximisation)).
 * Targets and budgets are chosen **per (function, dimension) pair**, and a group that spans
   several pairs weighs each pair equally. By default only the pairs every group has are used,

@@ -20,6 +20,7 @@ import numpy as np
 import polars as pl
 from scipy import stats
 
+from ..direction import directed
 from ..targets import PAIR, targets_per_pair
 from .distributions import get_runtime_sample, get_value_sample
 from .stats import hochberg, holm
@@ -50,6 +51,7 @@ P_MIN, P_MAX = 1e-5, 1 - 1e-5
 # Step 1: client-side data preparation (DS-2, DS-3)
 
 
+@directed
 def get_dsc_sample(  # pylint: disable=too-many-arguments
     data: pl.DataFrame,
     *,
@@ -58,7 +60,7 @@ def get_dsc_sample(  # pylint: disable=too-many-arguments
     by: Sequence[str] = ("algorithm_name",),
     na: str = "par",
     k: float = 10,
-    maximization: bool = False,
+    maximization: bool | None = None,
     fval_var: str = "raw_y",
     eval_var: str = "evaluations",
 ) -> pl.DataFrame:
@@ -80,7 +82,7 @@ def get_dsc_sample(  # pylint: disable=too-many-arguments
         by: the columns that make an algorithm.
         na: ``"par"``, ``"ert"`` or ``"remove"``: failed runs, fixed target only.
         k: the PAR-k factor.
-        maximization: whether larger function values are better.
+        maximization: whether larger function values are better. None (default): from the runs' ``maximization`` column, else False.
         fval_var: the column of function values.
         eval_var: the column of evaluation numbers.
 
