@@ -136,7 +136,8 @@ def get_eaf_data(
         eval_min (int, optional): Minimum evaluation value. If None, uses minimum from data.
         eval_max (int, optional): Maximum evaluation value. If None, uses maximum from data.
         scale_eval_log (bool, optional): Whether to use logarithmic scaling for evaluations. Defaults to True.
-        maximization (bool, optional): Whether larger function values are better. None (default): from the runs' ``maximization`` column, else False.
+        maximization (bool, optional): Whether larger function values are better. None (default):
+            from the runs' ``maximization`` column, else False.
 
     Returns:
         pl.DataFrame: A DataFrame with aligned EAF data; null before a run's first
